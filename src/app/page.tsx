@@ -1,0 +1,98 @@
+import { ArrowRight, MessageSquare } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
+import { Container, EmptyState, SectionHeading } from "@/components/ui/container";
+import { siteConfig } from "@/config/site";
+import { ProjectCard, ProjectGrid } from "@/modules/projects/components/project-card";
+import { projectService } from "@/modules/projects/project.service";
+
+export default async function HomePage() {
+  const projects = projectService.public();
+  const [all, featured] = await Promise.all([projects.list(), projects.featured(2)]);
+  const featuredIds = new Set(featured.map((p) => p.id));
+  const rest = all.filter((p) => !featuredIds.has(p.id));
+  const kinds = new Set(all.map((p) => p.kind)).size;
+
+  return (
+    <>
+      {/* ── Hero ── */}
+      <section className="dot-grid border-b border-border">
+        <Container className="py-20 sm:py-28">
+          <p className="label-mono mb-5">
+            <span className="text-accent">●</span> {all.length} projects · {kinds} platforms
+          </p>
+          <h1 className="max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+            Things I build,{" "}
+            <span className="font-pixel text-accent">in the open.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg text-muted">{siteConfig.description}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink href="/projects" size="lg">
+              Browse projects <ArrowRight size={18} />
+            </ButtonLink>
+            <ButtonLink href="/community" size="lg" variant="secondary">
+              <MessageSquare size={18} /> Join the community
+            </ButtonLink>
+          </div>
+        </Container>
+      </section>
+
+      <Container className="space-y-24 py-20">
+        {all.length === 0 && (
+          <EmptyState title="No projects yet">Add your first one from the admin panel.</EmptyState>
+        )}
+
+        {featured.length > 0 && (
+          <section>
+            <SectionHeading index="01" title="Featured" />
+            <div className="grid gap-5 md:grid-cols-2">
+              {featured.map((p) => (
+                <ProjectCard key={p.id} project={p} large />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {rest.length > 0 && (
+          <section>
+            <SectionHeading
+              index={featured.length ? "02" : "01"}
+              title="All projects"
+              action={
+                <ButtonLink href="/projects" variant="ghost" size="sm">
+                  Filter by type <ArrowRight size={14} />
+                </ButtonLink>
+              }
+            />
+            <ProjectGrid projects={rest} />
+          </section>
+        )}
+
+        {/* ── Community CTA ── */}
+        <section className="relative overflow-hidden rounded-[2rem] border border-border bg-surface p-8 sm:p-12">
+          <div className="max-w-xl">
+            <p className="font-pixel text-sm text-accent">community</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">
+              Tell me what to build next.
+            </h2>
+            <p className="mt-3 text-muted">
+              One room for every project. Tag a project with{" "}
+              <code className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-sm text-accent">
+                @project-name
+              </code>{" "}
+              and share feature ideas, bugs or upgrade requests.
+            </p>
+            <ButtonLink href="/community" className="mt-6">
+              Open the room <ArrowRight size={16} />
+            </ButtonLink>
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute right-10 top-1/2 hidden -translate-y-1/2 font-pixel text-[10rem] leading-none text-accent/15 md:block"
+          >
+            @
+          </div>
+        </section>
+      </Container>
+    </>
+  );
+}

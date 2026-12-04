@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #efeee9;
+  --fg: #141413;
+  --muted: #6b6a65;
+  --border: #e2e0d9;
+  --accent: #ff4f1a;
+  --accent-fg: #ffffff;
+  --accent-soft: #ffe6dc;
+  --ok: #138a4b;
+  --warn: #b26b00;
+  --danger: #d2342a;
+}
+
+.dark {
+  --bg: #0c0c0b;
+  --surface: #141413;
+  --surface-2: #1d1d1b;
+  --fg: #edece8;
+  --muted: #8f8d86;
+  --border: #2a2926;
+  --accent: #ff6a3d;
+  --accent-fg: #0c0c0b;
+  --accent-soft: #3a1a10;
+  --ok: #3ecf7c;
+  --warn: #f0a93a;
+  --danger: #ff6b5e;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-pixel: var(--font-geist-pixel-square), var(--font-geist-mono), monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+}
+
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@utility dot-grid {
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@utility prose-body {
+  line-height: 1.75;
+  white-space: pre-line;
+}

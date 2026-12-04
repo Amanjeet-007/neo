@@ -1,0 +1,9 @@
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@clerk/backend@3.33.0'
+  - '@clerk/nextjs@7.10.9'
+  - '@clerk/react@6.19.6'
+  - '@clerk/shared@4.49.0'
+  - lucide-react@1.80.0
