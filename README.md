@@ -14,6 +14,8 @@ Next.js 16 · Supabase · Clerk · Tailwind v4 · light/dark theme
 5. Put your email in `ADMIN_EMAILS`. Alternatively, set `publicMetadata.role = "admin"` on your user in Clerk.
 6. `npm run dev` → sign in → `/admin` → **New project**.
 
+Known issues and ideas for what to build next: [docs/ideas-and-issues.md](docs/ideas-and-issues.md).
+
 ## Routes
 
 | Route | What |
