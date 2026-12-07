@@ -7,19 +7,19 @@ import { Container } from "@/components/ui/container";
 import { cn } from "@/lib/utils";
 import { planService } from "@/modules/plans/plan.service";
 import { formatPrice } from "@/modules/plans/plan.types";
-import { projectService } from "@/modules/projects/project.service";
+import { getPublishedProject } from "@/modules/projects/project.service";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/projects/[slug]/plans">): Promise<Metadata> {
   const { slug } = await params;
-  const project = await projectService.public().bySlug(slug);
+  const project = await getPublishedProject(slug);
   return { title: project ? `${project.name} plans` : "Plans" };
 }
 
 export default async function PlansPage({ params }: PageProps<"/projects/[slug]/plans">) {
   const { slug } = await params;
-  const project = await projectService.public().bySlug(slug);
+  const project = await getPublishedProject(slug);
   if (!project) notFound();
   const plans = await planService.public().forProject(project.id);
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { AppError } from "@/lib/action-result";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getPublicClient } from "@/lib/supabase/public";
@@ -72,3 +73,6 @@ export const projectService = {
   public: () => new ProjectService(new ProjectRepository(getPublicClient()), "public"),
   admin: () => new ProjectService(new ProjectRepository(getAdminClient()), "admin"),
 };
+
+/** Deduped per request, so generateMetadata and the page share one query. */
+export const getPublishedProject = cache((slug: string) => projectService.public().bySlug(slug));

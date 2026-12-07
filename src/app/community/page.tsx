@@ -12,17 +12,15 @@ export const metadata: Metadata = {
 
 export default async function CommunityPage({ searchParams }: PageProps<"/community">) {
   const { project: slug } = await searchParams;
-  const [viewer, projects] = await Promise.all([
+  const chat = chatService();
+  const [viewer, projects, pinned] = await Promise.all([
     authService.getViewer(),
     projectService.public().refs(),
+    chat.pinned(),
   ]);
   const activeProject = projects.find((p) => p.slug === slug) ?? null;
 
-  const chat = chatService();
-  const [messages, pinned] = await Promise.all([
-    chat.feed({ projectId: activeProject?.id }),
-    chat.pinned(),
-  ]);
+  const messages = await chat.feed({ projectId: activeProject?.id });
 
   return (
     <Container className="max-w-7xl py-8">

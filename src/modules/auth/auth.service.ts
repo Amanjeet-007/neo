@@ -1,6 +1,7 @@
 import "server-only";
 import { currentUser } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { getServerEnv } from "@/config/env";
 import { AppError } from "@/lib/action-result";
 import type { Viewer } from "./auth.types";
@@ -10,7 +11,8 @@ import type { Viewer } from "./auth.types";
  * for identity — swap auth providers here only.
  */
 export class AuthService {
-  async getViewer(): Promise<Viewer | null> {
+  /** Deduped per request: header and page share one Clerk API call. */
+  getViewer = cache(async (): Promise<Viewer | null> => {
     const user = await currentUser();
     if (!user) return null;
 
@@ -27,7 +29,7 @@ export class AuthService {
       (user.primaryEmailAddress?.emailAddress.split("@")[0] ?? "User");
 
     return { id: user.id, name, image: user.imageUrl ?? null, isAdmin };
-  }
+  });
 
   /** For server actions — throws a user-safe error. */
   async requireUser(): Promise<Viewer> {

@@ -10,13 +10,13 @@ import { ProjectFeatures } from "@/modules/projects/components/project-features"
 import { ProjectGallery } from "@/modules/projects/components/project-gallery";
 import { ProjectHowTo } from "@/modules/projects/components/project-how-to";
 import { ProjectLinks } from "@/modules/projects/components/project-links";
-import { projectService } from "@/modules/projects/project.service";
+import { getPublishedProject, projectService } from "@/modules/projects/project.service";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const project = await projectService.public().bySlug(slug);
+  const project = await getPublishedProject(slug);
   if (!project) return { title: "Not found" };
   return {
     title: project.name,
@@ -27,14 +27,13 @@ export async function generateMetadata({
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
-  const projects = projectService.public();
-  const project = await projects.bySlug(slug);
+  const [project, refs] = await Promise.all([
+    getPublishedProject(slug),
+    projectService.public().refs(),
+  ]);
   if (!project) notFound();
 
-  const [mentions, refs] = await Promise.all([
-    chatService().feed({ projectId: project.id, limit: 5 }),
-    projects.refs(),
-  ]);
+  const mentions = await chatService().feed({ projectId: project.id, limit: 5 });
 
   const sections = [
     project.description && { id: "about", label: "About" },
