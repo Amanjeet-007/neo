@@ -21,7 +21,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(next)}
-      className="grid h-9 w-9 place-items-center rounded-full border border-border text-muted transition hover:text-fg"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border text-muted transition hover:text-fg"
       aria-label={`Theme: ${current}. Switch to ${next}`}
       title={`Theme: ${current}`}
     >
