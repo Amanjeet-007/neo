@@ -1,0 +1,468 @@
+export const cells = (from, to) => (to < from ? [] : [...Array(to - from + 1).keys()].map((d) => d + from));
+
+export const lineSteps = (() => {
+  const slots = ["", "", "", "", ""];
+  let front = 0;
+  let back = 0;
+  const steps = [];
+  const snap = (note, active = []) =>
+    steps.push({
+      array: [...slots],
+      pointers: back > front ? { front, back: back - 1 } : {},
+      active,
+      dim: [...cells(0, front - 1), ...cells(back, slots.length - 1)],
+      vars: { waiting: back - front },
+      note,
+    });
+  const join = (name) => {
+    slots[back++] = name;
+    snap(`enqueue("${name}"): ${name} joins at the back.`, [back - 1]);
+  };
+  const serve = () => {
+    const name = slots[front++];
+    snap(`dequeue(): ${name}, who waited longest, leaves from the front. Nobody else has to move: only "front" does.`);
+  };
+  snap("An empty queue. Items join at the back and leave from the front.");
+  join("Ana");
+  join("Ben");
+  join("Cal");
+  serve();
+  join("Dev");
+  serve();
+  serve();
+  return steps;
+})();
+
+export const maxSteps = (() => {
+  const array = [5, 3, 4, 1, 2, 6];
+  const k = 3;
+  const queue = [];
+  const best = [];
+  const show = () => ({
+    queue: queue.map((i) => array[i]).join(" ") || "empty",
+    best: `[${best.join(", ")}]`,
+  });
+  const steps = [
+    { array, vars: show(), note: `Find the biggest number in every window of ${k}. The queue holds only the numbers that could still be a biggest one, biggest at the front.` },
+  ];
+  for (let R = 0; R < array.length; R++) {
+    const left = R - k + 1;
+    const notes = [];
+    if (queue.length && queue[0] < left) notes.push(`${array[queue.shift()]} has left the window, so remove it from the front.`);
+    const beaten = [];
+    while (queue.length && array[queue.at(-1)] <= array[R]) beaten.push(array[queue.pop()]);
+    if (beaten.length) notes.push(`${beaten.join(" and ")} can never win while ${array[R]} is here: remove from the back.`);
+    queue.push(R);
+    notes.push(`Add ${array[R]}.`);
+    if (left >= 0) {
+      best.push(array[queue[0]]);
+      notes.push(`The window's biggest is the front: ${array[queue[0]]}.`);
+    }
+    steps.push({ array, pointers: { R }, active: cells(Math.max(left, 0), R), vars: show(), note: notes.join(" ") });
+  }
+  steps.push({ array, vars: show(), note: "Done. Every number joined the queue once and left at most once." });
+  return steps;
+})();
+
+You are waiting at a ticket counter. New people join at the **back**. The person at the **front** is served next. Whoever came first leaves first.
+
+That is a **queue**: first in, first out. Computers use queues for print jobs, messages, tasks waiting for a free worker, and for exploring maps and networks.
+
+<KeyTerms
+  terms={[
+    { term: "Queue", def: "A collection where items join at one end and leave from the other." },
+    { term: "Enqueue", def: "Add an item at the back." },
+    { term: "Dequeue", def: "Remove the item at the front and get it back." },
+    { term: "FIFO", def: "First in, first out: the oldest item leaves first." },
+    { term: "Deque", def: "A double-ended queue: you can add and remove at both ends. Say it \"deck\"." },
+  ]}
+/>
+
+## Join at the back, leave from the front
+
+<ArrayTrace title="A waiting line" steps={lineSteps} />
+
+## Building a fast queue
+
+<Py>
+
+A list can act as a queue with `pop(0)`, but that is **slow**: every other item has to shift one place left, so it costs O(n). Use `deque` from the `collections` module, which removes from either end in O(1).
+
+</Py>
+
+<Js>
+
+An array can act as a queue with `shift()`, but on a long array that can be **slow**: every other item has to move one place left, so it costs O(n). Instead, leave the items where they are and keep a `head` index that moves forward, as in the animation.
+
+</Js>
+
+```python
+from collections import deque
+
+line = deque()
+line.append("Ana")     # join at the back
+line.append("Ben")
+print(line[0])         # who is next: Ana
+print(line.popleft())  # serve: Ana
+print(len(line))       # 1
+```
+
+```js
+const line = [];
+let head = 0;                    // index of the front
+
+line.push("Ana");                // join at the back
+line.push("Ben");
+console.log(line[head]);         // who is next: Ana
+console.log(line[head++]);       // serve: Ana
+console.log(line.length - head); // 1 still waiting
+```
+
+## Try it: one printer, many files
+
+The files print in the order they arrived. A big file is printed a few pages at a time, then goes to the back so others get a turn.
+
+<Run title="Sharing a printer fairly">
+
+```python
+from collections import deque
+
+jobs = deque([("essay", 5), ("ticket", 1), ("photos", 4)])
+
+while jobs:
+    name, pages = jobs.popleft()
+    printed = min(2, pages)
+    left = pages - printed
+    print(name, "printed", printed, "left", left)
+    if left > 0:
+        jobs.append((name, left))  # back of the line
+```
+
+```js
+const jobs = [["essay", 5], ["ticket", 1], ["photos", 4]];
+let head = 0;
+
+while (head < jobs.length) {
+  const [name, pages] = jobs[head++];
+  const printed = Math.min(2, pages);
+  const left = pages - printed;
+  console.log(name, "printed", printed, "left", left);
+  if (left > 0) jobs.push([name, left]); // back of the line
+}
+```
+
+</Run>
+
+<Callout type="why" title="Why this matters">
+This take-a-turn idea is how a computer seems to run many programs at once. Later, in the graphs module, a queue is what lets you find the shortest route on a map.
+</Callout>
+
+## A deque: both ends
+
+Here is a harder question: what is the biggest number in **every** window of k neighbours? Looking through each window again costs O(n × k).
+
+Keep a deque of the numbers that could still win. A newer, bigger number makes the smaller ones behind it useless, so remove them from the back. Numbers that slide out of the window leave from the front.
+
+<ArrayTrace title="Biggest in every window of 3" steps={maxSteps} />
+
+## What it costs
+
+| Operation | <Py>`list`</Py><Js>Array with `shift()`</Js> | <Py>`deque`</Py><Js>Array with a `head` index</Js> |
+|---|---|---|
+| Add at the back | O(1) | O(1) |
+| Remove from the front | O(n) | O(1) |
+| Look at the front | O(1) | O(1) |
+
+<Js>
+
+The `head` index keeps served items in memory. For a queue that runs a very long time, cut off the used part now and then.
+
+</Js>
+
+<Quiz
+  questions={[
+    {
+      q: "A queue holds A, B, C, with A at the front. You dequeue once, then enqueue D. What is it now, front first?",
+      options: ["`A, B, D`", "`D, B, C`", "`B, C, D`", "`C, D, A`"],
+      answer: 2,
+      why: "A leaves from the front, and D joins at the back.",
+    },
+    {
+      q: "Which job fits a queue?",
+      options: ["Undoing the last edit", "Answering support messages in the order they arrived", "Checking brackets", "Looking up a user by name"],
+      answer: 1,
+      why: "Oldest first is exactly first in, first out.",
+    },
+    {
+      q: "Why is removing the first item of a long list or array slow?",
+      options: ["Every remaining item has to move one place", "The list has to be sorted again", "The computer has to search for the first item", "It is not slow"],
+      answer: 0,
+      why: "The items are stored side by side, so closing the gap at the front means moving all of them: O(n).",
+    },
+    {
+      q: "What can a deque do that a plain queue cannot?",
+      options: ["Sort itself", "Find any item in one step", "Add and remove at both ends", "Hold repeated items"],
+      answer: 2,
+      why: "Deque means double-ended queue.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="The ticket counter" level="easy">
+
+`events` is a list of strings in the order they happen. A name means that person joins the line. The word `"next"` means the counter serves the person at the front. Return the list of people served, in order. If nobody is waiting, `"next"` does nothing.
+
+<Py>Name it `served(events)`.</Py>
+<Js>Name it `served(events)`.</Js>
+
+<Starter>
+
+```python
+def served(events):
+    pass
+```
+
+```js
+function served(events) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for events, want in [(["Ana", "Ben", "next", "Cal", "next"], ["Ana", "Ben"]), (["next", "Ana", "next", "next"], ["Ana"]), (["Ana", "Ben"], []), (["Zed", "Ana", "next", "next"], ["Zed", "Ana"]), ([], [])]:
+    got = served(list(events))
+    assert got == want, f"served({events}) returned {got}, expected {want}"
+```
+
+```js
+for (const [events, want] of [[["Ana", "Ben", "next", "Cal", "next"], ["Ana", "Ben"]], [["next", "Ana", "next", "next"], ["Ana"]], [["Ana", "Ben"], []], [["Zed", "Ana", "next", "next"], ["Zed", "Ana"]], [[], []]]) {
+  const got = served([...events]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `served(${JSON.stringify(events)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>You need two things: the line of people waiting, and the list of people already served.</Hint>
+
+<Hint>For `"next"`, move the front of the line to the served list, but only if the line is not empty.</Hint>
+
+<Solution>
+
+```python
+from collections import deque
+
+def served(events):
+    line = deque()
+    done = []
+    for event in events:
+        if event != "next":
+            line.append(event)
+        elif line:
+            done.append(line.popleft())
+    return done
+```
+
+```js
+function served(events) {
+  const line = [];
+  let head = 0;
+  const done = [];
+  for (const event of events) {
+    if (event !== "next") line.push(event);
+    else if (head < line.length) done.push(line[head++]);
+  }
+  return done;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Pass the parcel" level="medium">
+
+Players stand in a circle in the given order, and the first one holds a parcel. The parcel is passed `k` times, then whoever holds it is out. The next player starts the following round. Return the name of the last player left.
+
+With `["A", "B", "C"]` and `k = 1`: B is out first, then A, so C wins.
+
+<Py>Name it `last_player(names, k)`.</Py>
+<Js>Name it `lastPlayer(names, k)`.</Js>
+
+<Starter>
+
+```python
+def last_player(names, k):
+    pass
+```
+
+```js
+function lastPlayer(names, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for names, k, want in [(["A", "B", "C"], 1, "C"), (["A", "B", "C", "D", "E"], 2, "D"), (["A", "B", "C"], 0, "C"), (["A", "B"], 5, "A"), (["Solo"], 3, "Solo")]:
+    got = last_player(list(names), k)
+    assert got == want, f"last_player({names}, {k}) returned {got!r}, expected {want!r}"
+```
+
+```js
+for (const [names, k, want] of [[["A", "B", "C"], 1, "C"], [["A", "B", "C", "D", "E"], 2, "D"], [["A", "B", "C"], 0, "C"], [["A", "B"], 5, "A"], [["Solo"], 3, "Solo"]]) {
+  const got = lastPlayer([...names], k);
+  assert(got === want, `lastPlayer(${JSON.stringify(names)}, ${k}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Treat the circle as a queue whose front is the player holding the parcel.</Hint>
+
+<Hint>One pass moves the front player to the back. After `k` passes, remove the front. Repeat until one player is left.</Hint>
+
+<Solution>
+
+```python
+from collections import deque
+
+def last_player(names, k):
+    circle = deque(names)
+    while len(circle) > 1:
+        for _ in range(k):
+            circle.append(circle.popleft())
+        circle.popleft()
+    return circle[0]
+```
+
+```js
+function lastPlayer(names, k) {
+  const circle = [...names];
+  let head = 0;
+  while (circle.length - head > 1) {
+    for (let i = 0; i < k; i++) circle.push(circle[head++]);
+    head++;
+  }
+  return circle[head];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Biggest in every window" level="hard">
+
+Return a list with the biggest number of every window of `k` neighbours, from left to right. `k` is at least 1 and at most the length of the list.
+
+For example `[1, 3, -1, -3, 5, 3, 6, 7]` with `k = 3` gives `[3, 3, 5, 5, 6, 7]`. It must be fast even when the window is large.
+
+<Py>Name it `window_max(nums, k)`.</Py>
+<Js>Name it `windowMax(nums, k)`.</Js>
+
+<Starter>
+
+```python
+def window_max(nums, k):
+    pass
+```
+
+```js
+function windowMax(nums, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for nums, k, want in [([1, 3, -1, -3, 5, 3, 6, 7], 3, [3, 3, 5, 5, 6, 7]), ([5, 3, 4, 1, 2, 6], 3, [5, 4, 4, 6]), ([4, 4, 4], 2, [4, 4]), ([9, 8, 7], 1, [9, 8, 7]), ([2, 1, 5], 3, [5]), ([-4, -2, -7], 2, [-2, -2])]:
+    got = window_max(list(nums), k)
+    assert got == want, f"window_max({nums}, {k}) returned {got}, expected {want}"
+big = list(range(30000, 0, -1))
+start = time.perf_counter()
+got = window_max(big, 6000)
+seconds = time.perf_counter() - start
+assert got == big[:24001], "30,000 falling numbers, k = 6000: each window's biggest is its first item"
+assert seconds < 0.2, f"Correct, but too slow: {seconds:.2f} s for 30,000 items. Don't search each window again; keep a deque of possible winners."
+```
+
+```js
+for (const [nums, k, want] of [[[1, 3, -1, -3, 5, 3, 6, 7], 3, [3, 3, 5, 5, 6, 7]], [[5, 3, 4, 1, 2, 6], 3, [5, 4, 4, 6]], [[4, 4, 4], 2, [4, 4]], [[9, 8, 7], 1, [9, 8, 7]], [[2, 1, 5], 3, [5]], [[-4, -2, -7], 2, [-2, -2]]]) {
+  const got = windowMax([...nums], k);
+  assert(JSON.stringify(got) === JSON.stringify(want), `windowMax(${JSON.stringify(nums)}, ${k}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const big = Array.from({ length: 80000 }, (_, i) => 80000 - i);
+const start = performance.now();
+const got = windowMax(big, 20000);
+const ms = performance.now() - start;
+assert(got.length === 60001 && got.every((v, i) => v === big[i]), "80,000 falling numbers, k = 20000: each window's biggest is its first item");
+assert(ms < 150, `Correct, but too slow: ${Math.round(ms)} ms for 80,000 items. Don't search each window again; keep a queue of possible winners.`);
+```
+
+</Tests>
+
+<Hint>Store **indexes** in the queue, so you can tell when the front one has left the window.</Hint>
+
+<Hint>For each new item: drop the front if it is outside the window, drop from the back every value not bigger than the new one, then add it. Once the first window is full, the front is its biggest.</Hint>
+
+<Solution>
+
+```python
+from collections import deque
+
+def window_max(nums, k):
+    queue = deque()  # indexes, biggest value at the front
+    result = []
+    for R, value in enumerate(nums):
+        if queue and queue[0] <= R - k:
+            queue.popleft()
+        while queue and nums[queue[-1]] <= value:
+            queue.pop()
+        queue.append(R)
+        if R >= k - 1:
+            result.append(nums[queue[0]])
+    return result
+```
+
+```js
+function windowMax(nums, k) {
+  const queue = []; // indexes, biggest value at the front
+  let head = 0;
+  const result = [];
+  for (let R = 0; R < nums.length; R++) {
+    if (head < queue.length && queue[head] <= R - k) head++;
+    while (queue.length > head && nums[queue.at(-1)] <= nums[R]) queue.pop();
+    queue.push(R);
+    if (R >= k - 1) result.push(nums[queue[head]]);
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A queue is **first in, first out**: join at the back, leave from the front.
+- <Py>Use `collections.deque`: `append` and `popleft`. Avoid `pop(0)`.</Py><Js>Use an array with a `head` index. Avoid `shift()` on long queues.</Js>
+- Use one when things must be handled **in the order they arrived**.
+- A **deque** works at both ends and finds every window's biggest value in O(n).
+
+</Callout>

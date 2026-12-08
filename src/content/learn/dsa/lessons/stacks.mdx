@@ -1,0 +1,479 @@
+export const cells = (from, to) => (to < from ? [] : [...Array(to - from + 1).keys()].map((d) => d + from));
+
+export const pushPopSteps = (() => {
+  const slots = ["", "", "", "", ""];
+  let size = 0;
+  const steps = [];
+  const snap = (note, active = []) =>
+    steps.push({ array: [...slots], pointers: size ? { top: size - 1 } : {}, active, dim: cells(size, slots.length - 1), vars: { size }, note });
+  const push = (x) => {
+    slots[size++] = x;
+    snap(`push(${x}): ${x} goes on top.`, [size - 1]);
+  };
+  const pop = () => {
+    const x = slots[--size];
+    slots[size] = "";
+    snap(`pop(): removes and returns ${x}, the item added last.`);
+  };
+  snap("An empty stack. Items are added and removed at one end only: the top (here, the right side).");
+  push(3);
+  push(8);
+  push(5);
+  pop();
+  push(9);
+  pop();
+  pop();
+  return steps;
+})();
+
+export const bracketSteps = (() => {
+  const array = "{[()]()}".split("");
+  const open = { ")": "(", "]": "[", "}": "{" };
+  const stack = [];
+  const steps = [
+    { array, vars: { stack: "empty" }, note: "Is every bracket closed in the right order? Read left to right, keeping the open brackets on a stack." },
+  ];
+  array.forEach((ch, i) => {
+    let note;
+    if (open[ch]) {
+      const top = stack.pop();
+      note = `"${ch}" closes a bracket. The top of the stack is "${top}", which matches, so pop it.`;
+    } else {
+      stack.push(ch);
+      note = `"${ch}" opens a bracket. Push it.`;
+    }
+    steps.push({ array, pointers: { i }, active: [i], done: cells(0, i - 1), vars: { stack: stack.join(" ") || "empty" }, note });
+  });
+  steps.push({ array, found: cells(0, array.length - 1), vars: { stack: "empty" }, note: "The text ended and the stack is empty, so everything was closed properly." });
+  return steps;
+})();
+
+export const greaterSteps = (() => {
+  const array = [4, 2, 1, 5, 3];
+  const answer = array.map(() => -1);
+  const stack = [];
+  const done = [];
+  const show = () => ({
+    waiting: stack.map((k) => array[k]).join(" ") || "none",
+    answer: `[${answer.join(", ")}]`,
+  });
+  const steps = [
+    { array, vars: show(), note: "For each number, find the next bigger number to its right. The stack holds the numbers still waiting for one. -1 means none found yet." },
+  ];
+  array.forEach((x, i) => {
+    while (stack.length && array[stack.at(-1)] < x) {
+      const k = stack.pop();
+      answer[k] = x;
+      done.push(k);
+      steps.push({ array, pointers: { i }, active: [k, i], done: [...done], vars: show(), note: `${x} is bigger than ${array[k]}, which is waiting on top. So the answer for ${array[k]} is ${x}. Pop it.` });
+    }
+    stack.push(i);
+    steps.push({ array, pointers: { i }, active: [i], done: [...done], vars: show(), note: `${x} now waits for something bigger. Push it.` });
+  });
+  steps.push({ array, done: [...done], vars: show(), note: "The numbers still waiting have no bigger number after them, so they keep -1. Each item was pushed once and popped at most once." });
+  return steps;
+})();
+
+Think of a pile of plates. You put a clean plate **on top**, and you take a plate **from the top**. The plate you put down last is the first one you pick up.
+
+That is a **stack**: last in, first out. It sounds almost too simple, but it is behind the undo button, the back button and the way functions call each other.
+
+<KeyTerms
+  terms={[
+    { term: "Stack", def: "A collection where you add and remove at one end only, called the top." },
+    { term: "Push", def: "Add an item on top." },
+    { term: "Pop", def: "Remove the top item and get it back." },
+    { term: "Peek", def: "Look at the top item without removing it." },
+    { term: "LIFO", def: "Last in, first out: the newest item leaves first." },
+    { term: "Call stack", def: "The stack your language uses to remember which function to return to." },
+  ]}
+/>
+
+## Push and pop
+
+<ArrayTrace title="A stack in action" steps={pushPopSteps} />
+
+<Py>
+
+A Python list is already a stack: the end of the list is the top.
+
+</Py>
+
+<Js>
+
+A JavaScript array is already a stack: the end of the array is the top.
+
+</Js>
+
+```python
+stack = []
+stack.append(3)     # push
+stack.append(8)     # push
+print(stack[-1])    # peek: 8
+print(stack.pop())  # pop: 8
+print(len(stack))   # 1
+```
+
+```js
+const stack = [];
+stack.push(3);             // push
+stack.push(8);             // push
+console.log(stack.at(-1)); // peek: 8
+console.log(stack.pop());  // pop: 8
+console.log(stack.length); // 1
+```
+
+<Callout type="mistake" title="Popping an empty stack">
+<Py>`[].pop()` raises an `IndexError`.</Py><Js>`[].pop()` gives back `undefined`, which can hide a bug.</Js> Check that the stack has something in it before you pop or peek.
+</Callout>
+
+## Try it: an undo button
+
+Every change is pushed. Undo pops the latest one.
+
+<Run title="Undo the last change">
+
+```python
+history = []
+text = ""
+
+for word in ["Hello", " big", " wide", " world"]:
+    history.append(text)   # remember how it looked
+    text += word
+    print("typed:", repr(text))
+
+for _ in range(2):
+    text = history.pop()   # go back one change
+    print("undo: ", repr(text))
+```
+
+```js
+const history = [];
+let text = "";
+
+for (const word of ["Hello", " big", " wide", " world"]) {
+  history.push(text); // remember how it looked
+  text += word;
+  console.log("typed:", `"${text}"`);
+}
+
+for (let i = 0; i < 2; i++) {
+  text = history.pop(); // go back one change
+  console.log("undo: ", `"${text}"`);
+}
+```
+
+</Run>
+
+## Matching brackets
+
+Code editors check that every `(`, `[` and `{` is closed in the right order. The bracket opened **last** must be closed **first**, which is exactly what a stack does.
+
+<ArrayTrace title="Checking brackets" steps={bracketSteps} />
+
+It fails in two ways: a closing bracket does not match the top (or the stack is empty), or the text ends with brackets still on the stack.
+
+## The next bigger number
+
+A stack is also good at holding things that are **still waiting for an answer**. When a new number arrives, it may answer several of them, newest first.
+
+<ArrayTrace title="Next bigger number" steps={greaterSteps} />
+
+The numbers left on the stack are always in decreasing order, so this is called a **monotonic stack**. It turns an O(n²) search into O(n).
+
+<Callout type="why" title="The call stack">
+When one function calls another, your language pushes a note about where to come back to. When the function returns, the note is popped. A function that calls itself forever keeps pushing until the memory set aside runs out: a "stack overflow". You will meet this again in the recursion module.
+</Callout>
+
+## What it costs
+
+| Operation | Time |
+|---|---|
+| Push | O(1) |
+| Pop | O(1) |
+| Peek | O(1) |
+| Find something in the middle | O(n) |
+
+A stack is fast because it only ever touches one end. If you need items from the middle, a stack is the wrong tool.
+
+<Quiz
+  questions={[
+    {
+      q: "You push 1, then 2, then 3, then pop once. What is on top now?",
+      options: ["`1`", "`2`", "`3`", "The stack is empty"],
+      answer: 1,
+      why: "Pop removes 3, the newest item. That leaves 2 on top.",
+    },
+    {
+      q: "Which of these works like a stack?",
+      options: ["A line at a ticket counter", "The back button in a browser", "A printer printing files in the order sent", "Looking up a word in a dictionary"],
+      answer: 1,
+      why: "Back returns you to the page you visited most recently: last in, first out. The other two lines are first in, first out.",
+    },
+    {
+      q: "While checking brackets, the text ends but one bracket is still on the stack. What does that mean?",
+      options: ["The text is balanced", "A bracket was opened and never closed", "There is one extra closing bracket", "The stack overflowed"],
+      answer: 1,
+      why: "Every closing bracket pops its partner. Anything left over never got one.",
+    },
+    {
+      q: "In the next-bigger-number method there is a loop inside a loop. Why is it still O(n)?",
+      options: ["The inner loop runs only once", "Each item is pushed once and popped at most once", "The list is sorted first", "It is actually O(n²)"],
+      answer: 1,
+      why: "All the inner loops together can pop at most n items, so the total work is about 2n steps.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="The backspace key" level="easy">
+
+`keys` is a string of typed characters, where `#` means "backspace". Return the text that ends up on screen. Backspace on an empty screen does nothing.
+
+For example `"cat##u"` gives `"cu"`.
+
+<Py>Name it `type_text(keys)`.</Py>
+<Js>Name it `typeText(keys)`.</Js>
+
+<Starter>
+
+```python
+def type_text(keys):
+    pass
+```
+
+```js
+function typeText(keys) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for keys, want in [("cat##u", "cu"), ("hello", "hello"), ("ab##", ""), ("##a", "a"), ("a#b#c", "c"), ("", "")]:
+    got = type_text(keys)
+    assert got == want, f"type_text({keys!r}) returned {got!r}, expected {want!r}"
+```
+
+```js
+for (const [keys, want] of [["cat##u", "cu"], ["hello", "hello"], ["ab##", ""], ["##a", "a"], ["a#b#c", "c"], ["", ""]]) {
+  const got = typeText(keys);
+  assert(got === want, `typeText(${JSON.stringify(keys)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Keep the characters on screen in a stack.</Hint>
+
+<Hint>For `#`, pop if the stack is not empty. For anything else, push it. Join the stack into a string at the end.</Hint>
+
+<Solution>
+
+```python
+def type_text(keys):
+    screen = []
+    for key in keys:
+        if key == "#":
+            if screen:
+                screen.pop()
+        else:
+            screen.append(key)
+    return "".join(screen)
+```
+
+```js
+function typeText(keys) {
+  const screen = [];
+  for (const key of keys) {
+    if (key === "#") screen.pop();
+    else screen.push(key);
+  }
+  return screen.join("");
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Balanced brackets" level="medium">
+
+Return <Py>`True`</Py><Js>`true`</Js> if every `(`, `[` and `{` in the text is closed by the matching bracket in the right order. Ignore all other characters.
+
+<Py>Name it `is_balanced(text)`.</Py>
+<Js>Name it `isBalanced(text)`.</Js>
+
+<Starter>
+
+```python
+def is_balanced(text):
+    pass
+```
+
+```js
+function isBalanced(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, want in [("()", True), ("{[()]()}", True), ("a(b)[c]", True), ("", True), ("(]", False), ("([)]", False), ("(()", False), ("())", False), ("}", False)]:
+    got = is_balanced(text)
+    assert got is want, f"is_balanced({text!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [text, want] of [["()", true], ["{[()]()}", true], ["a(b)[c]", true], ["", true], ["(]", false], ["([)]", false], ["(()", false], ["())", false], ["}", false]]) {
+  const got = isBalanced(text);
+  assert(got === want, `isBalanced(${JSON.stringify(text)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Push every opening bracket.</Hint>
+
+<Hint>On a closing bracket, the popped item must be its partner. At the end the stack must be empty.</Hint>
+
+<Solution>
+
+```python
+def is_balanced(text):
+    partner = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in text:
+        if ch in "([{":
+            stack.append(ch)
+        elif ch in partner:
+            if not stack or stack.pop() != partner[ch]:
+                return False
+    return not stack
+```
+
+```js
+function isBalanced(text) {
+  const partner = { ")": "(", "]": "[", "}": "{" };
+  const stack = [];
+  for (const ch of text) {
+    if (ch === "(" || ch === "[" || ch === "{") stack.push(ch);
+    else if (partner[ch]) {
+      if (stack.pop() !== partner[ch]) return false;
+    }
+  }
+  return stack.length === 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Days until it gets warmer" level="hard">
+
+`temps[i]` is the temperature on day i. Return a list where item i is the number of days you wait after day i for a **warmer** day, or `0` if there is none.
+
+For example `[20, 18, 19, 25]` gives `[3, 1, 1, 0]`. It must be fast on long lists.
+
+<Py>Name it `days_until_warmer(temps)`.</Py>
+<Js>Name it `daysUntilWarmer(temps)`.</Js>
+
+<Starter>
+
+```python
+def days_until_warmer(temps):
+    pass
+```
+
+```js
+function daysUntilWarmer(temps) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for temps, want in [([20, 18, 19, 25], [3, 1, 1, 0]), ([30, 40, 50], [1, 1, 0]), ([50, 40, 30], [0, 0, 0]), ([22, 22, 23], [2, 1, 0]), ([15], [0]), ([], [])]:
+    got = days_until_warmer(list(temps))
+    assert got == want, f"days_until_warmer({temps}) returned {got}, expected {want}"
+big = list(range(8000, 0, -1))
+start = time.perf_counter()
+got = days_until_warmer(big)
+seconds = time.perf_counter() - start
+assert got == [0] * 8000, "8,000 days that only get colder: every answer should be 0"
+assert seconds < 0.3, f"Correct, but too slow: {seconds:.2f} s for 8,000 days. Keep the days still waiting on a stack."
+```
+
+```js
+for (const [temps, want] of [[[20, 18, 19, 25], [3, 1, 1, 0]], [[30, 40, 50], [1, 1, 0]], [[50, 40, 30], [0, 0, 0]], [[22, 22, 23], [2, 1, 0]], [[15], [0]], [[], []]]) {
+  const got = daysUntilWarmer([...temps]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `daysUntilWarmer(${JSON.stringify(temps)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const big = Array.from({ length: 60000 }, (_, i) => 60000 - i);
+const start = performance.now();
+const got = daysUntilWarmer(big);
+const ms = performance.now() - start;
+assert(got.length === 60000 && got.every((d) => d === 0), "60,000 days that only get colder: every answer should be 0");
+assert(ms < 150, `Correct, but too slow: ${Math.round(ms)} ms for 60,000 days. Keep the days still waiting on a stack.`);
+```
+
+</Tests>
+
+<Hint>This is the next-bigger-number animation. Start with a list full of zeros.</Hint>
+
+<Hint>Push **indexes**, not temperatures. When today is warmer than the day on top, pop that day and store `today - day` for it.</Hint>
+
+<Solution>
+
+```python
+def days_until_warmer(temps):
+    wait = [0] * len(temps)
+    waiting = []  # indexes of days with no warmer day yet
+    for today, temp in enumerate(temps):
+        while waiting and temps[waiting[-1]] < temp:
+            day = waiting.pop()
+            wait[day] = today - day
+        waiting.append(today)
+    return wait
+```
+
+```js
+function daysUntilWarmer(temps) {
+  const wait = temps.map(() => 0);
+  const waiting = []; // indexes of days with no warmer day yet
+  for (let today = 0; today < temps.length; today++) {
+    while (waiting.length && temps[waiting.at(-1)] < temps[today]) {
+      const day = waiting.pop();
+      wait[day] = today - day;
+    }
+    waiting.push(today);
+  }
+  return wait;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A stack is **last in, first out**: push, pop and peek all work at the top in **O(1)**.
+- <Py>A Python list is a stack: `append` and `pop`.</Py><Js>A JavaScript array is a stack: `push` and `pop`.</Js>
+- Use one when the **newest** thing must be handled first: undo, brackets, function calls.
+- A **monotonic stack** keeps items waiting for an answer and solves "next bigger" in O(n).
+
+</Callout>

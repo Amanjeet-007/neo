@@ -1,0 +1,492 @@
+export const cells = (from, to) => (to < from ? [] : [...Array(to - from + 1).keys()].map((d) => d + from));
+
+export const searchSteps = (target) => {
+  const array = [3, 7, 11, 15, 22, 28, 34, 41, 50, 63];
+  const outside = (L, R) => [...cells(0, L - 1), ...cells(R + 1, array.length - 1)];
+  let L = 0;
+  let R = array.length - 1;
+  const steps = [
+    { array, pointers: { L, R }, vars: { target }, note: `Looking for ${target} in a sorted list. L and R mark the part where it could still be: right now, everywhere.` },
+  ];
+  while (L <= R) {
+    const mid = Math.floor((L + R) / 2);
+    const value = array[mid];
+    if (value === target) {
+      steps.push({ array, pointers: { L, mid, R }, found: [mid], dim: outside(L, R), vars: { target }, note: `The middle item is ${value}. Found it at index ${mid}.` });
+      return steps;
+    }
+    const small = value < target;
+    steps.push({ array, pointers: { L, mid, R }, active: [mid], dim: outside(L, R), vars: { target }, note: small ? `The middle item is ${value}, smaller than ${target}. So ${value} and everything left of it is ruled out: L moves to mid + 1.` : `The middle item is ${value}, bigger than ${target}. So ${value} and everything right of it is ruled out: R moves to mid - 1.` });
+    if (small) L = mid + 1;
+    else R = mid - 1;
+  }
+  steps.push({ array, dim: cells(0, array.length - 1), vars: { target, L, R }, note: `L has passed R, so there is nowhere left to look. ${target} is not in the list: return -1.` });
+  return steps;
+};
+
+export const firstSteps = (() => {
+  const array = [1, 3, 5, 5, 5, 8, 9];
+  const target = 5;
+  const outside = (L, R) => [...cells(0, L - 1), ...cells(R, array.length - 1)];
+  let L = 0;
+  let R = array.length;
+  const steps = [
+    { array, pointers: { L }, vars: { target, R }, note: `Find the first ${target}. R starts one past the end (${R}), because "past the end" can also be an answer.` },
+  ];
+  while (L < R) {
+    const mid = Math.floor((L + R) / 2);
+    const value = array[mid];
+    const small = value < target;
+    steps.push({ array, pointers: { L, mid }, active: [mid], dim: outside(L, R), vars: { target, R }, note: small ? `${value} is smaller than ${target}, so the first ${target} is further right: L = mid + 1.` : `${value} is big enough. It might be the first one, but there could be an earlier one: keep it, with R = mid.` });
+    if (small) L = mid + 1;
+    else R = mid;
+  }
+  steps.push({ array, pointers: { L }, found: [L], vars: { target, R }, note: `L and R met at index ${L}. That is the first ${target}.` });
+  return steps;
+})();
+
+Think of finding a word in a paper dictionary. You don't read it page by page. You open it in the middle, see whether your word comes before or after, and throw away the other half. Then you do the same again.
+
+That is **binary search**. It needs the list to be **sorted**, and each step cuts what is left in half. A million items take about 20 steps.
+
+<KeyTerms
+  terms={[
+    { term: "Sorted", def: "Items in order, smallest to largest. Binary search only works on sorted data." },
+    { term: "Linear search", def: "Checking items one by one from the start. Works on any list, but takes up to n steps." },
+    { term: "Binary search", def: "Checking the middle item and throwing away the half that can't hold the answer." },
+    { term: "Search range", def: "The part of the list where the answer could still be, from index L to index R." },
+    { term: "O(log n)", def: "The work grows by one step each time the list doubles in size." },
+  ]}
+/>
+
+## Halve it every step
+
+Keep two pointers, L and R, around the part that could still hold the target. Look at the middle of that part:
+
+- **Equal** to the target: done.
+- **Smaller**: the target must be to the right, so `L = mid + 1`.
+- **Bigger**: the target must be to the left, so `R = mid - 1`.
+
+<ArrayTrace title="Finding 34" steps={searchSteps(34)} />
+
+And when the target is not there, the range shrinks until nothing is left:
+
+<ArrayTrace title="Looking for 12, which is missing" steps={searchSteps(12)} />
+
+Here is the whole algorithm:
+
+```python
+def binary_search(nums, target):
+    L, R = 0, len(nums) - 1
+    while L <= R:
+        mid = (L + R) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            L = mid + 1
+        else:
+            R = mid - 1
+    return -1
+```
+
+```js
+function binarySearch(nums, target) {
+  let L = 0;
+  let R = nums.length - 1;
+  while (L <= R) {
+    const mid = Math.floor((L + R) / 2);
+    if (nums[mid] === target) return mid;
+    if (nums[mid] < target) L = mid + 1;
+    else R = mid - 1;
+  }
+  return -1;
+}
+```
+
+<Callout type="mistake" title="Three classic bugs">
+Writing `L < R` instead of `L <= R` (the last item is never checked). Writing `L = mid` instead of `mid + 1` (the loop can run forever). Using it on a list that is **not sorted** (it quietly gives wrong answers).
+</Callout>
+
+## Try it
+
+<Run title="Count the steps: one by one vs halving">
+
+```python
+nums = list(range(1, 1_000_001))
+target = 999_999
+
+steps = 0
+for value in nums:
+    steps += 1
+    if value == target:
+        break
+print("one by one:", steps, "steps")
+
+steps = 0
+L, R = 0, len(nums) - 1
+while L <= R:
+    steps += 1
+    mid = (L + R) // 2
+    if nums[mid] == target:
+        break
+    if nums[mid] < target:
+        L = mid + 1
+    else:
+        R = mid - 1
+print("halving:   ", steps, "steps")
+```
+
+```js
+const nums = Array.from({ length: 1000000 }, (_, i) => i + 1);
+const target = 999999;
+
+let steps = 0;
+for (const value of nums) {
+  steps++;
+  if (value === target) break;
+}
+console.log("one by one:", steps, "steps");
+
+steps = 0;
+let L = 0;
+let R = nums.length - 1;
+while (L <= R) {
+  steps++;
+  const mid = Math.floor((L + R) / 2);
+  if (nums[mid] === target) break;
+  if (nums[mid] < target) L = mid + 1;
+  else R = mid - 1;
+}
+console.log("halving:   ", steps, "steps");
+```
+
+</Run>
+
+## Finding the first one
+
+With repeated values, plain binary search may land on any of the copies. To find the **first** position where the value is at least `target`, don't stop when you see it. Keep it in the range and keep looking to the left.
+
+<ArrayTrace title="First position of 5" steps={firstSteps} />
+
+This version is very useful. It also answers "where would I insert this to keep the list sorted?".
+
+<Py>
+
+Python has it built in: `bisect.bisect_left(nums, target)` from the `bisect` module. Learn to write it yourself first.
+
+</Py>
+
+<Js>
+
+JavaScript has no built-in binary search. `indexOf` and `includes` check items one by one, even on a sorted list.
+
+</Js>
+
+## Searching for an answer
+
+Binary search does not need a list. It works whenever the answers look like **no, no, no, yes, yes, yes** and you want the first yes.
+
+For example: "what is the smallest lorry that can move all the boxes in 3 trips?" If a lorry is big enough, every bigger lorry is too. So guess a size in the middle, check it, and halve the range of sizes.
+
+<Callout type="why" title="Why this matters">
+Databases, version-control tools that hunt for the change that broke something, and many interview questions use exactly this idea: halve the range of possibilities until one is left.
+</Callout>
+
+## What it costs
+
+| Method | Needs sorted data? | Time | Extra memory |
+|---|---|---|---|
+| Linear search | No | O(n) | O(1) |
+| Binary search | Yes | O(log n) | O(1) |
+| Sort first, then binary search | No | O(n log n) once, then O(log n) | depends on the sort |
+
+For one search in an unsorted list, just scan it. Sorting first pays off when you will search many times.
+
+<Quiz
+  questions={[
+    {
+      q: "About how many steps does binary search need for 1,000 sorted items, at most?",
+      options: ["10", "100", "500", "1,000"],
+      answer: 0,
+      why: "Each step halves the range: 1000, 500, 250, 125 and so on. After about 10 steps one item is left.",
+    },
+    {
+      q: "The list is [2, 4, 6, 8, 10, 12, 14] and the target is 12. Which values are checked, in order?",
+      options: ["`2, 4, 6, 8, 10, 12`", "`8, 10, 12`", "`8, 12`", "`14, 12`"],
+      answer: 2,
+      why: "The middle is 8. It is too small, so the range becomes [10, 12, 14], whose middle is 12.",
+    },
+    {
+      q: "What happens if you binary search an unsorted list?",
+      options: [
+        "It sorts the list first",
+        "It can say an item is missing when it is there",
+        "It becomes O(n) but stays correct",
+        "It raises an error",
+      ],
+      answer: 1,
+      why: "It throws away half the list based on one comparison. If the list is unsorted, the target may be in the half it threw away.",
+    },
+    {
+      q: "nums[mid] is smaller than the target. What should you do?",
+      options: ["`R = mid - 1`", "`L = mid`", "`R = mid`", "`L = mid + 1`"],
+      answer: 3,
+      why: "Everything up to and including mid is too small, so the range starts just after it.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Binary search" level="easy">
+
+The list is sorted and has no repeats. Return the index of `target`, or `-1` if it is not there. Write the halving loop yourself.
+
+<Py>Name it `binary_search(nums, target)`.</Py>
+<Js>Name it `binarySearch(nums, target)`.</Js>
+
+<Starter>
+
+```python
+def binary_search(nums, target):
+    pass
+```
+
+```js
+function binarySearch(nums, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, target, want in [([1, 4, 9, 12, 20], 9, 2), ([1, 4, 9, 12, 20], 1, 0), ([1, 4, 9, 12, 20], 20, 4), ([1, 4, 9, 12, 20], 5, -1), ([1, 4, 9, 12, 20], 25, -1), ([7], 7, 0), ([7], 3, -1), ([], 1, -1)]:
+    got = binary_search(list(nums), target)
+    assert got == want, f"binary_search({nums}, {target}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, target, want] of [[[1, 4, 9, 12, 20], 9, 2], [[1, 4, 9, 12, 20], 1, 0], [[1, 4, 9, 12, 20], 20, 4], [[1, 4, 9, 12, 20], 5, -1], [[1, 4, 9, 12, 20], 25, -1], [[7], 7, 0], [[7], 3, -1], [[], 1, -1]]) {
+  const got = binarySearch([...nums], target);
+  assert(got === want, `binarySearch(${JSON.stringify(nums)}, ${target}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Start with `L = 0` and `R` at the last index. Loop while `L <= R`.</Hint>
+
+<Hint>Compare the middle item with the target, then move L to `mid + 1` or R to `mid - 1`.</Hint>
+
+<Solution>
+
+```python
+def binary_search(nums, target):
+    L, R = 0, len(nums) - 1
+    while L <= R:
+        mid = (L + R) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            L = mid + 1
+        else:
+            R = mid - 1
+    return -1
+```
+
+```js
+function binarySearch(nums, target) {
+  let L = 0;
+  let R = nums.length - 1;
+  while (L <= R) {
+    const mid = Math.floor((L + R) / 2);
+    if (nums[mid] === target) return mid;
+    if (nums[mid] < target) L = mid + 1;
+    else R = mid - 1;
+  }
+  return -1;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Where does it go?" level="medium">
+
+The list is sorted and **may have repeats**. Return the first index whose value is at least `target`. If every value is smaller, return the length of the list. This is where you would insert `target` to keep the list sorted.
+
+<Py>Name it `insert_position(nums, target)`.</Py>
+<Js>Name it `insertPosition(nums, target)`.</Js>
+
+<Starter>
+
+```python
+def insert_position(nums, target):
+    pass
+```
+
+```js
+function insertPosition(nums, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, target, want in [([1, 3, 5, 5, 5, 8], 5, 2), ([1, 3, 5, 8], 4, 2), ([1, 3, 5, 8], 0, 0), ([1, 3, 5, 8], 9, 4), ([2, 2, 2], 2, 0), ([4], 4, 0), ([], 7, 0)]:
+    got = insert_position(list(nums), target)
+    assert got == want, f"insert_position({nums}, {target}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, target, want] of [[[1, 3, 5, 5, 5, 8], 5, 2], [[1, 3, 5, 8], 4, 2], [[1, 3, 5, 8], 0, 0], [[1, 3, 5, 8], 9, 4], [[2, 2, 2], 2, 0], [[4], 4, 0], [[], 7, 0]]) {
+  const got = insertPosition([...nums], target);
+  assert(got === want, `insertPosition(${JSON.stringify(nums)}, ${target}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Set `R` to the length of the list, not the last index, and loop while `L < R`.</Hint>
+
+<Hint>If `nums[mid]` is smaller than the target, `L = mid + 1`. Otherwise `R = mid`. When the loop ends, `L` is the answer.</Hint>
+
+<Solution>
+
+```python
+def insert_position(nums, target):
+    L, R = 0, len(nums)
+    while L < R:
+        mid = (L + R) // 2
+        if nums[mid] < target:
+            L = mid + 1
+        else:
+            R = mid
+    return L
+```
+
+```js
+function insertPosition(nums, target) {
+  let L = 0;
+  let R = nums.length;
+  while (L < R) {
+    const mid = Math.floor((L + R) / 2);
+    if (nums[mid] < target) L = mid + 1;
+    else R = mid;
+  }
+  return L;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Slowest reading speed" level="hard">
+
+`books[i]` is the number of pages in book i. You have `hours` hours to read them all. At a speed of `s` pages per hour, each hour is spent on **one book only**: if you finish it early, you rest until the next hour. So a book of 10 pages at speed 4 takes 3 hours.
+
+Return the **smallest** whole speed that finishes every book in time. `hours` is never less than the number of books. Some books are huge, so trying every speed from 1 is too slow.
+
+<Py>Name it `slowest_speed(books, hours)`.</Py>
+<Js>Name it `slowestSpeed(books, hours)`.</Js>
+
+<Starter>
+
+```python
+def slowest_speed(books, hours):
+    pass
+```
+
+```js
+function slowestSpeed(books, hours) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for books, hours, want in [([3, 6, 7, 11], 8, 4), ([30, 11, 23, 4, 20], 5, 30), ([30, 11, 23, 4, 20], 6, 23), ([10], 3, 4), ([1], 1, 1), ([5, 5], 100, 1)]:
+    got = slowest_speed(list(books), hours)
+    assert got == want, f"slowest_speed({books}, {hours}) returned {got}, expected {want}"
+big = [2_000_000] * 10
+start = time.perf_counter()
+got = slowest_speed(big, 20)
+seconds = time.perf_counter() - start
+assert got == 1_000_000, f"10 books of 2,000,000 pages in 20 hours: expected 1000000, got {got}"
+assert seconds < 0.2, f"Correct, but too slow: {seconds:.2f} s. Binary search over the speed instead of trying each one."
+```
+
+```js
+for (const [books, hours, want] of [[[3, 6, 7, 11], 8, 4], [[30, 11, 23, 4, 20], 5, 30], [[30, 11, 23, 4, 20], 6, 23], [[10], 3, 4], [[1], 1, 1], [[5, 5], 100, 1]]) {
+  const got = slowestSpeed([...books], hours);
+  assert(got === want, `slowestSpeed(${JSON.stringify(books)}, ${hours}) returned ${got}, expected ${want}`);
+}
+const big = Array(10).fill(60000000);
+const start = performance.now();
+const got = slowestSpeed(big, 20);
+const ms = performance.now() - start;
+assert(got === 30000000, `10 books of 60,000,000 pages in 20 hours: expected 30000000, got ${got}`);
+assert(ms < 50, `Correct, but too slow: ${Math.round(ms)} ms. Binary search over the speed instead of trying each one.`);
+```
+
+</Tests>
+
+<Hint>First write a small check: how many hours does speed `s` need? Each book takes its pages divided by `s`, rounded **up**.</Hint>
+
+<Hint>The answer is between 1 and the biggest book. If speed `mid` is fast enough, try slower (`R = mid`); if not, `L = mid + 1`.</Hint>
+
+<Solution>
+
+```python
+def slowest_speed(books, hours):
+    L, R = 1, max(books)
+    while L < R:
+        speed = (L + R) // 2
+        needed = sum((pages + speed - 1) // speed for pages in books)
+        if needed <= hours:
+            R = speed
+        else:
+            L = speed + 1
+    return L
+```
+
+```js
+function slowestSpeed(books, hours) {
+  let L = 1;
+  let R = Math.max(...books);
+  while (L < R) {
+    const speed = Math.floor((L + R) / 2);
+    let needed = 0;
+    for (const pages of books) needed += Math.ceil(pages / speed);
+    if (needed <= hours) R = speed;
+    else L = speed + 1;
+  }
+  return L;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Binary search needs **sorted** data and halves the search range every step: **O(log n)**.
+- Equal: done. Too small: `L = mid + 1`. Too big: `R = mid - 1`.
+- To find the **first** match, keep the middle item in the range (`R = mid`) until L meets R.
+- It also finds the smallest answer that works, whenever the answers go no, no, yes, yes.
+
+</Callout>

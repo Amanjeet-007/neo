@@ -1,0 +1,493 @@
+export const cells = (from, to) => (to < from ? [] : [...Array(to - from + 1).keys()].map((d) => d + from));
+
+export const bubbleSteps = (() => {
+  const array = [5, 2, 8, 1, 4];
+  const n = array.length;
+  const steps = [
+    { array: [...array], note: "Bubble sort compares neighbours and swaps them if they are in the wrong order." },
+  ];
+  for (let pass = 1; pass < n; pass++) {
+    const end = n - pass;
+    let swaps = 0;
+    for (let i = 0; i < end; i++) {
+      const a = array[i];
+      const b = array[i + 1];
+      const wrong = a > b;
+      if (wrong) {
+        array[i] = b;
+        array[i + 1] = a;
+        swaps++;
+      }
+      steps.push({ array: [...array], active: [i, i + 1], done: cells(end + 1, n - 1), vars: { pass }, note: wrong ? `${a} is bigger than ${b}, so swap them.` : `${a} and ${b} are already in order.` });
+    }
+    steps.push({ array: [...array], done: cells(end, n - 1), vars: { pass, swaps }, note: `End of pass ${pass}. ${array[end]} has bubbled up to its final place.` });
+    if (swaps === 0) break;
+  }
+  steps.push({ array: [...array], found: cells(0, n - 1), note: "Sorted." });
+  return steps;
+})();
+
+export const selectionSteps = (() => {
+  const array = [5, 2, 8, 1, 4];
+  const n = array.length;
+  const steps = [
+    { array: [...array], note: "Selection sort finds the smallest item in the unsorted part and swaps it to the front." },
+  ];
+  for (let i = 0; i < n - 1; i++) {
+    let smallest = i;
+    for (let j = i + 1; j < n; j++) if (array[j] < array[smallest]) smallest = j;
+    const value = array[smallest];
+    steps.push({ array: [...array], pointers: smallest === i ? { i } : { i, min: smallest }, active: [smallest], done: cells(0, i - 1), note: smallest === i ? `The smallest item left is ${value}, and it is already at index ${i}.` : `Scan from index ${i} to the end. The smallest item left is ${value}, at index ${smallest}.` });
+    if (smallest !== i) {
+      array[smallest] = array[i];
+      array[i] = value;
+      steps.push({ array: [...array], active: [i, smallest], done: cells(0, i), note: `Swap it to index ${i}. It will never move again.` });
+    }
+  }
+  steps.push({ array: [...array], found: cells(0, n - 1), note: "Sorted. The last item is in place by itself." });
+  return steps;
+})();
+
+export const insertionSteps = (() => {
+  const array = [5, 2, 8, 1, 4];
+  const n = array.length;
+  const steps = [
+    { array: [...array], done: [0], note: "Insertion sort keeps the left part sorted. One item on its own is already sorted." },
+  ];
+  for (let i = 1; i < n; i++) {
+    const value = array[i];
+    steps.push({ array: [...array], pointers: { i }, active: [i], done: cells(0, i - 1), vars: { value }, note: `Pick up ${value}. Where does it belong among the sorted items on the left?` });
+    let j = i;
+    while (j > 0 && array[j - 1] > value) {
+      array[j] = array[j - 1];
+      array[j - 1] = value;
+      j--;
+    }
+    const moved = i - j;
+    steps.push({ array: [...array], pointers: { i }, active: [j], done: cells(0, i), vars: { value, shifts: moved }, note: moved === 0 ? `${value} is not smaller than its left neighbour, so it stays where it is.` : `${moved} bigger ${moved === 1 ? "item moves" : "items move"} one place right, and ${value} slides into index ${j}.` });
+  }
+  steps.push({ array: [...array], found: cells(0, n - 1), note: "Sorted." });
+  return steps;
+})();
+
+You have a hand of playing cards and want them in order. How do you do it? Most people pick up one card at a time and slide it into the right spot. You have just invented **insertion sort**.
+
+This lesson covers the three simplest ways to sort. They are slow on big lists, but they show clearly how sorting works, and one of them is still useful in real code.
+
+<KeyTerms
+  terms={[
+    { term: "Sorting", def: "Putting items in order, usually smallest to largest." },
+    { term: "Pass", def: "One walk through the list (or the unsorted part of it)." },
+    { term: "Swap", def: "Two items trading places." },
+    { term: "In place", def: "Sorting inside the same list, with only a few extra variables." },
+    { term: "Stable", def: "Items that compare as equal keep the order they started in." },
+    { term: "O(n²)", def: "Twice as many items means about four times as much work." },
+  ]}
+/>
+
+## 1. Bubble sort
+
+Walk along the list comparing neighbours. Swap them if the left one is bigger. After one pass the biggest item is at the end. Repeat on the rest. If a pass makes **no swaps**, the list is sorted and you can stop.
+
+<ArrayTrace title="Bubble sort" steps={bubbleSteps} />
+
+## 2. Selection sort
+
+Find the smallest item and swap it into position 0. Then find the smallest of what is left and swap it into position 1. And so on.
+
+<ArrayTrace title="Selection sort" steps={selectionSteps} />
+
+## 3. Insertion sort
+
+Take the next item and move it left past every bigger item. Everything to the left of it stays sorted.
+
+<ArrayTrace title="Insertion sort" steps={insertionSteps} />
+
+<Callout type="tip" title="Good on nearly sorted data">
+If the list is already almost in order, each item only moves a little, so insertion sort does about n steps. That is why real sorting libraries use it for small or nearly sorted pieces.
+</Callout>
+
+## Try it
+
+<Run title="Watch insertion sort work">
+
+```python
+cards = [9, 4, 7, 1, 6]
+
+for i in range(1, len(cards)):
+    card = cards[i]
+    j = i - 1
+    while j >= 0 and cards[j] > card:
+        cards[j + 1] = cards[j]  # shift the bigger card right
+        j -= 1
+    cards[j + 1] = card
+    print("after placing", card, "->", cards)
+```
+
+```js
+const cards = [9, 4, 7, 1, 6];
+
+for (let i = 1; i < cards.length; i++) {
+  const card = cards[i];
+  let j = i - 1;
+  while (j >= 0 && cards[j] > card) {
+    cards[j + 1] = cards[j]; // shift the bigger card right
+    j--;
+  }
+  cards[j + 1] = card;
+  console.log("after placing", card, "->", cards);
+}
+```
+
+</Run>
+
+## In real code: use the built-in sort
+
+You write these sorts to learn. In real programs, use the one that comes with the language. It is O(n log n) and well tested.
+
+<Run title="The built-in sort">
+
+```python
+scores = [100, 25, 9, 40]
+print(sorted(scores))                # a new sorted list
+print(sorted(scores, reverse=True))  # biggest first
+
+words = ["banana", "fig", "apple"]
+print(sorted(words, key=len))        # by length
+```
+
+```js
+const scores = [100, 25, 9, 40];
+console.log([...scores].sort());                 // sorted as text!
+console.log([...scores].sort((a, b) => a - b));  // sorted as numbers
+console.log([...scores].sort((a, b) => b - a));  // biggest first
+
+const words = ["banana", "fig", "apple"];
+console.log([...words].sort((a, b) => a.length - b.length)); // by length
+```
+
+</Run>
+
+<Py>
+
+<Callout type="mistake" title="sort() returns nothing">
+`nums.sort()` changes the list itself and returns `None`. So `nums = nums.sort()` loses your list. Use `nums.sort()` on its own line, or `sorted(nums)` to get a new list.
+</Callout>
+
+</Py>
+
+<Js>
+
+<Callout type="mistake" title="Numbers sorted as text">
+`sort()` with no argument compares items as **strings**, so `100` comes before `25`. For numbers always pass `(a, b) => a - b`. Note too that `sort` changes the original array; copy it first with `[...nums]` if you need to keep it.
+</Callout>
+
+</Js>
+
+## What it costs
+
+| Sort | Usual case | Already sorted | Extra memory | Stable? |
+|---|---|---|---|---|
+| Bubble (stops when no swaps) | O(n²) | O(n) | O(1) | Yes |
+| Selection | O(n²) | O(n²) | O(1) | No |
+| Insertion | O(n²) | O(n) | O(1) | Yes |
+
+<Callout type="why" title="Why O(n²) hurts">
+Sorting 1,000 items this way takes about half a million comparisons: fine. Sorting a million takes about half a trillion: hours instead of a second. The next lesson fixes that.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "After one full pass of bubble sort, what is certain?",
+      options: ["The list is sorted", "The biggest item is at the end", "The smallest item is at the front", "Half the list is sorted"],
+      answer: 1,
+      why: "The biggest item wins every comparison, so it is carried all the way to the end.",
+    },
+    {
+      q: "Which of these three is fastest on a list that is already almost sorted?",
+      options: ["Selection sort", "They are all the same", "Insertion sort"],
+      answer: 2,
+      why: "Each item only has to move a little, so insertion sort does close to n steps. Selection sort scans the whole rest of the list every time.",
+    },
+    {
+      q: "Selection sort starts with [7, 3, 9, 2]. What is the list after the first swap?",
+      options: ["`[2, 3, 9, 7]`", "`[3, 7, 9, 2]`", "`[2, 7, 3, 9]`", "`[3, 7, 2, 9]`"],
+      answer: 0,
+      why: "The smallest item, 2, swaps with the item at index 0, which is 7.",
+    },
+    {
+      q: "A list is sorted by name. You sort it again by age with a stable sort. What happens to two people of the same age?",
+      options: ["Their order is random", "They stay in name order", "One of them is removed", "The name order is reversed"],
+      answer: 1,
+      why: "Stable means equal items keep their earlier order, so they are still in name order.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="One bubble pass" level="easy">
+
+Do **one** pass of bubble sort on `nums`: compare each pair of neighbours from left to right and swap them if the left one is bigger. Change the list itself and return the **number of swaps** you made.
+
+<Py>Name it `bubble_pass(nums)`.</Py>
+<Js>Name it `bubblePass(nums)`.</Js>
+
+<Starter>
+
+```python
+def bubble_pass(nums):
+    pass
+```
+
+```js
+function bubblePass(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, want_list, want_swaps in [([5, 2, 8, 1], [2, 5, 1, 8], 2), ([1, 2, 3], [1, 2, 3], 0), ([3, 2, 1], [2, 1, 3], 2), ([2, 2], [2, 2], 0), ([4], [4], 0), ([], [], 0)]:
+    mine = list(nums)
+    got = bubble_pass(mine)
+    assert mine == want_list, f"after bubble_pass({nums}) the list is {mine}, expected {want_list}"
+    assert got == want_swaps, f"bubble_pass({nums}) returned {got}, expected {want_swaps} swaps"
+```
+
+```js
+for (const [nums, wantList, wantSwaps] of [[[5, 2, 8, 1], [2, 5, 1, 8], 2], [[1, 2, 3], [1, 2, 3], 0], [[3, 2, 1], [2, 1, 3], 2], [[2, 2], [2, 2], 0], [[4], [4], 0], [[], [], 0]]) {
+  const mine = [...nums];
+  const got = bubblePass(mine);
+  assert(JSON.stringify(mine) === JSON.stringify(wantList), `after bubblePass(${JSON.stringify(nums)}) the list is ${JSON.stringify(mine)}, expected ${JSON.stringify(wantList)}`);
+  assert(got === wantSwaps, `bubblePass(${JSON.stringify(nums)}) returned ${got}, expected ${wantSwaps} swaps`);
+}
+```
+
+</Tests>
+
+<Hint>Loop `i` from 0 to the second-to-last index and look at `nums[i]` and `nums[i + 1]`.</Hint>
+
+<Hint>When `nums[i]` is bigger than `nums[i + 1]`, swap them and add 1 to a counter.</Hint>
+
+<Solution>
+
+```python
+def bubble_pass(nums):
+    swaps = 0
+    for i in range(len(nums) - 1):
+        if nums[i] > nums[i + 1]:
+            nums[i], nums[i + 1] = nums[i + 1], nums[i]
+            swaps += 1
+    return swaps
+```
+
+```js
+function bubblePass(nums) {
+  let swaps = 0;
+  for (let i = 0; i < nums.length - 1; i++) {
+    if (nums[i] > nums[i + 1]) {
+      [nums[i], nums[i + 1]] = [nums[i + 1], nums[i]];
+      swaps++;
+    }
+  }
+  return swaps;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Selection sort" level="medium">
+
+Sort `nums` from smallest to largest **in place** with selection sort, and return it. Practise the algorithm: don't call the built-in sort.
+
+<Py>Name it `selection_sort(nums)`.</Py>
+<Js>Name it `selectionSort(nums)`.</Js>
+
+<Starter>
+
+```python
+def selection_sort(nums):
+    pass
+```
+
+```js
+function selectionSort(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums in [[5, 2, 8, 1, 4], [1, 2, 3], [3, 2, 1], [4, 1, 4, 1], [-2, 10, -7, 0], [100, 25, 9], [9], []]:
+    mine = list(nums)
+    got = selection_sort(mine)
+    want = sorted(nums)
+    assert got == want, f"selection_sort({nums}) returned {got}, expected {want}"
+    assert mine == want, f"selection_sort({nums}) should sort the list itself, but it is {mine}"
+```
+
+```js
+for (const nums of [[5, 2, 8, 1, 4], [1, 2, 3], [3, 2, 1], [4, 1, 4, 1], [-2, 10, -7, 0], [100, 25, 9], [9], []]) {
+  const mine = [...nums];
+  const got = selectionSort(mine);
+  const want = JSON.stringify([...nums].sort((a, b) => a - b));
+  assert(JSON.stringify(got) === want, `selectionSort(${JSON.stringify(nums)}) returned ${JSON.stringify(got)}, expected ${want}`);
+  assert(JSON.stringify(mine) === want, `selectionSort(${JSON.stringify(nums)}) should sort the array itself, but it is ${JSON.stringify(mine)}`);
+}
+```
+
+</Tests>
+
+<Hint>Use two loops. The outer one, `i`, is the position you are filling.</Hint>
+
+<Hint>The inner loop starts at `i + 1` and remembers the index of the smallest item. After it, swap that item with `nums[i]`.</Hint>
+
+<Solution>
+
+```python
+def selection_sort(nums):
+    for i in range(len(nums)):
+        smallest = i
+        for j in range(i + 1, len(nums)):
+            if nums[j] < nums[smallest]:
+                smallest = j
+        nums[i], nums[smallest] = nums[smallest], nums[i]
+    return nums
+```
+
+```js
+function selectionSort(nums) {
+  for (let i = 0; i < nums.length; i++) {
+    let smallest = i;
+    for (let j = i + 1; j < nums.length; j++) {
+      if (nums[j] < nums[smallest]) smallest = j;
+    }
+    [nums[i], nums[smallest]] = [nums[smallest], nums[i]];
+  }
+  return nums;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="How far from sorted?" level="hard">
+
+Sort the numbers with insertion sort and count the **shifts**: how many times a bigger item had to move one place to the right. Return the number of shifts (`0` for a sorted list).
+
+The speed test uses a long list that is **almost** sorted. Insertion sort handles that quickly. Comparing every pair does not.
+
+<Py>Name it `count_shifts(nums)`.</Py>
+<Js>Name it `countShifts(nums)`.</Js>
+
+<Starter>
+
+```python
+def count_shifts(nums):
+    pass
+```
+
+```js
+function countShifts(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for nums, want in [([1, 2, 3], 0), ([2, 1, 3], 1), ([3, 2, 1], 3), ([5, 2, 8, 1, 4], 6), ([2, 2, 1], 2), ([4, 4, 4], 0), ([7], 0), ([], 0)]:
+    got = count_shifts(list(nums))
+    assert got == want, f"count_shifts({nums}) returned {got}, expected {want}"
+nearly = list(range(8000))
+for i in range(0, 8000, 100):
+    nearly[i], nearly[i + 1] = nearly[i + 1], nearly[i]
+start = time.perf_counter()
+got = count_shifts(nearly)
+seconds = time.perf_counter() - start
+assert got == 80, f"Nearly sorted list of 8,000 items: expected 80 shifts, got {got}"
+assert seconds < 0.3, f"Correct, but too slow: {seconds:.2f} s for a nearly sorted list. Stop moving left as soon as the item on the left is not bigger."
+```
+
+```js
+for (const [nums, want] of [[[1, 2, 3], 0], [[2, 1, 3], 1], [[3, 2, 1], 3], [[5, 2, 8, 1, 4], 6], [[2, 2, 1], 2], [[4, 4, 4], 0], [[7], 0], [[], 0]]) {
+  const got = countShifts([...nums]);
+  assert(got === want, `countShifts(${JSON.stringify(nums)}) returned ${got}, expected ${want}`);
+}
+const nearly = Array.from({ length: 30000 }, (_, i) => i);
+for (let i = 0; i < 30000; i += 100) [nearly[i], nearly[i + 1]] = [nearly[i + 1], nearly[i]];
+const start = performance.now();
+const got = countShifts(nearly);
+const ms = performance.now() - start;
+assert(got === 300, `Nearly sorted array of 30,000 items: expected 300 shifts, got ${got}`);
+assert(ms < 80, `Correct, but too slow: ${Math.round(ms)} ms for a nearly sorted array. Stop moving left as soon as the item on the left is not bigger.`);
+```
+
+</Tests>
+
+<Hint>Write insertion sort as in "Try it", and add 1 to a counter every time you shift an item.</Hint>
+
+<Hint>The inner loop must stop when the item on the left is smaller **or equal**. That keeps equal items from being counted and makes nearly sorted lists fast.</Hint>
+
+<Solution>
+
+```python
+def count_shifts(nums):
+    nums = list(nums)
+    shifts = 0
+    for i in range(1, len(nums)):
+        value = nums[i]
+        j = i - 1
+        while j >= 0 and nums[j] > value:
+            nums[j + 1] = nums[j]
+            shifts += 1
+            j -= 1
+        nums[j + 1] = value
+    return shifts
+```
+
+```js
+function countShifts(nums) {
+  const list = [...nums];
+  let shifts = 0;
+  for (let i = 1; i < list.length; i++) {
+    const value = list[i];
+    let j = i - 1;
+    while (j >= 0 && list[j] > value) {
+      list[j + 1] = list[j];
+      shifts++;
+      j--;
+    }
+    list[j + 1] = value;
+  }
+  return shifts;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Bubble**: swap wrong neighbours; the biggest item reaches the end each pass.
+- **Selection**: pick the smallest of what is left and put it next.
+- **Insertion**: slide each item back into the sorted left part. Fast on nearly sorted data.
+- All three are **O(n²)** in general. In real code use the built-in sort.
+
+</Callout>

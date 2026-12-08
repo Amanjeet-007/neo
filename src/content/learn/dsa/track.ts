@@ -93,9 +93,27 @@ export const dsaTrack: Track = {
       title: "Searching and sorting",
       summary: "Halve the problem every step.",
       lessons: [
-        soon("binary-search", "Binary search", "Find an item in a sorted list in a handful of steps."),
-        soon("simple-sorts", "Simple sorts", "Bubble, selection and insertion sort, and why they are slow."),
-        soon("merge-sort", "Merge sort", "Split, sort, merge: O(n log n)."),
+        {
+          slug: "binary-search",
+          title: "Binary search",
+          summary: "Find an item in a sorted list in a handful of steps.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "simple-sorts",
+          title: "Simple sorts",
+          summary: "Bubble, selection and insertion sort, and why they are slow.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "merge-sort",
+          title: "Merge sort",
+          summary: "Split, sort, merge: O(n log n).",
+          minutes: 25,
+          ready: true,
+        },
       ],
     },
     {
@@ -103,15 +121,35 @@ export const dsaTrack: Track = {
       title: "Stacks and queues",
       summary: "Last in first out, first in first out.",
       lessons: [
-        soon("stacks", "Stacks", "Undo buttons, brackets and the call stack."),
-        soon("queues", "Queues", "Waiting lines, and processing things in order."),
+        {
+          slug: "stacks",
+          title: "Stacks",
+          summary: "Undo buttons, brackets and the call stack.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "queues",
+          title: "Queues",
+          summary: "Waiting lines, and processing things in order.",
+          minutes: 25,
+          ready: true,
+        },
       ],
     },
     {
       slug: "linked-lists",
       title: "Linked lists",
       summary: "Chains of nodes, and pointer tricks.",
-      lessons: [soon("linked-lists", "Linked lists", "Nodes, next pointers, and reversing a list.")],
+      lessons: [
+        {
+          slug: "linked-lists",
+          title: "Linked lists",
+          summary: "Nodes, next pointers, and reversing a list.",
+          minutes: 30,
+          ready: true,
+        },
+      ],
     },
     {
       slug: "recursion",

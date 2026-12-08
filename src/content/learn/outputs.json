@@ -35,6 +35,12 @@
    "text": "X = [[1065, 2], [1390, 3], [1905, 4]]\ny = [29800, 38500, 40200]\n"
   }
  ],
+ "060f1b690a589fde7760dbbb5095e2457c32d87d": [
+  {
+   "kind": "stdout",
+   "text": "typed: 'Hello'\ntyped: 'Hello big'\ntyped: 'Hello big wide'\ntyped: 'Hello big wide world'\nundo:  'Hello big wide'\nundo:  'Hello big'\n"
+  }
+ ],
  "0761ca8eb7e3879eca668ba380b1f75533889cf0": [
   {
    "kind": "stdout",
@@ -143,6 +149,12 @@
    "text": "Name     Average  Grade\n-----------------------\nAsha        85.0  A\nBilal       63.3  C\nChen        90.7  A\nDivya       45.7  F\nEitan       73.3  B\nFarah       82.7  B\n"
   }
  ],
+ "1aad73c09ff1d0bb56897cf1b74000b633ad650d": [
+  {
+   "kind": "stdout",
+   "text": "essay printed 2 left 3\nticket printed 1 left 0\nphotos printed 2 left 2\nessay printed 2 left 1\nphotos printed 2 left 0\nessay printed 1 left 0\n"
+  }
+ ],
  "1b748637dc1bd63963c701ca965b8ebe2f45958f": [
   {
    "kind": "stdout",
@@ -201,6 +213,12 @@
   {
    "kind": "stdout",
    "text": "hours <= 3.5?\n  -> fail  (3 students)\n  hours <= 5.5?\n    hours <= 4.5?\n      -> pass  (1 students)\n      -> fail  (1 students)\n    -> pass  (3 students)\n"
+  }
+ ],
+ "2bdc97e53cd851c030194b4c06839f662d19b9cf": [
+  {
+   "kind": "stdout",
+   "text": "tea → milk → sugar\nwater → tea → milk → sugar\nwater → tea → ginger → milk → sugar\nwater → ginger → milk → sugar\n"
   }
  ],
  "2c2deaa432dead76dc1291501b2bc8fb97460779": [
@@ -305,6 +323,12 @@
    "text": "k=1: apple  votes {'apple': 1}\nk=3: apple  votes {'apple': 3}\nk=5: apple  votes {'apple': 3, 'orange': 2}\n"
   }
  ],
+ "45f882758727154f036525ea241dac98c437b3ba": [
+  {
+   "kind": "stdout",
+   "text": "after placing 4 -> [ 4, 9, 7, 1, 6 ]\nafter placing 7 -> [ 4, 7, 9, 1, 6 ]\nafter placing 1 -> [ 1, 4, 7, 9, 6 ]\nafter placing 6 -> [ 1, 4, 6, 7, 9 ]\n"
+  }
+ ],
  "45faa0c12a6709c4680cc0af34fb8fb54346fd27": [
   {
    "kind": "stdout",
@@ -363,6 +387,12 @@
   {
    "kind": "stdout",
    "text": "[ 118.    295.     47.2  1178.82]\n[ 118.    295.     47.2  1178.82]\n"
+  }
+ ],
+ "516d5df3fe76d6512f76e9d354e2379cd4770147": [
+  {
+   "kind": "stdout",
+   "text": "split [ 8, 3, 5, 1 ]\n  split [ 8, 3 ]\n  merged [ 3, 8 ]\n  split [ 5, 1 ]\n  merged [ 1, 5 ]\nmerged [ 1, 3, 5, 8 ]\n"
   }
  ],
  "51f257dea75111f0dbcf76ab8f76e264bbd15cd0": [
@@ -467,16 +497,40 @@
    "text": "Total: 399\nLowest: 64\nHighest: 90\nAverage: 79.8\n"
   }
  ],
+ "5ef3b0ceb62cffe710ef190073763ba623dc345b": [
+  {
+   "kind": "stdout",
+   "text": "split [8, 3, 5, 1]\n  split [8, 3]\n  merged [3, 8]\n  split [5, 1]\n  merged [1, 5]\nmerged [1, 3, 5, 8]\n"
+  }
+ ],
+ "5f09d3d07286705003d9256b89c5756bfb566c56": [
+  {
+   "kind": "stdout",
+   "text": "essay printed 2 left 3\nticket printed 1 left 0\nphotos printed 2 left 2\nessay printed 2 left 1\nphotos printed 2 left 0\nessay printed 1 left 0\n"
+  }
+ ],
  "6021775487df96599c4137d59ca59b1621d3cba1": [
   {
    "kind": "stdout",
    "text": "  0°   134.5  #############\n 15°   207.2  ####################\n 30°   263.3  ##########################\n 45°   287.6  ############################\n 60°   273.8  ###########################\n 75°   225.4  ######################\n 90°   155.5  ###############\n105°    82.8  ########\n120°    26.7  ##\n135°     2.4  \n150°    16.2  #\n165°    64.6  ######\n"
   }
  ],
+ "60c807dea0758ba7f0ff1a50ba35ef26b232ef94": [
+  {
+   "kind": "stdout",
+   "text": "one by one: 999999 steps\nhalving:    19 steps\n"
+  }
+ ],
  "611db37a0a2d5fb6238a072bc6866c3e0596a10b": [
   {
    "kind": "stdout",
    "text": "after 100 steps: w = 1.947, b = 20.499\nin original sizes: rent = 1.947 * size + 2.007\n"
+  }
+ ],
+ "63cbb1ed93e1cec1ab9201ac6c14a65663efd9a3": [
+  {
+   "kind": "stdout",
+   "text": "typed: \"Hello\"\ntyped: \"Hello big\"\ntyped: \"Hello big wide\"\ntyped: \"Hello big wide world\"\nundo:  \"Hello big wide\"\nundo:  \"Hello big\"\n"
   }
  ],
  "63d93087e6b58f733e881866ec85a36e3e85bcdd": [
@@ -531,6 +585,12 @@
   {
    "kind": "stdout",
    "text": "w=2, b=2:  MAE 0.50   MSE 0.50   RMSE 0.71\nw=1.5, b=6:  MAE 1.25   MSE 2.46   RMSE 1.57\nw=0, b=20.5:  MAE 5.50   MSE 41.58   RMSE 6.45\n"
+  }
+ ],
+ "6d3c580e94fe704c901ec0ee0d9f2310a105f6bc": [
+  {
+   "kind": "stdout",
+   "text": "after placing 4 -> [4, 9, 7, 1, 6]\nafter placing 7 -> [4, 7, 9, 1, 6]\nafter placing 1 -> [1, 4, 7, 9, 6]\nafter placing 6 -> [1, 4, 6, 7, 9]\n"
   }
  ],
  "6ea48af6bda50de127e6ecc1ecff52f787c91908": [
@@ -725,6 +785,12 @@
    "text": "chain rule: -8.000\nnudging:    -8.000\nloss before 4.000, after one step 0.160\n"
   }
  ],
+ "859f80fa423838891b5437df30e26a47acfdeb6a": [
+  {
+   "kind": "stdout",
+   "text": "one by one: 999999 steps\nhalving:    19 steps\n"
+  }
+ ],
  "87563510e909e0ae4e8085fda8d671123719a1d1": [
   {
    "kind": "stdout",
@@ -843,6 +909,12 @@
   {
    "kind": "stdout",
    "text": "every 5th row: [ 'Station Road', 'Station Road', 'Station Road', 'Station Road' ]\nafter shuffling: [ 'Old Town', 'Lakeview', 'Lakeview', 'Riverside', 'Old Town' ]\n"
+  }
+ ],
+ "a3e758d849aa629b92cd45e1a59e0e12f1c56d8c": [
+  {
+   "kind": "stdout",
+   "text": "[ 100, 25, 40, 9 ]\n[ 9, 25, 40, 100 ]\n[ 100, 40, 25, 9 ]\n[ 'fig', 'apple', 'banana' ]\n"
   }
  ],
  "a62c43055a6853745eda9a7f703b969d81a0445a": [
@@ -1175,6 +1247,12 @@
    "text": "retniop\n"
   }
  ],
+ "f08c00b11680aa4f022cf60e38e93ba4bd70eb3a": [
+  {
+   "kind": "stdout",
+   "text": "tea → milk → sugar\nwater → tea → milk → sugar\nwater → tea → ginger → milk → sugar\nwater → ginger → milk → sugar\n"
+  }
+ ],
  "f15316c4630b356f9d648d13a5e9f37a1f9b0857": [
   {
    "kind": "stdout",
@@ -1227,6 +1305,12 @@
   {
    "kind": "stdout",
    "text": "error on training rows: 0\nerror on new rows:      5594\n"
+  }
+ ],
+ "fb7a4c97aab7624aeb96b86a82a6f310d088eedc": [
+  {
+   "kind": "stdout",
+   "text": "[9, 25, 40, 100]\n[100, 40, 25, 9]\n['fig', 'apple', 'banana']\n"
   }
  ],
  "fc175ffb10197eb7079442d6d2e171b21ce096bc": [
