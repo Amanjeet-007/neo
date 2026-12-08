@@ -80,6 +80,20 @@
   background-size: 18px 18px;
 }
 
+/* Blocks of the hero backdrop drop into place once. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-block {
+    animation: hero-block-in 0.45s ease-out backwards;
+  }
+}
+
+@keyframes hero-block-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
 /* No visible scrollbar; the area still scrolls with wheel, touch and keyboard. */
 @utility scrollbar-none {
   scrollbar-width: none;

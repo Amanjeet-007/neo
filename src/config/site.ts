@@ -3,7 +3,7 @@ import { publicEnv } from "./env";
 export const siteConfig = {
   name: publicEnv.siteName,
   description:
-    "Apps, extensions and tools I build — with guides, features and a community room to shape what comes next.",
+    "Free hands-on lessons in AI, machine learning and DSA, with code that runs in your browser. Plus the apps and tools I build.",
   nav: [
     { label: "Learn", href: "/learn" },
     { label: "Projects", href: "/projects" },

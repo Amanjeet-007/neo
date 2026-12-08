@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Container, SectionHeading } from "@/components/ui/container";
 import { Syllabus, TrackProgressBar, TrackStart } from "@/modules/learn/components/track-ui";
 import { learnCatalog } from "@/modules/learn/learn.catalog";
+import { NotifyPro } from "@/modules/waitlist/components/notify-pro";
 
 export function generateStaticParams() {
   return learnCatalog.tracks().map((t) => ({ track: t.slug }));
@@ -80,6 +81,9 @@ export default async function TrackPage({ params }: PageProps<"/learn/[track]">)
       <Container className="py-14">
         <SectionHeading index="01" title="Syllabus" description="Every module ends with a mini project." />
         <Syllabus track={track} />
+        <div className="mt-14">
+          <NotifyPro source={track.slug} />
+        </div>
       </Container>
     </>
   );

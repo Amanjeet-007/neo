@@ -1,4 +1,5 @@
 import { ArrowRight, MessageSquare } from "lucide-react";
+import { Hero } from "@/components/layout/hero-blocks";
 import { ButtonLink } from "@/components/ui/button";
 import { Container, EmptyState, SectionHeading } from "@/components/ui/container";
 import { siteConfig } from "@/config/site";
@@ -15,10 +16,10 @@ export default async function HomePage() {
   return (
     <>
       {/* ── Hero ── */}
-      <section className="dot-grid border-b border-border">
+      <Hero>
         <Container className="py-20 sm:py-28">
           <p className="label-mono mb-5">
-            <span className="text-accent">●</span> {all.length} projects · {kinds} platforms
+            <span className="text-accent">●</span> {all.length} {all.length === 1 ? "project" : "projects"} · {kinds} {kinds === 1 ? "platform" : "platforms"}
           </p>
           <h1 className="max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
             Things I build,{" "}
@@ -34,7 +35,7 @@ export default async function HomePage() {
             </ButtonLink>
           </div>
         </Container>
-      </section>
+      </Hero>
 
       <Container className="space-y-24 py-20">
         {all.length === 0 && (

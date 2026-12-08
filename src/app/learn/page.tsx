@@ -1,4 +1,5 @@
 import { ArrowRight, BarChart3 } from "lucide-react";
+import { Hero } from "@/components/layout/hero-blocks";
 import { ButtonLink } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,6 +8,7 @@ import { Container, SectionHeading } from "@/components/ui/container";
 import { TrackProgressBar } from "@/modules/learn/components/track-ui";
 import { learnCatalog } from "@/modules/learn/learn.catalog";
 import { VARIANTS } from "@/modules/learn/learn.types";
+import { NotifyPro } from "@/modules/waitlist/components/notify-pro";
 
 export const metadata: Metadata = {
   title: "Learn",
@@ -28,7 +30,7 @@ export default function LearnPage() {
 
   return (
     <>
-      <section className="dot-grid border-b border-border">
+      <Hero>
         <Container className="py-14 sm:py-24">
           <p className="label-mono mb-5">
             <span className="text-accent">●</span> Free · runs in your browser · no setup
@@ -46,7 +48,7 @@ export default function LearnPage() {
             </ButtonLink>
           </div>
         </Container>
-      </section>
+      </Hero>
 
       <Container className="space-y-20 py-14 sm:py-20">
         <section>
@@ -99,6 +101,8 @@ export default function LearnPage() {
             ))}
           </ol>
         </section>
+
+        <NotifyPro source="learn" />
       </Container>
     </>
   );
