@@ -1,0 +1,422 @@
+You can score any line with MSE. Trying lines at random would take forever, though. **Gradient descent** looks at the slope of the loss and moves the weight and bias a small step **downhill**, again and again. You met it with one number in the slope lesson; here it trains a real model.
+
+<KeyTerms
+  terms={[
+    { term: "Gradient", def: "The slopes of the loss, one for the weight and one for the bias." },
+    { term: "Step", def: "One round: work out the gradient, then update w and b." },
+    { term: "Learning rate", def: "How big each step is." },
+    { term: "Diverge", def: "The loss grows instead of shrinking, usually because the steps are too big." },
+    { term: "Feature scaling", def: "Changing a feature's numbers to a small, centred range so training is faster and steadier." },
+  ]}
+/>
+
+## The two slopes
+
+Let `error = prediction − actual` for each item. For the MSE loss:
+
+```text
+slope for w = 2 × average of (error × x)
+slope for b = 2 × average of (error)
+```
+
+Then step **against** the slopes:
+
+```text
+w = w - learning_rate × slope for w
+b = b - learning_rate × slope for b
+```
+
+Read the first formula: if the model guesses too high (positive error) for positive `x`, the slope is positive, so `w` goes **down**.
+
+<Run title="Train a line from zero">
+
+```python
+sizes = [5, 7, 8, 10, 12, 15]
+rents = [12, 15, 18, 21, 26, 31]
+
+w, b = 0.0, 0.0
+rate = 0.005
+n = len(sizes)
+
+for step in range(1, 5001):
+    errors = [w * x + b - y for x, y in zip(sizes, rents)]
+    w -= rate * 2 * sum(e * x for e, x in zip(errors, sizes)) / n
+    b -= rate * 2 * sum(errors) / n
+    if step in (1, 10, 100, 1000, 5000):
+        loss = sum(e ** 2 for e in errors) / n
+        print(f"step {step:>4}:  w = {w:.3f}   b = {b:.3f}   loss = {loss:.3f}")
+```
+
+```js
+const sizes = [5, 7, 8, 10, 12, 15];
+const rents = [12, 15, 18, 21, 26, 31];
+
+let w = 0;
+let b = 0;
+const rate = 0.005;
+const n = sizes.length;
+
+for (let step = 1; step <= 5000; step++) {
+  const errors = sizes.map((x, i) => w * x + b - rents[i]);
+  w -= (rate * 2 * errors.reduce((s, e, i) => s + e * sizes[i], 0)) / n;
+  b -= (rate * 2 * errors.reduce((s, e) => s + e, 0)) / n;
+  if ([1, 10, 100, 1000, 5000].includes(step)) {
+    const loss = errors.reduce((s, e) => s + e ** 2, 0) / n;
+    console.log(`step ${String(step).padStart(4)}:  w = ${w.toFixed(3)}   b = ${b.toFixed(3)}   loss = ${loss.toFixed(3)}`);
+  }
+}
+```
+
+</Run>
+
+The loss falls fast and `w` and `b` settle close to the formula's answer from the first lesson (about 1.95 and 2.0). The bias is the slow one: it needs thousands of steps.
+
+<Callout type="tip" title="Try it">
+Change `rate` to **0.02** and run again. The steps overshoot, the numbers explode and the model **diverges**.
+</Callout>
+
+## Centre the feature and it flies
+
+The sizes are all far from 0, which makes `w` and `b` fight each other. Subtract the mean from every size and they stop interfering:
+
+<Run title="Same data, centred">
+
+```python
+sizes = [5, 7, 8, 10, 12, 15]
+rents = [12, 15, 18, 21, 26, 31]
+mean = sum(sizes) / len(sizes)
+xs = [x - mean for x in sizes]
+
+w, b = 0.0, 0.0
+n = len(xs)
+for step in range(100):
+    errors = [w * x + b - y for x, y in zip(xs, rents)]
+    w -= 0.05 * 2 * sum(e * x for e, x in zip(errors, xs)) / n
+    b -= 0.05 * 2 * sum(errors) / n
+
+print(f"after 100 steps: w = {w:.3f}, b = {b:.3f}")
+print(f"in original sizes: rent = {w:.3f} * size + {b - w * mean:.3f}")
+```
+
+```js
+const sizes = [5, 7, 8, 10, 12, 15];
+const rents = [12, 15, 18, 21, 26, 31];
+const mean = sizes.reduce((s, x) => s + x, 0) / sizes.length;
+const xs = sizes.map((x) => x - mean);
+
+let w = 0;
+let b = 0;
+const n = xs.length;
+for (let step = 0; step < 100; step++) {
+  const errors = xs.map((x, i) => w * x + b - rents[i]);
+  w -= (0.05 * 2 * errors.reduce((s, e, i) => s + e * xs[i], 0)) / n;
+  b -= (0.05 * 2 * errors.reduce((s, e) => s + e, 0)) / n;
+}
+
+console.log(`after 100 steps: w = ${w.toFixed(3)}, b = ${b.toFixed(3)}`);
+console.log(`in original sizes: rent = ${w.toFixed(3)} * size + ${(b - w * mean).toFixed(3)}`);
+```
+
+</Run>
+
+The same answer in **100 steps instead of thousands**, with a learning rate ten times bigger.
+
+<Callout type="mistake" title="Scaling new data differently">
+Whatever you subtract or divide during training, do exactly the same to new data before predicting, using the numbers from the **training** set.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "The slope for w is −4 and the learning rate is 0.1. What happens to w?",
+      options: ["It goes up by 0.4", "It goes down by 0.4", "It goes up by 4", "It stays"],
+      answer: 0,
+      why: "w − 0.1 × (−4) = w + 0.4.",
+    },
+    {
+      q: "The loss is getting bigger every step. What should you try first?",
+      options: ["More steps", "A bigger learning rate", "A smaller learning rate", "Remove the bias"],
+      answer: 2,
+      why: "Growing loss means each step jumps past the bottom.",
+    },
+    {
+      q: "Every prediction is exactly right. What are the two slopes?",
+      options: ["Both 1", "Both 0", "Both very large", "It depends on x"],
+      answer: 1,
+      why: "All errors are 0, so both averages are 0 and nothing changes: training has finished.",
+    },
+    {
+      q: "Why centre or scale a feature before gradient descent?",
+      options: [
+        "It changes which line is best",
+        "It removes outliers",
+        "It is required by the loss formula",
+        "It lets training reach the same line in far fewer steps",
+      ],
+      answer: 3,
+      why: "The best line is the same one. The path to it is just much more direct.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Compute the gradient" level="easy">
+
+Return `[slope_w, slope_b]` of the MSE loss for the line `w`, `b` on the data.
+
+<Py>Name it `gradient(xs, ys, w, b)`.</Py>
+<Js>Name it `gradient(xs, ys, w, b)`.</Js>
+
+<Starter>
+
+```python
+def gradient(xs, ys, w, b):
+    pass
+```
+
+```js
+function gradient(xs, ys, w, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def check(xs, ys, w, b, want):
+    got = gradient(list(xs), list(ys), w, b)
+    assert got is not None and len(got) == 2, f"return [slope_w, slope_b], got {got}"
+    assert all(abs(g - t) < 1e-9 for g, t in zip(got, want)), f"gradient({xs}, {ys}, {w}, {b}) returned {list(got)}, expected {want}"
+
+check([1, 2, 3], [3, 5, 7], 2, 1, [0, 0])
+check([1], [5], 0, 0, [-10, -10])
+check([2, 4], [0, 0], 1, 0, [20, 6])
+check([1, 3], [2, 2], 0, 4, [8, 4])
+```
+
+```js
+function check(xs, ys, w, b, want) {
+  const got = gradient([...xs], [...ys], w, b);
+  assert(Array.isArray(got) && got.length === 2, `return [slopeW, slopeB], got ${JSON.stringify(got)}`);
+  assert(got.every((g, i) => Math.abs(g - want[i]) < 1e-9), `gradient(${JSON.stringify(xs)}, ${JSON.stringify(ys)}, ${w}, ${b}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+check([1, 2, 3], [3, 5, 7], 2, 1, [0, 0]);
+check([1], [5], 0, 0, [-10, -10]);
+check([2, 4], [0, 0], 1, 0, [20, 6]);
+check([1, 3], [2, 2], 0, 4, [8, 4]);
+```
+
+</Tests>
+
+<Hint>First make the list of errors: prediction minus actual.</Hint>
+
+<Hint>`slope_w` is 2 × the average of error × x. `slope_b` is 2 × the average of the errors.</Hint>
+
+<Solution>
+
+```python
+def gradient(xs, ys, w, b):
+    n = len(xs)
+    errors = [w * x + b - y for x, y in zip(xs, ys)]
+    return [2 * sum(e * x for e, x in zip(errors, xs)) / n, 2 * sum(errors) / n]
+```
+
+```js
+function gradient(xs, ys, w, b) {
+  const n = xs.length;
+  const errors = xs.map((x, i) => w * x + b - ys[i]);
+  return [(2 * errors.reduce((s, e, i) => s + e * xs[i], 0)) / n, (2 * errors.reduce((s, e) => s + e, 0)) / n];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The training loop" level="medium">
+
+Start with `w = 0` and `b = 0`, take `steps` steps with the given learning rate, and return `[w, b]`. Work out **both** slopes before changing either value.
+
+<Py>Name it `train(xs, ys, rate, steps)`.</Py>
+<Js>Name it `train(xs, ys, rate, steps)`.</Js>
+
+<Starter>
+
+```python
+def train(xs, ys, rate, steps):
+    pass
+```
+
+```js
+function train(xs, ys, rate, steps) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = train([1, 2, 3], [3, 5, 7], 0.1, 0)
+assert got is not None and list(got) == [0, 0], f"with 0 steps return [0, 0], got {got}"
+got = train([1], [5], 0.1, 1)
+assert all(abs(g - t) < 1e-9 for g, t in zip(got, [1, 1])), f"one step on one point should give [1, 1], got {list(got)}"
+got = train([-1, 0, 1], [-1, 1, 3], 0.1, 500)
+assert abs(got[0] - 2) < 0.01 and abs(got[1] - 1) < 0.01, f"should learn w = 2, b = 1, got {list(got)}"
+```
+
+```js
+let got = train([1, 2, 3], [3, 5, 7], 0.1, 0);
+assert(JSON.stringify(got) === "[0,0]", `with 0 steps return [0, 0], got ${JSON.stringify(got)}`);
+got = train([1], [5], 0.1, 1);
+assert(Math.abs(got[0] - 1) < 1e-9 && Math.abs(got[1] - 1) < 1e-9, `one step on one point should give [1, 1], got ${JSON.stringify(got)}`);
+got = train([-1, 0, 1], [-1, 1, 3], 0.1, 500);
+assert(Math.abs(got[0] - 2) < 0.01 && Math.abs(got[1] - 1) < 0.01, `should learn w = 2, b = 1, got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Loop `steps` times. Inside, compute the errors with the current `w` and `b`.</Hint>
+
+<Hint>Compute `slope_w` and `slope_b` from the same errors, then subtract `rate` × slope from each.</Hint>
+
+<Solution>
+
+```python
+def train(xs, ys, rate, steps):
+    w, b = 0, 0
+    n = len(xs)
+    for _ in range(steps):
+        errors = [w * x + b - y for x, y in zip(xs, ys)]
+        slope_w = 2 * sum(e * x for e, x in zip(errors, xs)) / n
+        slope_b = 2 * sum(errors) / n
+        w -= rate * slope_w
+        b -= rate * slope_b
+    return [w, b]
+```
+
+```js
+function train(xs, ys, rate, steps) {
+  let w = 0;
+  let b = 0;
+  const n = xs.length;
+  for (let step = 0; step < steps; step++) {
+    const errors = xs.map((x, i) => w * x + b - ys[i]);
+    const slopeW = (2 * errors.reduce((s, e, i) => s + e * xs[i], 0)) / n;
+    const slopeB = (2 * errors.reduce((s, e) => s + e, 0)) / n;
+    w -= rate * slopeW;
+    b -= rate * slopeB;
+  }
+  return [w, b];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Fit uncentred data" level="hard">
+
+The sizes here are in plain square feet (hundreds to thousands), so training directly would diverge. Return `[w, b]` for the **original** numbers: centre the feature (subtract the mean, and divide by something like the largest distance from it), train, then convert back.
+
+<Py>Name it `fit(xs, ys)`.</Py>
+<Js>Name it `fit(xs, ys)`.</Js>
+
+<Starter>
+
+```python
+def fit(xs, ys):
+    pass
+```
+
+```js
+function fit(xs, ys) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def check(xs, ys, want_w, want_b):
+    got = fit(list(xs), list(ys))
+    assert got is not None and len(got) == 2, f"return [w, b], got {got}"
+    assert abs(got[0] - want_w) < abs(want_w) * 0.01 + 0.001 and abs(got[1] - want_b) < 100, f"fit({xs}, {ys}) returned {list(got)}, expected about [{want_w}, {want_b}]"
+
+check([500, 700, 800, 1000, 1200, 1500], [12000, 15000, 18000, 21000, 26000, 31000], 19.466, 2007.6)
+check([1000, 2000, 3000], [5000, 7000, 9000], 2, 3000)
+```
+
+```js
+function check(xs, ys, wantW, wantB) {
+  const got = fit([...xs], [...ys]);
+  assert(Array.isArray(got) && got.length === 2, `return [w, b], got ${JSON.stringify(got)}`);
+  assert(Math.abs(got[0] - wantW) < Math.abs(wantW) * 0.01 + 0.001 && Math.abs(got[1] - wantB) < 100, `fit(${JSON.stringify(xs)}, ${JSON.stringify(ys)}) returned ${JSON.stringify(got)}, expected about [${wantW}, ${wantB}]`);
+}
+check([500, 700, 800, 1000, 1200, 1500], [12000, 15000, 18000, 21000, 26000, 31000], 19.466, 2007.6);
+check([1000, 2000, 3000], [5000, 7000, 9000], 2, 3000);
+```
+
+</Tests>
+
+<Hint>Let `scaled = (x - mean) / spread`, where `spread` is the largest value of `|x - mean|`. Every scaled value is then between −1 and 1.</Hint>
+
+<Hint>Train on the scaled values (rate 0.1, 2000 steps works). You get `prediction = w_s × (x − mean) / spread + b_s`, so `w = w_s / spread` and `b = b_s − w × mean`.</Hint>
+
+<Solution>
+
+```python
+def fit(xs, ys):
+    n = len(xs)
+    mean = sum(xs) / n
+    spread = max(abs(x - mean) for x in xs)
+    scaled = [(x - mean) / spread for x in xs]
+    w, b = 0.0, 0.0
+    for _ in range(2000):
+        errors = [w * x + b - y for x, y in zip(scaled, ys)]
+        slope_w = 2 * sum(e * x for e, x in zip(errors, scaled)) / n
+        slope_b = 2 * sum(errors) / n
+        w -= 0.1 * slope_w
+        b -= 0.1 * slope_b
+    real_w = w / spread
+    return [real_w, b - real_w * mean]
+```
+
+```js
+function fit(xs, ys) {
+  const n = xs.length;
+  const mean = xs.reduce((s, x) => s + x, 0) / n;
+  const spread = Math.max(...xs.map((x) => Math.abs(x - mean)));
+  const scaled = xs.map((x) => (x - mean) / spread);
+  let w = 0;
+  let b = 0;
+  for (let step = 0; step < 2000; step++) {
+    const errors = scaled.map((x, i) => w * x + b - ys[i]);
+    const slopeW = (2 * errors.reduce((s, e, i) => s + e * scaled[i], 0)) / n;
+    const slopeB = (2 * errors.reduce((s, e) => s + e, 0)) / n;
+    w -= 0.1 * slopeW;
+    b -= 0.1 * slopeB;
+  }
+  const realW = w / spread;
+  return [realW, b - realW * mean];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Gradient descent**: find the slopes of the loss, step against them, repeat.
+- For MSE: slope for w = 2 × average of (error × x); slope for b = 2 × average of error.
+- Too big a **learning rate** diverges; too small is slow.
+- **Centre and scale** features, and treat new data the same way.
+
+</Callout>

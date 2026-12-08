@@ -46,6 +46,21 @@ function cleanError(err) {
     .trim();
 }
 
+/**
+ * The first import of a big library can take many seconds. Doing it here, while the page still
+ * says "Loading packages…", keeps that time out of the limit for the learner's own code.
+ */
+async function importHeavy(py, source) {
+  const modules = source.matchAll(/^[ \t]*(?:from|import)[ \t]+((?:sklearn|scipy|pandas|numpy)(?:\.\w+)*)/gm);
+  for (const [, name] of modules) {
+    try {
+      await py.runPythonAsync(`import ${name}`);
+    } catch {
+      // The learner's own import will report the problem.
+    }
+  }
+}
+
 async function run({ id, code, tests }) {
   currentId = id;
   // Also sent when a warm-up has started the download but not finished it.
@@ -75,6 +90,7 @@ async function run({ id, code, tests }) {
   } catch {
     // An unknown import will fail below with a clear ModuleNotFoundError.
   }
+  await importHeavy(py, code + "\n" + (tests || ""));
   send({ type: "status", text: "" });
 
   // A fresh namespace per run, so runs do not leak variables into each other.

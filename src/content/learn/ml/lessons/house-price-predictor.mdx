@@ -1,0 +1,319 @@
+Time to put the module together. You will predict **house prices from size and location**, using your own gradient descent, and then check honestly whether it beats guessing.
+
+Press **Run** to see the finished project. Then build it in three steps.
+
+<Run title="The finished predictor">
+
+```python
+houses = [  # size_sqft, location, price in lakh
+    (650, "outskirts", 40), (900, "outskirts", 52), (1200, "outskirts", 74), (1500, "outskirts", 88),
+    (700, "suburb", 55), (950, "suburb", 68), (1100, "suburb", 79), (1600, "suburb", 109),
+    (600, "centre", 67), (850, "centre", 80), (1300, "centre", 109), (1750, "centre", 134),
+    (800, "outskirts", 49), (1050, "suburb", 73), (1400, "centre", 113), (1900, "outskirts", 115),
+    (750, "centre", 76), (1250, "suburb", 86), (1650, "outskirts", 97), (1800, "suburb", 121),
+    (1000, "outskirts", 61), (1550, "centre", 124), (680, "suburb", 52), (1150, "centre", 99),
+]
+train_rows = [h for i, h in enumerate(houses) if i % 4 != 3]
+test_rows = [h for i, h in enumerate(houses) if i % 4 == 3]
+
+def encode(size, location):
+    return [size / 1000, int(location == "centre"), int(location == "suburb")]
+
+def predict(row, w, b):
+    return sum(x * wj for x, wj in zip(row, w)) + b
+
+X = [encode(s, loc) for s, loc, _ in train_rows]
+y = [price for _, _, price in train_rows]
+w, b, n = [0.0, 0.0, 0.0], 0.0, len(X)
+for step in range(3000):
+    errors = [predict(row, w, b) - t for row, t in zip(X, y)]
+    w = [wj - 0.1 * 2 * sum(e * row[j] for e, row in zip(errors, X)) / n for j, wj in enumerate(w)]
+    b -= 0.1 * 2 * sum(errors) / n
+
+print(f"per 1000 sq ft: {w[0]:.1f} lakh")
+print(f"centre: +{w[1]:.1f}   suburb: +{w[2]:.1f}   (compared with the outskirts)")
+
+average = sum(y) / n
+model_miss = sum(abs(p - predict(encode(s, loc), w, b)) for s, loc, p in test_rows) / len(test_rows)
+guess_miss = sum(abs(p - average) for _, _, p in test_rows) / len(test_rows)
+print(f"average miss on unseen houses: model {model_miss:.1f} lakh, guessing {guess_miss:.1f} lakh")
+```
+
+```js
+const houses = [ // size_sqft, location, price in lakh
+  [650, "outskirts", 40], [900, "outskirts", 52], [1200, "outskirts", 74], [1500, "outskirts", 88],
+  [700, "suburb", 55], [950, "suburb", 68], [1100, "suburb", 79], [1600, "suburb", 109],
+  [600, "centre", 67], [850, "centre", 80], [1300, "centre", 109], [1750, "centre", 134],
+  [800, "outskirts", 49], [1050, "suburb", 73], [1400, "centre", 113], [1900, "outskirts", 115],
+  [750, "centre", 76], [1250, "suburb", 86], [1650, "outskirts", 97], [1800, "suburb", 121],
+  [1000, "outskirts", 61], [1550, "centre", 124], [680, "suburb", 52], [1150, "centre", 99],
+];
+const trainRows = houses.filter((_, i) => i % 4 !== 3);
+const testRows = houses.filter((_, i) => i % 4 === 3);
+
+const encode = (size, location) => [size / 1000, Number(location === "centre"), Number(location === "suburb")];
+const predict = (row, w, b) => row.reduce((s, x, j) => s + x * w[j], b);
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+const X = trainRows.map(([s, loc]) => encode(s, loc));
+const y = trainRows.map((h) => h[2]);
+let w = [0, 0, 0];
+let b = 0;
+const n = X.length;
+for (let step = 0; step < 3000; step++) {
+  const errors = X.map((row, i) => predict(row, w, b) - y[i]);
+  w = w.map((wj, j) => wj - (0.1 * 2 * errors.reduce((s, e, i) => s + e * X[i][j], 0)) / n);
+  b -= (0.1 * 2 * errors.reduce((s, e) => s + e, 0)) / n;
+}
+
+console.log(`per 1000 sq ft: ${w[0].toFixed(1)} lakh`);
+console.log(`centre: +${w[1].toFixed(1)}   suburb: +${w[2].toFixed(1)}   (compared with the outskirts)`);
+
+const average = mean(y);
+const modelMiss = mean(testRows.map(([s, loc, p]) => Math.abs(p - predict(encode(s, loc), w, b))));
+const guessMiss = mean(testRows.map(([, , p]) => Math.abs(p - average)));
+console.log(`average miss on unseen houses: model ${modelMiss.toFixed(1)} lakh, guessing ${guessMiss.toFixed(1)} lakh`);
+```
+
+</Run>
+
+## Turning a place into numbers
+
+A model can't multiply `"suburb"`. Numbering the places 1, 2, 3 would claim that the centre is "three times" the outskirts. Instead give each place its own yes/no column. This is **one-hot encoding**:
+
+| location | is centre | is suburb |
+|---|---|---|
+| centre | 1 | 0 |
+| suburb | 0 | 1 |
+| outskirts | 0 | 0 |
+
+Outskirts needs no column of its own: it is what you get when both are 0, and the other weights are measured against it. Size is divided by 1000 so every column is a small number.
+
+## Step 1: build the features
+
+<Task title="Step 1: Encode a house" level="easy" id="step-1">
+
+Return `[size / 1000, is_centre, is_suburb]`, with 1 or 0 for the last two.
+
+<Py>Name it `encode(size, location)`.</Py>
+<Js>Name it `encode(size, location)`.</Js>
+
+<Starter>
+
+```python
+def encode(size, location):
+    pass
+```
+
+```js
+function encode(size, location) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for size, loc, want in [(1500, "centre", [1.5, 1, 0]), (800, "suburb", [0.8, 0, 1]), (2000, "outskirts", [2.0, 0, 0])]:
+    got = encode(size, loc)
+    assert got == want, f"encode({size}, {loc!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [size, loc, want] of [[1500, "centre", [1.5, 1, 0]], [800, "suburb", [0.8, 0, 1]], [2000, "outskirts", [2, 0, 0]]]) {
+  const got = encode(size, loc);
+  assert(JSON.stringify(got) === JSON.stringify(want), `encode(${size}, "${loc}") returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint><Py>`int(location == "centre")` is 1 when true and 0 when false.</Py><Js>`Number(location === "centre")` is 1 when true and 0 when false.</Js></Hint>
+
+<Solution>
+
+```python
+def encode(size, location):
+    return [size / 1000, int(location == "centre"), int(location == "suburb")]
+```
+
+```js
+function encode(size, location) {
+  return [size / 1000, Number(location === "centre"), Number(location === "suburb")];
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 2: train on several features
+
+It is the loop you already know, with one slope per weight: `2 × average of (error × that column)`.
+
+<Task title="Step 2: Train the model" level="hard" id="step-2">
+
+`X` is a list of rows and `y` the prices. Start all weights and the bias at 0, take `steps` steps and return `[weights, b]`. Work out all the slopes from the same errors before changing anything.
+
+<Py>Name it `train(X, y, rate, steps)`.</Py>
+<Js>Name it `train(X, y, rate, steps)`.</Js>
+
+<Starter>
+
+```python
+def train(X, y, rate, steps):
+    pass
+```
+
+```js
+function train(X, y, rate, steps) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+w, b = train([[1, 2]], [4], 0.1, 0)
+assert list(w) == [0, 0] and b == 0, f"with 0 steps everything stays 0, got {list(w)}, {b}"
+w, b = train([[1, 2]], [4], 0.1, 1)
+assert abs(w[0] - 0.8) < 1e-9 and abs(w[1] - 1.6) < 1e-9 and abs(b - 0.8) < 1e-9, f"after one step expected [0.8, 1.6] and 0.8, got {list(w)} and {b}"
+X = [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]]
+w, b = train(X, [1, 3, 4, 6, 8], 0.1, 2000)
+assert abs(w[0] - 2) < 0.01 and abs(w[1] - 3) < 0.01 and abs(b - 1) < 0.01, f"should learn weights [2, 3] and bias 1, got {list(w)} and {b}"
+```
+
+```js
+let [w, b] = train([[1, 2]], [4], 0.1, 0);
+assert(JSON.stringify(w) === "[0,0]" && b === 0, `with 0 steps everything stays 0, got ${JSON.stringify(w)}, ${b}`);
+[w, b] = train([[1, 2]], [4], 0.1, 1);
+assert(Math.abs(w[0] - 0.8) < 1e-9 && Math.abs(w[1] - 1.6) < 1e-9 && Math.abs(b - 0.8) < 1e-9, `after one step expected [0.8, 1.6] and 0.8, got ${JSON.stringify(w)} and ${b}`);
+[w, b] = train([[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]], [1, 3, 4, 6, 8], 0.1, 2000);
+assert(Math.abs(w[0] - 2) < 0.01 && Math.abs(w[1] - 3) < 0.01 && Math.abs(b - 1) < 0.01, `should learn weights [2, 3] and bias 1, got ${JSON.stringify(w)} and ${b}`);
+```
+
+</Tests>
+
+<Hint>The number of weights is the number of columns in one row.</Hint>
+
+<Hint>Each step: errors = prediction − actual for every row. Then each weight `j` moves by `rate × 2 × average of (error × row[j])`, and the bias by `rate × 2 × average error`.</Hint>
+
+<Solution>
+
+```python
+def train(X, y, rate, steps):
+    w = [0] * len(X[0])
+    b = 0
+    n = len(X)
+    for _ in range(steps):
+        errors = [sum(x * wj for x, wj in zip(row, w)) + b - t for row, t in zip(X, y)]
+        w = [wj - rate * 2 * sum(e * row[j] for e, row in zip(errors, X)) / n for j, wj in enumerate(w)]
+        b -= rate * 2 * sum(errors) / n
+    return [w, b]
+```
+
+```js
+function train(X, y, rate, steps) {
+  let w = X[0].map(() => 0);
+  let b = 0;
+  const n = X.length;
+  for (let step = 0; step < steps; step++) {
+    const errors = X.map((row, i) => row.reduce((s, x, j) => s + x * w[j], b) - y[i]);
+    w = w.map((wj, j) => wj - (rate * 2 * errors.reduce((s, e, i) => s + e * X[i][j], 0)) / n);
+    b -= (rate * 2 * errors.reduce((s, e) => s + e, 0)) / n;
+  }
+  return [w, b];
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 3: check it honestly
+
+<Task title="Step 3: Compare with guessing" level="medium" id="step-3">
+
+Return `[model_mae, baseline_mae]` on the test data. The baseline always guesses `train_average`.
+
+<Py>Name it `evaluate(test_X, test_y, weights, b, train_average)`.</Py>
+<Js>Name it `evaluate(testX, testY, weights, b, trainAverage)`.</Js>
+
+<Starter>
+
+```python
+def evaluate(test_X, test_y, weights, b, train_average):
+    pass
+```
+
+```js
+function evaluate(testX, testY, weights, b, trainAverage) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = evaluate([[1], [2]], [3, 5], [2], 1, 4)
+assert got is not None and list(got) == [0, 1], f"a perfect model and a guess of 4 should give [0, 1], got {got}"
+got = evaluate([[1, 0], [0, 1]], [10, 20], [8, 25], 0, 12)
+assert abs(got[0] - 3.5) < 1e-9 and abs(got[1] - 5) < 1e-9, f"expected [3.5, 5], got {list(got)}"
+```
+
+```js
+let got = evaluate([[1], [2]], [3, 5], [2], 1, 4);
+assert(JSON.stringify(got) === "[0,1]", `a perfect model and a guess of 4 should give [0, 1], got ${JSON.stringify(got)}`);
+got = evaluate([[1, 0], [0, 1]], [10, 20], [8, 25], 0, 12);
+assert(Math.abs(got[0] - 3.5) < 1e-9 && Math.abs(got[1] - 5) < 1e-9, `expected [3.5, 5], got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>MAE is the average of the absolute misses. You need it twice, with different predictions.</Hint>
+
+<Hint>The model's prediction for a row is each feature times its weight, plus `b`.</Hint>
+
+<Solution>
+
+```python
+def evaluate(test_X, test_y, weights, b, train_average):
+    n = len(test_y)
+    model = sum(abs(t - (sum(x * w for x, w in zip(row, weights)) + b)) for row, t in zip(test_X, test_y)) / n
+    baseline = sum(abs(t - train_average) for t in test_y) / n
+    return [model, baseline]
+```
+
+```js
+function evaluate(testX, testY, weights, b, trainAverage) {
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const model = mean(testX.map((row, i) => Math.abs(testY[i] - row.reduce((s, x, j) => s + x * weights[j], b))));
+  const baseline = mean(testY.map((t) => Math.abs(t - trainAverage)));
+  return [model, baseline];
+}
+```
+
+</Solution>
+
+</Task>
+
+## Take it further
+
+- Add a column for the age of the house. What data would you need?
+- Make one very wrong price in the training data. How much do the weights move?
+- The data here is small and made up for practice. Real prices depend on much more, so always say what your model does **not** know.
+
+<Callout type="recap">
+
+- Turn categories into **one-hot** columns, and keep numbers small.
+- Train one weight per column with **gradient descent**.
+- Judge the model on **unseen** rows, against a **baseline**.
+- You have built a complete regression model with no library.
+
+</Callout>

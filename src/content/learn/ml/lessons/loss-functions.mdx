@@ -1,0 +1,350 @@
+Two lines both look reasonable. Which is better? "It looks closer" isn't enough, because a computer needs a **number** to compare. A **loss function** turns all the misses of a model into one number: the smaller, the better.
+
+<KeyTerms
+  terms={[
+    { term: "Loss", def: "One number saying how wrong the model is. Training means making it smaller." },
+    { term: "MAE", def: "Mean absolute error: the average size of the misses, ignoring the sign." },
+    { term: "MSE", def: "Mean squared error: the average of the misses squared. Big misses count much more." },
+    { term: "RMSE", def: "The square root of MSE. Same units as the answer, so it is easier to read." },
+    { term: "Outlier", def: "A value far away from the rest, such as one very expensive flat." },
+  ]}
+/>
+
+## Why not just add up the misses?
+
+Misses of `+5` and `−5` add to **0**, which looks perfect and is badly wrong. So we first remove the sign, in one of two ways:
+
+| Loss | For each miss | Then |
+|---|---|---|
+| MAE | take the size (`−5` → `5`) | average them |
+| MSE | square it (`−5` → `25`) | average them |
+| RMSE | square it | average, then take the square root |
+
+<Run title="Which line is better?">
+
+```python
+sizes = [5, 7, 8, 10, 12, 15]
+rents = [12, 15, 18, 21, 26, 31]
+
+def losses(w, b):
+    misses = [y - (w * x + b) for x, y in zip(sizes, rents)]
+    mae = sum(abs(m) for m in misses) / len(misses)
+    mse = sum(m ** 2 for m in misses) / len(misses)
+    return mae, mse
+
+for w, b in [(2, 2), (1.5, 6), (0, 20.5)]:
+    mae, mse = losses(w, b)
+    print(f"w={w}, b={b}:  MAE {mae:.2f}   MSE {mse:.2f}   RMSE {mse ** 0.5:.2f}")
+```
+
+```js
+const sizes = [5, 7, 8, 10, 12, 15];
+const rents = [12, 15, 18, 21, 26, 31];
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+function losses(w, b) {
+  const misses = sizes.map((x, i) => rents[i] - (w * x + b));
+  return [mean(misses.map(Math.abs)), mean(misses.map((m) => m ** 2))];
+}
+
+for (const [w, b] of [[2, 2], [1.5, 6], [0, 20.5]]) {
+  const [mae, mse] = losses(w, b);
+  console.log(`w=${w}, b=${b}:  MAE ${mae.toFixed(2)}   MSE ${mse.toFixed(2)}   RMSE ${Math.sqrt(mse).toFixed(2)}`);
+}
+```
+
+</Run>
+
+The last line has weight 0: it ignores size and always guesses the average. It is your **baseline**. A model that can't beat it has learned nothing.
+
+## MAE or MSE?
+
+<Run title="One big miss">
+
+```python
+small_misses = [2, 2, 2, 2, 2]
+one_big_miss = [0, 0, 0, 0, 10]
+
+for name, misses in [("five small", small_misses), ("one big", one_big_miss)]:
+    mae = sum(abs(m) for m in misses) / len(misses)
+    mse = sum(m ** 2 for m in misses) / len(misses)
+    print(f"{name:<11} MAE {mae:.1f}   MSE {mse:.1f}")
+```
+
+```js
+const smallMisses = [2, 2, 2, 2, 2];
+const oneBigMiss = [0, 0, 0, 0, 10];
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+for (const [name, misses] of [["five small", smallMisses], ["one big", oneBigMiss]]) {
+  const mae = mean(misses.map(Math.abs));
+  const mse = mean(misses.map((m) => m ** 2));
+  console.log(`${name.padEnd(11)} MAE ${mae.toFixed(1)}   MSE ${mse.toFixed(1)}`);
+}
+```
+
+</Run>
+
+MAE says the two are equally bad. MSE says the single big miss is **five times worse**.
+
+- Use **MSE** when big mistakes really are much worse, and for training: its curve is smooth, which gradient descent likes.
+- Use **MAE** when your data has outliers that shouldn't dominate, or when you want to say "we are off by about ₹800".
+
+<Callout type="why">
+The loss is the model's only idea of what "good" means. Change the loss and the same data gives a different line.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "The misses are 3, −3 and 0. What is the MAE?",
+      options: ["`0`", "`2`", "`3`", "`6`"],
+      answer: 1,
+      why: "(3 + 3 + 0) ÷ 3 = 2. The signs are dropped first.",
+    },
+    {
+      q: "The misses are 1 and 3. What is the MSE?",
+      options: ["`5`", "`4`", "`2`", "`10`"],
+      answer: 0,
+      why: "(1² + 3²) ÷ 2 = (1 + 9) ÷ 2 = 5.",
+    },
+    {
+      q: "Rents are in rupees. In what unit is the MSE?",
+      options: ["Rupees", "Percent", "Rupees squared", "No unit"],
+      answer: 2,
+      why: "Every miss was squared. Taking the square root (RMSE) brings it back to rupees.",
+    },
+    {
+      q: "Your data has a few wildly wrong entries that you can't remove. Which loss is affected less by them?",
+      options: ["MSE", "RMSE", "Both the same", "MAE"],
+      answer: 3,
+      why: "MAE grows in step with the size of a miss. Squaring makes large misses dominate.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Mean squared error" level="easy">
+
+Return the MSE of two lists of the same length. The lists are not empty.
+
+<Py>Name it `mse(actual, predicted)`.</Py>
+<Js>Name it `mse(actual, predicted)`.</Js>
+
+<Starter>
+
+```python
+def mse(actual, predicted):
+    pass
+```
+
+```js
+function mse(actual, predicted) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, p, want in [([3, 5], [3, 5], 0), ([1, 3], [0, 0], 5), ([10], [7], 9), ([2, 2, 2], [4, 0, 2], 8 / 3)]:
+    got = mse(list(a), list(p))
+    assert got is not None and abs(got - want) < 1e-9, f"mse({a}, {p}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, p, want] of [[[3, 5], [3, 5], 0], [[1, 3], [0, 0], 5], [[10], [7], 9], [[2, 2, 2], [4, 0, 2], 8 / 3]]) {
+  const got = mse([...a], [...p]);
+  assert(Math.abs(got - want) < 1e-9, `mse(${JSON.stringify(a)}, ${JSON.stringify(p)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>For each pair: subtract, then square. Add them up and divide by how many there are.</Hint>
+
+<Solution>
+
+```python
+def mse(actual, predicted):
+    return sum((a - p) ** 2 for a, p in zip(actual, predicted)) / len(actual)
+```
+
+```js
+function mse(actual, predicted) {
+  return actual.reduce((s, a, i) => s + (a - predicted[i]) ** 2, 0) / actual.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Choose the best line" level="medium">
+
+`lines` is a list of `[w, b]` pairs. Return the pair with the **smallest MSE** on the data. If two tie, return the one that comes first.
+
+<Py>Name it `best_line(xs, ys, lines)`.</Py>
+<Js>Name it `bestLine(xs, ys, lines)`.</Js>
+
+<Starter>
+
+```python
+def best_line(xs, ys, lines):
+    pass
+```
+
+```js
+function bestLine(xs, ys, lines) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+xs, ys = [1, 2, 3], [3, 5, 7]
+got = best_line(xs, ys, [[1, 1], [2, 1], [3, 0]])
+assert got is not None and list(got) == [2, 1], f"[2, 1] fits exactly, but you returned {got}"
+got = best_line([5, 7, 8, 10, 12, 15], [12, 15, 18, 21, 26, 31], [[1.5, 6], [2, 2], [0, 20.5]])
+assert list(got) == [2, 2], f"on the rent data, expected [2, 2], got {got}"
+got = best_line([1], [5], [[5, 0], [0, 5]])
+assert list(got) == [5, 0], f"on a tie return the first pair, got {got}"
+got = best_line(xs, ys, [[0, 0]])
+assert list(got) == [0, 0], f"with one line, return it, got {got}"
+```
+
+```js
+const xs = [1, 2, 3];
+const ys = [3, 5, 7];
+let got = bestLine(xs, ys, [[1, 1], [2, 1], [3, 0]]);
+assert(JSON.stringify(got) === "[2,1]", `[2, 1] fits exactly, but you returned ${JSON.stringify(got)}`);
+got = bestLine([5, 7, 8, 10, 12, 15], [12, 15, 18, 21, 26, 31], [[1.5, 6], [2, 2], [0, 20.5]]);
+assert(JSON.stringify(got) === "[2,2]", `on the rent data, expected [2,2], got ${JSON.stringify(got)}`);
+got = bestLine([1], [5], [[5, 0], [0, 5]]);
+assert(JSON.stringify(got) === "[5,0]", `on a tie return the first pair, got ${JSON.stringify(got)}`);
+got = bestLine(xs, ys, [[0, 0]]);
+assert(JSON.stringify(got) === "[0,0]", `with one line, return it, got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Write a small helper that returns the MSE of one `[w, b]` pair.</Hint>
+
+<Hint>Keep the best loss so far. Replace it only when a new one is **strictly** smaller.</Hint>
+
+<Solution>
+
+```python
+def best_line(xs, ys, lines):
+    def loss(line):
+        w, b = line
+        return sum((y - (w * x + b)) ** 2 for x, y in zip(xs, ys)) / len(xs)
+
+    return min(lines, key=loss)
+```
+
+```js
+function bestLine(xs, ys, lines) {
+  const loss = ([w, b]) => xs.reduce((s, x, i) => s + (ys[i] - (w * x + b)) ** 2, 0) / xs.length;
+  let best = lines[0];
+  for (const line of lines) {
+    if (loss(line) < loss(best)) best = line;
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Huber loss" level="hard">
+
+The **Huber loss** acts like MSE for small misses and like MAE for big ones, so outliers don't take over. For each miss `m` and a limit `d`:
+
+```text
+if |m| <= d:   0.5 × m²
+otherwise:     d × (|m| - 0.5 × d)
+```
+
+Return the average over all items.
+
+<Py>Name it `huber(actual, predicted, d)`.</Py>
+<Js>Name it `huber(actual, predicted, d)`.</Js>
+
+<Starter>
+
+```python
+def huber(actual, predicted, d):
+    pass
+```
+
+```js
+function huber(actual, predicted, d) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, p, d, want in [([1], [0], 1, 0.5), ([10], [0], 1, 9.5), ([0], [10], 2, 18), ([3, 0.5], [0, 0], 1, (2.5 + 0.125) / 2), ([5, 5], [5, 5], 1, 0)]:
+    got = huber(list(a), list(p), d)
+    assert got is not None and abs(got - want) < 1e-9, f"huber({a}, {p}, {d}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, p, d, want] of [[[1], [0], 1, 0.5], [[10], [0], 1, 9.5], [[0], [10], 2, 18], [[3, 0.5], [0, 0], 1, (2.5 + 0.125) / 2], [[5, 5], [5, 5], 1, 0]]) {
+  const got = huber([...a], [...p], d);
+  assert(Math.abs(got - want) < 1e-9, `huber(${JSON.stringify(a)}, ${JSON.stringify(p)}, ${d}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Work out the size of each miss first, with <Py>`abs`</Py><Js>`Math.abs`</Js>.</Hint>
+
+<Hint>Use an if for each item: small misses are squared, big ones grow in a straight line.</Hint>
+
+<Solution>
+
+```python
+def huber(actual, predicted, d):
+    total = 0
+    for a, p in zip(actual, predicted):
+        size = abs(a - p)
+        total += 0.5 * size ** 2 if size <= d else d * (size - 0.5 * d)
+    return total / len(actual)
+```
+
+```js
+function huber(actual, predicted, d) {
+  let total = 0;
+  actual.forEach((a, i) => {
+    const size = Math.abs(a - predicted[i]);
+    total += size <= d ? 0.5 * size ** 2 : d * (size - 0.5 * d);
+  });
+  return total / actual.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **loss** is one number for how wrong a model is. Smaller is better.
+- **MAE** is the average miss; **MSE** punishes big misses far more; **RMSE** is MSE in the original units.
+- Always compare with a **baseline** that guesses the average.
+- Next: how to make the loss smaller without trying lines by hand.
+
+</Callout>

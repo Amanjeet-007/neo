@@ -1,0 +1,355 @@
+A flat of 1,000 sq ft rents for ₹21,000 and one of 1,500 sq ft rents for ₹31,000. What should a 1,200 sq ft flat cost? **Linear regression** answers this by drawing the straight line that sits closest to the data, then reading the answer off the line.
+
+<KeyTerms
+  terms={[
+    { term: "Regression", def: "Predicting a number, such as a price, a temperature or a time." },
+    { term: "Weight (w)", def: "How much the prediction changes when a feature goes up by 1. The slope of the line." },
+    { term: "Bias (b)", def: "The prediction when every feature is 0. Where the line starts. Not the same as unfairness." },
+    { term: "Prediction", def: "The model's answer: weight × feature + bias." },
+    { term: "Residual", def: "Actual value minus prediction: how far one point is from the line." },
+  ]}
+/>
+
+## The model is one line of code
+
+<div className="not-prose my-4 rounded-xl border border-border bg-surface px-4 py-3 text-center font-mono text-sm">
+  prediction = w × x + b
+</div>
+
+Here `x` is the size in **hundreds** of sq ft and the prediction is the rent in **thousands** of rupees. With `w = 2` and `b = 2`, a 1,200 sq ft flat gives `2 × 12 + 2 = 26`, or ₹26,000.
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <svg viewBox="0 0 320 240" className="mx-auto block w-full max-w-md" role="img" aria-label="Six flats plotted by size and rent, with the line rent = 2 times size plus 2 passing through or just below all of them.">
+    <g style={{ stroke: "var(--border)" }} strokeWidth="1">
+      <line x1="40" y1="200" x2="40" y2="20" />
+      <line x1="40" y1="200" x2="305" y2="200" />
+    </g>
+    <g style={{ fill: "var(--muted)" }} fontSize="10" fontFamily="var(--font-mono)">
+      <text x="121" y="216" textAnchor="middle">5</text>
+      <text x="202" y="216" textAnchor="middle">10</text>
+      <text x="284" y="216" textAnchor="middle">15</text>
+      <text x="34" y="151" textAnchor="end">10</text>
+      <text x="34" y="100" textAnchor="end">20</text>
+      <text x="34" y="49" textAnchor="end">30</text>
+      <text x="305" y="233" textAnchor="end">size (100 sq ft) →</text>
+      <text x="46" y="24">↑ rent (₹1000)</text>
+    </g>
+    <line x1="89" y1="159" x2="300" y2="25" strokeWidth="2.5" style={{ stroke: "var(--accent)" }} />
+    <g style={{ fill: "var(--fg)" }}>
+      <circle cx="121" cy="138" r="4.5" />
+      <circle cx="154" cy="123" r="4.5" />
+      <circle cx="170" cy="107" r="4.5" />
+      <circle cx="203" cy="92" r="4.5" />
+      <circle cx="235" cy="66" r="4.5" />
+      <circle cx="284" cy="41" r="4.5" />
+    </g>
+  </svg>
+</figure>
+
+No straight line goes through all six points. The goal is the line with the **smallest misses** overall.
+
+<Run title="Try two different lines">
+
+```python
+sizes = [5, 7, 8, 10, 12, 15]     # hundreds of sq ft
+rents = [12, 15, 18, 21, 26, 31]  # thousands of rupees
+
+def predict(x, w, b):
+    return w * x + b
+
+for w, b in [(2, 2), (1.5, 6)]:
+    print(f"line: rent = {w} * size + {b}")
+    for x, actual in zip(sizes, rents):
+        guess = predict(x, w, b)
+        print(f"  size {x:>2}: guess {guess:>4.1f}, actual {actual}, miss {actual - guess:+.1f}")
+```
+
+```js
+const sizes = [5, 7, 8, 10, 12, 15]; // hundreds of sq ft
+const rents = [12, 15, 18, 21, 26, 31]; // thousands of rupees
+
+const predict = (x, w, b) => w * x + b;
+
+for (const [w, b] of [[2, 2], [1.5, 6]]) {
+  console.log(`line: rent = ${w} * size + ${b}`);
+  sizes.forEach((x, i) => {
+    const guess = predict(x, w, b);
+    const miss = rents[i] - guess;
+    console.log(`  size ${x}: guess ${guess.toFixed(1)}, actual ${rents[i]}, miss ${miss >= 0 ? "+" : ""}${miss.toFixed(1)}`);
+  });
+}
+```
+
+</Run>
+
+The first line is never off by more than 1. The second is too high for small flats and too low for big ones: its weight is too small.
+
+## More than one feature
+
+Rent depends on more than size. Give each feature its own weight and add them up. This is the **dot product** from the maths module, plus the bias:
+
+```text
+prediction = w1 × size + w2 × bedrooms + w3 × furnished + b
+```
+
+A weight tells you what one more unit of that feature is worth, **with the others held the same**.
+
+<Callout type="warning" title="A weight is not a cause">
+A large weight shows that the feature and the answer move together in your data. It does not prove that changing the feature will change the answer.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "With w = 3 and b = 5, what is the prediction for x = 4?",
+      options: ["`12`", "`17`", "`32`", "`23`"],
+      answer: 1,
+      why: "3 × 4 + 5 = 17.",
+    },
+    {
+      q: "In rent = 2 × size + 2 (size in hundreds of sq ft, rent in thousands), what does the weight 2 mean?",
+      options: [
+        "Every flat costs ₹2,000",
+        "A flat of size 0 costs ₹2,000",
+        "Each extra 100 sq ft adds ₹2,000",
+        "Rent doubles with size",
+      ],
+      answer: 2,
+      why: "The weight is the change in the prediction when the feature goes up by 1 unit, here 100 sq ft.",
+    },
+    {
+      q: "The actual value is 20 and the prediction is 23. What is the residual?",
+      options: ["`-3`", "`3`", "`43`", "`0`"],
+      answer: 0,
+      why: "Residual = actual − prediction = 20 − 23 = −3. Negative means the model guessed too high.",
+    },
+    {
+      q: "Which of these is a regression problem?",
+      options: ["Is this email spam?", "Which digit is in this picture?", "Cat or dog?", "How many minutes will the delivery take?"],
+      answer: 3,
+      why: "The answer is a number on a scale. The others pick a category, which is classification.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Predict with a line" level="easy">
+
+Return the prediction for every value in `xs`, using weight `w` and bias `b`.
+
+<Py>Name it `predict_all(xs, w, b)`.</Py>
+<Js>Name it `predictAll(xs, w, b)`.</Js>
+
+<Starter>
+
+```python
+def predict_all(xs, w, b):
+    pass
+```
+
+```js
+function predictAll(xs, w, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for xs, w, b, want in [([1, 2, 3], 2, 1, [3, 5, 7]), ([10], 0, 4, [4]), ([], 5, 5, []), ([-2, 0], 3, -1, [-7, -1])]:
+    got = predict_all(list(xs), w, b)
+    assert got == want, f"predict_all({xs}, {w}, {b}) returned {got}, expected {want}"
+```
+
+```js
+for (const [xs, w, b, want] of [[[1, 2, 3], 2, 1, [3, 5, 7]], [[10], 0, 4, [4]], [[], 5, 5, []], [[-2, 0], 3, -1, [-7, -1]]]) {
+  const got = predictAll([...xs], w, b);
+  assert(JSON.stringify(got) === JSON.stringify(want), `predictAll(${JSON.stringify(xs)}, ${w}, ${b}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>One prediction is `w * x + b`. Do that for each item.</Hint>
+
+<Solution>
+
+```python
+def predict_all(xs, w, b):
+    return [w * x + b for x in xs]
+```
+
+```js
+function predictAll(xs, w, b) {
+  return xs.map((x) => w * x + b);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Several features at once" level="medium">
+
+`row` holds one flat's features and `weights` has one weight for each. Return the sum of each feature times its weight, plus the bias.
+
+<Py>Name it `predict_row(row, weights, b)`.</Py>
+<Js>Name it `predictRow(row, weights, b)`.</Js>
+
+Example: `[10, 2]` with weights `[2, 3]` and bias `1` → `2×10 + 3×2 + 1` = `27`.
+
+<Starter>
+
+```python
+def predict_row(row, weights, b):
+    pass
+```
+
+```js
+function predictRow(row, weights, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for row, w, b, want in [([10, 2], [2, 3], 1, 27), ([5], [4], 0, 20), ([1, 1, 1], [1, 2, 3], 4, 10), ([], [], 7, 7), ([3, 4], [-1, 2], 0, 5)]:
+    got = predict_row(list(row), list(w), b)
+    assert got == want, f"predict_row({row}, {w}, {b}) returned {got}, expected {want}"
+```
+
+```js
+for (const [row, w, b, want] of [[[10, 2], [2, 3], 1, 27], [[5], [4], 0, 20], [[1, 1, 1], [1, 2, 3], 4, 10], [[], [], 7, 7], [[3, 4], [-1, 2], 0, 5]]) {
+  const got = predictRow([...row], [...w], b);
+  assert(got === want, `predictRow(${JSON.stringify(row)}, ${JSON.stringify(w)}, ${b}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Start the total at `b`, then add each feature times its weight.</Hint>
+
+<Solution>
+
+```python
+def predict_row(row, weights, b):
+    return sum(x * w for x, w in zip(row, weights)) + b
+```
+
+```js
+function predictRow(row, weights, b) {
+  return row.reduce((total, x, i) => total + x * weights[i], b);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The best line, by formula" level="hard">
+
+For one feature, there is an exact formula for the best line:
+
+```text
+w = sum of (x - mean_x) × (y - mean_y)   ÷   sum of (x - mean_x)²
+b = mean_y - w × mean_x
+```
+
+Return `[w, b]`. The `xs` are not all equal.
+
+<Py>Name it `fit_line(xs, ys)`.</Py>
+<Js>Name it `fitLine(xs, ys)`.</Js>
+
+<Starter>
+
+```python
+def fit_line(xs, ys):
+    pass
+```
+
+```js
+function fitLine(xs, ys) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def check(xs, ys, want_w, want_b):
+    got = fit_line(list(xs), list(ys))
+    assert got is not None and len(got) == 2, f"return [w, b], got {got}"
+    assert abs(got[0] - want_w) < 0.001 and abs(got[1] - want_b) < 0.001, f"fit_line({xs}, {ys}) returned {list(got)}, expected about [{want_w}, {want_b}]"
+
+check([1, 2, 3], [3, 5, 7], 2, 1)
+check([0, 10], [5, 25], 2, 5)
+check([1, 2, 3], [6, 4, 2], -2, 8)
+check([5, 7, 8, 10, 12, 15], [12, 15, 18, 21, 26, 31], 1.9466, 2.0076)
+```
+
+```js
+function check(xs, ys, wantW, wantB) {
+  const got = fitLine([...xs], [...ys]);
+  assert(Array.isArray(got) && got.length === 2, `return [w, b], got ${JSON.stringify(got)}`);
+  assert(Math.abs(got[0] - wantW) < 0.001 && Math.abs(got[1] - wantB) < 0.001, `fitLine(${JSON.stringify(xs)}, ${JSON.stringify(ys)}) returned ${JSON.stringify(got)}, expected about [${wantW}, ${wantB}]`);
+}
+check([1, 2, 3], [3, 5, 7], 2, 1);
+check([0, 10], [5, 25], 2, 5);
+check([1, 2, 3], [6, 4, 2], -2, 8);
+check([5, 7, 8, 10, 12, 15], [12, 15, 18, 21, 26, 31], 1.9466, 2.0076);
+```
+
+</Tests>
+
+<Hint>First work out the mean of `xs` and the mean of `ys`.</Hint>
+
+<Hint>Build two sums in one loop: the top of the fraction and the bottom. Then `w` is top ÷ bottom.</Hint>
+
+<Solution>
+
+```python
+def fit_line(xs, ys):
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    top = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys))
+    bottom = sum((x - mean_x) ** 2 for x in xs)
+    w = top / bottom
+    return [w, mean_y - w * mean_x]
+```
+
+```js
+function fitLine(xs, ys) {
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const meanX = mean(xs);
+  const meanY = mean(ys);
+  let top = 0;
+  let bottom = 0;
+  xs.forEach((x, i) => {
+    top += (x - meanX) * (ys[i] - meanY);
+    bottom += (x - meanX) ** 2;
+  });
+  const w = top / bottom;
+  return [w, meanY - w * meanX];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Linear regression predicts a number with **weight × feature + bias**.
+- With several features, each has its own weight: a **dot product** plus the bias.
+- A **residual** is actual minus prediction. A good line keeps them small.
+- Next question: how do we measure "small" with a single number?
+
+</Callout>

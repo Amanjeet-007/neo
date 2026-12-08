@@ -27,8 +27,8 @@ if (workerVersion !== pyodideVersion) {
   throw new Error(`py-worker.js uses Pyodide ${workerVersion}, but ${pyodideVersion} is installed.`);
 }
 
-/** Output that changes from run to run must always be run live. */
-const UNREPEATABLE = /Math\.random|\brandom\.(random|randint|randrange|choice|choices|sample|shuffle|uniform)\(|Date\.now|new Date\(\)|performance\.now|time\.time/;
+/** Output that changes from run to run, or needs TensorFlow.js (only the browser loads it), is always run live. */
+const UNREPEATABLE = /\btf\.|Math\.random|\brandom\.(random|randint|randrange|choice|choices|sample|shuffle|uniform)\(|Date\.now|new Date\(\)|performance\.now|time\.time/;
 
 /** Same key as src/modules/learn/saved-outputs.ts */
 const keyOf = (lang, code) => createHash("sha1").update(`${lang}\n${code}`).digest("hex");

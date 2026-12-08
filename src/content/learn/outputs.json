@@ -77,6 +77,12 @@
    "text": "Name     Average  Grade\n-----------------------\nAsha        85.0  A\nBilal       63.3  C\nChen        90.7  A\nDivya       45.7  F\nEitan       73.3  B\nFarah       82.7  B\n"
   }
  ],
+ "1c1bfd3f68cb3cc7030d230a9e4c3d5a0d5abe23": [
+  {
+   "kind": "stdout",
+   "text": "step    1:  w = 2.160   b = 0.205   loss = 461.833\nstep   10:  w = 2.115   b = 0.218   loss = 0.565\nstep  100:  w = 2.099   b = 0.383   loss = 0.504\nstep 1000:  w = 2.005   b = 1.387   loss = 0.260\nstep 5000:  w = 1.947   b = 1.999   loss = 0.219\n"
+  }
+ ],
  "1e16237c9a382159d39a3c1feb93d9b5e9cf4b4a": [
   {
    "kind": "stdout",
@@ -99,6 +105,12 @@
   {
    "kind": "stdout",
    "text": "{'tea': 3, 'coffee': 2, 'juice': 1}\nWinner: tea\n"
+  }
+ ],
+ "293496f4802f0af0a8b9930b9b68e5081b8cad26": [
+  {
+   "kind": "stdout",
+   "text": "after 100 steps: w = 1.947, b = 20.499\nin original sizes: rent = 1.947 * size + 2.007\n"
   }
  ],
  "2c2deaa432dead76dc1291501b2bc8fb97460779": [
@@ -245,6 +257,12 @@
    "text": "A B C\n"
   }
  ],
+ "5b1f88186cd2f7564973c22ec50b64834f2bdeb3": [
+  {
+   "kind": "stdout",
+   "text": "w=2, b=2:  MAE 0.50   MSE 0.50   RMSE 0.71\nw=1.5, b=6:  MAE 1.25   MSE 2.46   RMSE 1.57\nw=0, b=20.5:  MAE 5.50   MSE 41.58   RMSE 6.45\n"
+  }
+ ],
  "5b3ef919ce7ae0f11ff5cbd5c32fa8d7327deb8a": [
   {
    "kind": "stdout",
@@ -281,6 +299,12 @@
    "text": "Total: 399\nLowest: 64\nHighest: 90\nAverage: 79.8\n"
   }
  ],
+ "611db37a0a2d5fb6238a072bc6866c3e0596a10b": [
+  {
+   "kind": "stdout",
+   "text": "after 100 steps: w = 1.947, b = 20.499\nin original sizes: rent = 1.947 * size + 2.007\n"
+  }
+ ],
  "67ba5d44a7e2a01289b76ab714c5bdc8b5daee72": [
   {
    "kind": "stdout",
@@ -315,6 +339,12 @@
   {
    "kind": "stdout",
    "text": "[ 85, 75, 92 ]\n"
+  }
+ ],
+ "6cc77b8556ddb9959cba5e08e24105c07ffd7277": [
+  {
+   "kind": "stdout",
+   "text": "w=2, b=2:  MAE 0.50   MSE 0.50   RMSE 0.71\nw=1.5, b=6:  MAE 1.25   MSE 2.46   RMSE 1.57\nw=0, b=20.5:  MAE 5.50   MSE 41.58   RMSE 6.45\n"
   }
  ],
  "713bc55168e5899c323f8532df49af9782bc5f00": [
@@ -369,6 +399,12 @@
   {
    "kind": "stdout",
    "text": "  5000–9999  | █ 1\n 10000–14999 | ██ 2\n 15000–19999 | ██ 2\n 20000–24999 | ██ 2\n 25000–29999 |  0\n 30000–34999 | ███ 3\n"
+  }
+ ],
+ "7a1325c40b7805c1321905f6d4d4b856ebc12579": [
+  {
+   "kind": "stdout",
+   "text": "per 1000 sq ft: 58.9 lakh\ncentre: +30.2   suburb: +11.3   (compared with the outskirts)\naverage miss on unseen houses: model 1.5 lakh, guessing 35.7 lakh\n"
   }
  ],
  "7a8af44f3930da52472d662de5c26cd376343a14": [
@@ -461,6 +497,12 @@
    "text": "P(spam)        = 4 / 10 = 0.4\nP(spam | free) = 3 / 5 = 0.6\nP(free | spam) = 3 / 4 = 0.75\n"
   }
  ],
+ "88465723279c60fc53aba8a800fad124db9518d8": [
+  {
+   "kind": "stdout",
+   "text": "five small  MAE 2.0   MSE 4.0\none big     MAE 2.0   MSE 20.0\n"
+  }
+ ],
  "88efb4df9b28525eb67de667960c9ae9726128f4": [
   {
    "kind": "stdout",
@@ -479,6 +521,12 @@
    "text": "learned rate per sq ft: 23.35\n1200 sq ft by rule:     24000\n1200 sq ft by learning: 28017\n"
   }
  ],
+ "9207948ac4b46e05103b46fa52bf2100004ee01a": [
+  {
+   "kind": "stdout",
+   "text": "size       +1.89\nbedrooms   +0.69\nfurnished  +2.45\nbias       +0.35\nnew flat [13, 3, 1] -> 29.4\n"
+  }
+ ],
  "9339fff1163a2ae0bea0c3025cd8a6f7791b25cc": [
   {
    "kind": "stdout",
@@ -495,6 +543,12 @@
   {
    "kind": "stdout",
    "text": "k = 1\n  neighbours: [(1065, 29800)]\n  prediction for 1100 sq ft: 29800\nk = 3\n  neighbours: [(1065, 29800), (1390, 38500), (745, 18300)]\n  prediction for 1100 sq ft: 28867\n"
+  }
+ ],
+ "95b08ee59363a8f5a0df752c5dda820e004847a0": [
+  {
+   "kind": "stdout",
+   "text": "weight 1.947, bias 2.008\n13 hundred sq ft -> 27.3 thousand\nMAE 0.44\nR2  0.995\n"
   }
  ],
  "9c23f1c22d1a915b1b71420acd8cb8e2ae0f74b6": [
@@ -539,6 +593,12 @@
    "text": "every 5th row: ['Station Road', 'Station Road', 'Station Road', 'Station Road']\nafter shuffling: ['Riverside', 'Lakeview', 'Old Town', 'Hillside', 'Riverside']\n"
   }
  ],
+ "a81c8779b67204dae38076093e0dc562ec121667": [
+  {
+   "kind": "stdout",
+   "text": "line: rent = 2 * size + 2\n  size 5: guess 12.0, actual 12, miss +0.0\n  size 7: guess 16.0, actual 15, miss -1.0\n  size 8: guess 18.0, actual 18, miss +0.0\n  size 10: guess 22.0, actual 21, miss -1.0\n  size 12: guess 26.0, actual 26, miss +0.0\n  size 15: guess 32.0, actual 31, miss -1.0\nline: rent = 1.5 * size + 6\n  size 5: guess 13.5, actual 12, miss -1.5\n  size 7: guess 16.5, actual 15, miss -1.5\n  size 8: guess 18.0, actual 18, miss +0.0\n  size 10: guess 21.0, actual 21, miss +0.0\n  size 12: guess 24.0, actual 26, miss +2.0\n  size 15: guess 28.5, actual 31, miss +2.5\n"
+  }
+ ],
  "aac4caf3a52da8f3fe673a448075a050e5c42808": [
   {
    "kind": "stdout",
@@ -551,10 +611,22 @@
    "text": "Feature (size): [ 120, 65, 200 ]\nLabel (price):  [ 85, 40, 150 ]\n"
   }
  ],
+ "ab8ec38b24f2c888489647a6e90252c1bc4996ed": [
+  {
+   "kind": "stdout",
+   "text": "per 1000 sq ft: 58.9 lakh\ncentre: +30.2   suburb: +11.3   (compared with the outskirts)\naverage miss on unseen houses: model 1.5 lakh, guessing 35.7 lakh\n"
+  }
+ ],
  "abca22803911416fc9d655e969c194f952d00528": [
   {
    "kind": "stdout",
    "text": "k = 1\n  neighbours: [ [ 1065, 29800 ] ]\n  prediction for 1100 sq ft: 29800\nk = 3\n  neighbours: [ [ 1065, 29800 ], [ 1390, 38500 ], [ 745, 18300 ] ]\n  prediction for 1100 sq ft: 28867\n"
+  }
+ ],
+ "abec80eb01d3881631682cbf0441dd609074bcdd": [
+  {
+   "kind": "stdout",
+   "text": "five small  MAE 2.0   MSE 4.0\none big     MAE 2.0   MSE 20.0\n"
   }
  ],
  "ad7e21d73f3664a3c625513230479dc48c2402f6": [
@@ -743,6 +815,12 @@
    "text": "{'area': 'Lakeview', 'size_sqft': 1200, 'rent': 30000}\n{'area': 'Old Town', 'size_sqft': 650, 'rent': 13000}\n{'area': 'Riverside', 'size_sqft': 925.0, 'rent': 21000}\n{'area': 'Lakeview', 'size_sqft': 1600, 'rent': 33000}\n{'area': 'Station Road', 'size_sqft': 500, 'rent': 9500}\n{'area': 'Hillside', 'size_sqft': 925.0, 'rent': 24000}\n"
   }
  ],
+ "e8bafdfaf310b82b8adb47fca42a6840b320a745": [
+  {
+   "kind": "stdout",
+   "text": "step    1:  w = 2.160   b = 0.205   loss = 461.833\nstep   10:  w = 2.115   b = 0.218   loss = 0.565\nstep  100:  w = 2.099   b = 0.383   loss = 0.504\nstep 1000:  w = 2.005   b = 1.387   loss = 0.260\nstep 5000:  w = 1.947   b = 1.999   loss = 0.219\n"
+  }
+ ],
  "ecae2b19ad252cc597c05729cfbcf198a4fa027a": [
   {
    "kind": "stdout",
@@ -783,6 +861,12 @@
   {
    "kind": "stdout",
    "text": "[85 75 92]\n"
+  }
+ ],
+ "ffeab0630300476b12759b3c26bde60a43acd4e5": [
+  {
+   "kind": "stdout",
+   "text": "line: rent = 2 * size + 2\n  size  5: guess 12.0, actual 12, miss +0.0\n  size  7: guess 16.0, actual 15, miss -1.0\n  size  8: guess 18.0, actual 18, miss +0.0\n  size 10: guess 22.0, actual 21, miss -1.0\n  size 12: guess 26.0, actual 26, miss +0.0\n  size 15: guess 32.0, actual 31, miss -1.0\nline: rent = 1.5 * size + 6\n  size  5: guess 13.5, actual 12, miss -1.5\n  size  7: guess 16.5, actual 15, miss -1.5\n  size  8: guess 18.0, actual 18, miss +0.0\n  size 10: guess 21.0, actual 21, miss +0.0\n  size 12: guess 24.0, actual 26, miss +2.0\n  size 15: guess 28.5, actual 31, miss +2.5\n"
   }
  ]
 }

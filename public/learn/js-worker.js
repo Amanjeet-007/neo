@@ -69,6 +69,9 @@ self.onmessage = async (e) => {
     send({ type: "status", text: "Loading TensorFlow.js…" });
     try {
       importScripts(TFJS_URL);
+      // Lesson models are tiny: the CPU is fast enough, gives the same numbers on every device,
+      // and avoids WebGL warnings in the learner's output where a worker has no graphics access.
+      await self.tf.setBackend("cpu");
     } catch (err) {
       send({ type: "done", ok: false, stage: "code", error: "Could not load TensorFlow.js: " + describe(err) });
       return;
