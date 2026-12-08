@@ -156,8 +156,20 @@ export const dsaTrack: Track = {
       title: "Recursion",
       summary: "Functions that call themselves.",
       lessons: [
-        soon("recursion-basics", "Recursion basics", "Base case, recursive case, and the call stack."),
-        soon("backtracking", "Backtracking", "Try, undo, try again: permutations and subsets."),
+        {
+          slug: "recursion-basics",
+          title: "Recursion basics",
+          summary: "Base case, recursive case, and the call stack.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "backtracking",
+          title: "Backtracking",
+          summary: "Try, undo, try again: permutations and subsets.",
+          minutes: 25,
+          ready: true,
+        },
       ],
     },
     {

@@ -1,0 +1,466 @@
+export const cells = (from, to) => (to < from ? [] : [...Array(to - from + 1).keys()].map((d) => d + from));
+
+export const factorialSteps = (() => {
+  const slots = ["", "", "", ""];
+  let depth = 0;
+  const steps = [];
+  const snap = (note, extra = {}) =>
+    steps.push({
+      array: [...slots],
+      pointers: depth ? { top: depth - 1 } : {},
+      active: depth ? [depth - 1] : [],
+      dim: cells(depth, slots.length - 1),
+      note,
+      ...extra,
+    });
+  snap("We call f(4), which means 4 × 3 × 2 × 1. Watch the call stack: the newest call is on the right.");
+  const f = (n) => {
+    slots[depth++] = `f(${n})`;
+    if (n === 1) {
+      snap("f(1) is the base case. It knows the answer without calling anyone: 1.", { vars: { returns: 1 } });
+      slots[--depth] = "";
+      return 1;
+    }
+    snap(`f(${n}) needs ${n} × f(${n - 1}). It pauses and calls f(${n - 1}).`);
+    const result = n * f(n - 1);
+    snap(`f(${n - 1}) has answered. f(${n}) wakes up: ${n} × ${result / n} = ${result}.`, { vars: { returns: result } });
+    slots[--depth] = "";
+    return result;
+  };
+  f(4);
+  snap("The stack is empty again. The answer is 24.", { vars: { answer: 24 } });
+  return steps;
+})();
+
+export const sumSteps = (() => {
+  const array = [5, 2, 7, 1];
+  const steps = [
+    { array, active: cells(0, 3), note: "The total of a list is its first item plus the total of the rest. The rest is a smaller list." },
+  ];
+  for (let i = 0; i < array.length; i++) {
+    steps.push({ array, pointers: { i }, active: [i], dim: cells(0, i - 1), note: `Total from index ${i} = ${array[i]} + the total from index ${i + 1}. Ask for that first.` });
+  }
+  steps.push({ array, dim: cells(0, 3), vars: { total: 0 }, note: "Nothing left. The total of nothing is 0: the base case." });
+  let total = 0;
+  for (let i = array.length - 1; i >= 0; i--) {
+    total += array[i];
+    steps.push({ array, pointers: { i }, found: cells(i, array.length - 1), dim: cells(0, i - 1), vars: { total }, note: `Coming back up: ${array[i]} + ${total - array[i]} = ${total}.` });
+  }
+  return steps;
+})();
+
+Open a Russian doll and you find a smaller doll. Open that one and there is a smaller one again, until you reach a tiny solid doll that does not open.
+
+**Recursion** is a function that calls itself on a smaller version of the same problem, until the problem is so small that the answer is obvious.
+
+<KeyTerms
+  terms={[
+    { term: "Recursion", def: "A function calling itself." },
+    { term: "Base case", def: "The smallest input, answered directly with no further call. It stops the recursion." },
+    { term: "Recursive case", def: "The part that calls the function again on something smaller." },
+    { term: "Call stack", def: "Where paused functions wait for the calls they made to return." },
+    { term: "Stack overflow", def: "Too many calls waiting at once: the program gives up with an error." },
+  ]}
+/>
+
+## Two parts, always
+
+Every recursive function needs:
+
+1. A **base case** that returns without calling itself.
+2. A **recursive case** that moves **closer** to the base case.
+
+```python
+def factorial(n):
+    if n <= 1:                       # base case
+        return 1
+    return n * factorial(n - 1)      # recursive case
+```
+
+```js
+function factorial(n) {
+  if (n <= 1) return 1;              // base case
+  return n * factorial(n - 1);       // recursive case
+}
+```
+
+## What really happens
+
+Each call waits for the next one to finish. They are kept on the **call stack**, which works like the stack from the stacks lesson: the last call made is the first to return.
+
+<ArrayTrace title="The call stack for factorial(4)" steps={factorialSteps} />
+
+## Thinking recursively
+
+Don't try to follow every call in your head. Ask two questions:
+
+- What is the smallest input, and what is its answer?
+- If the function already worked for a **smaller** input, how would I use that result?
+
+For the total of a list: an empty list totals 0, and otherwise it is the first item plus the total of the rest.
+
+<ArrayTrace title="Adding up a list recursively" steps={sumSteps} />
+
+## Try it
+
+<Run title="Going down and coming back">
+
+```python
+def countdown(n, depth=0):
+    pad = "  " * depth
+    if n == 0:
+        print(pad + "lift off!")
+        return
+    print(pad + "going in:", n)
+    countdown(n - 1, depth + 1)
+    print(pad + "coming back:", n)
+
+countdown(3)
+```
+
+```js
+function countdown(n, depth = 0) {
+  const pad = "  ".repeat(depth);
+  if (n === 0) {
+    console.log(pad + "lift off!");
+    return;
+  }
+  console.log(pad + "going in:", n);
+  countdown(n - 1, depth + 1);
+  console.log(pad + "coming back:", n);
+}
+
+countdown(3);
+```
+
+</Run>
+
+Code **before** the recursive call runs on the way down. Code **after** it runs on the way back up, in reverse order.
+
+<Callout type="mistake" title="The two classic bugs">
+A missing or unreachable base case (`factorial(-1)` with `if n == 0` never stops). And forgetting `return` in the recursive case, so the answer is computed and then thrown away.
+</Callout>
+
+<Py>
+
+<Callout type="note" title="Python has a depth limit">
+Python stops at about 1,000 calls deep with a `RecursionError`. For a very long list, use a loop.
+</Callout>
+
+</Py>
+
+<Js>
+
+<Callout type="note" title="The stack is not endless">
+After some thousands of calls deep, JavaScript stops with "Maximum call stack size exceeded". For a very long list, use a loop.
+</Callout>
+
+</Js>
+
+## Where recursion shines
+
+A loop is simpler for a flat list. Recursion wins when the data is **nested** (folders inside folders) or when the problem **splits in two**, as merge sort did.
+
+<Run title="Count the files in nested folders">
+
+```python
+folder = {"notes": "file", "photos": {"a": "file", "b": "file", "old": {"c": "file"}}}
+
+def count_files(item):
+    if item == "file":
+        return 1
+    return sum(count_files(child) for child in item.values())
+
+print(count_files(folder))
+```
+
+```js
+const folder = { notes: "file", photos: { a: "file", b: "file", old: { c: "file" } } };
+
+function countFiles(item) {
+  if (item === "file") return 1;
+  let total = 0;
+  for (const child of Object.values(item)) total += countFiles(child);
+  return total;
+}
+
+console.log(countFiles(folder));
+```
+
+</Run>
+
+## What it costs
+
+| Shape | Example | Time | Stack memory |
+|---|---|---|---|
+| One call, one item smaller | factorial | O(n) | O(n) |
+| One call, half as big | binary search | O(log n) | O(log n) |
+| Two calls, halves, then combine | merge sort | O(n log n) | O(log n) |
+| Two calls, one or two smaller | naive Fibonacci | about O(2ⁿ) | O(n) |
+
+<Callout type="why" title="Watch out for repeated work">
+`fib(n) = fib(n-1) + fib(n-2)` solves the same small cases again and again, so `fib(40)` makes hundreds of millions of calls. The dynamic programming module shows the fix: remember the answers.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does a base case do?",
+      options: ["Starts the recursion", "Stops the recursion by answering directly", "Makes the function faster", "Calls the function twice"],
+      answer: 1,
+      why: "It is the input answered without another call, so the chain of calls can end.",
+    },
+    {
+      q: "What does this print for `show(3)`?",
+      code: {
+        python: "def show(n):\n    if n == 0:\n        return\n    show(n - 1)\n    print(n)",
+        javascript: "function show(n) {\n  if (n === 0) return;\n  show(n - 1);\n  console.log(n);\n}",
+      },
+      options: ["3, 2, 1", "1, 2, 3", "3", "Nothing"],
+      answer: 1,
+      why: "The print comes after the call, so it runs on the way back up: 1 first, then 2, then 3.",
+    },
+    {
+      q: "A recursive function has no base case. What happens?",
+      options: ["It returns 0", "It runs once", "It fails with a stack overflow error", "It finishes slowly"],
+      answer: 2,
+      why: "Calls pile up on the stack until there is no room left.",
+    },
+    {
+      q: "factorial(4) is running. How many calls are waiting or active when it reaches the base case factorial(1)?",
+      options: ["`1`", "`3`", "`4`", "`24`"],
+      answer: 2,
+      why: "factorial(4), (3), (2) and (1) are all on the stack at that moment.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Add up the digits" level="easy">
+
+Return the sum of the digits of a whole number that is 0 or more. `4071` gives `12`. Write it with recursion, without turning the number into text.
+
+<Py>Name it `digit_sum(n)`.</Py>
+<Js>Name it `digitSum(n)`.</Js>
+
+<Starter>
+
+```python
+def digit_sum(n):
+    pass
+```
+
+```js
+function digitSum(n) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, want in [(4071, 12), (0, 0), (7, 7), (10, 1), (99999, 45), (1000000, 1)]:
+    got = digit_sum(n)
+    assert got == want, f"digit_sum({n}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, want] of [[4071, 12], [0, 0], [7, 7], [10, 1], [99999, 45], [1000000, 1]]) {
+  const got = digitSum(n);
+  assert(got === want, `digitSum(${n}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>The last digit is <Py>`n % 10`</Py><Js>`n % 10`</Js>. The rest of the number is <Py>`n // 10`</Py><Js>`Math.floor(n / 10)`</Js>.</Hint>
+
+<Hint>Base case: a number below 10 is its own digit sum. Otherwise: last digit plus the digit sum of the rest.</Hint>
+
+<Solution>
+
+```python
+def digit_sum(n):
+    if n < 10:
+        return n
+    return n % 10 + digit_sum(n // 10)
+```
+
+```js
+function digitSum(n) {
+  if (n < 10) return n;
+  return (n % 10) + digitSum(Math.floor(n / 10));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Sum a nested list" level="medium">
+
+The list holds numbers and other lists, which may hold more lists, to any depth. Return the sum of all the numbers.
+
+`[1, [2, [3, 4]], 5]` gives `15`.
+
+<Py>Name it `deep_sum(items)`.</Py>
+<Js>Name it `deepSum(items)`.</Js>
+
+<Starter>
+
+```python
+def deep_sum(items):
+    pass
+```
+
+```js
+function deepSum(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for items, want in [([1, [2, [3, 4]], 5], 15), ([], 0), ([[]], 0), ([7], 7), ([[[[[2]]]]], 2), ([-1, [1], [[-5, 5]], 10], 10)]:
+    got = deep_sum(items)
+    assert got == want, f"deep_sum({items}) returned {got}, expected {want}"
+```
+
+```js
+for (const [items, want] of [[[1, [2, [3, 4]], 5], 15], [[], 0], [[[]], 0], [[7], 7], [[[[[[2]]]]], 2], [[-1, [1], [[-5, 5]], 10], 10]]) {
+  const got = deepSum(items);
+  assert(got === want, `deepSum(${JSON.stringify(items)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Loop over the items. Each one is either a number or a list.</Hint>
+
+<Hint>Use <Py>`isinstance(item, list)`</Py><Js>`Array.isArray(item)`</Js>. For a list, add the result of calling your function on it.</Hint>
+
+<Solution>
+
+```python
+def deep_sum(items):
+    total = 0
+    for item in items:
+        if isinstance(item, list):
+            total += deep_sum(item)
+        else:
+            total += item
+    return total
+```
+
+```js
+function deepSum(items) {
+  let total = 0;
+  for (const item of items) {
+    total += Array.isArray(item) ? deepSum(item) : item;
+  }
+  return total;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Fast power" level="hard">
+
+Return `base` raised to `exp`, keeping only the remainder after dividing by `mod`. `exp` is 0 or more and can be huge, so multiplying `exp` times is too slow.
+
+The trick: `base`^10 is (`base`^5)². Each step can **halve** the exponent. `mod` is at most 1,000,000, and you should take the remainder after every multiplication.
+
+<Py>Name it `power_mod(base, exp, mod)`. Write it yourself rather than calling the built-in `pow`.</Py>
+<Js>Name it `powerMod(base, exp, mod)`.</Js>
+
+<Starter>
+
+```python
+def power_mod(base, exp, mod):
+    pass
+```
+
+```js
+function powerMod(base, exp, mod) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for base, exp, mod, want in [(2, 10, 1000, 24), (3, 13, 1000, 323), (5, 0, 7, 1), (5, 1, 7, 5), (10, 3, 1000, 0), (2, 5, 1, 0)]:
+    got = power_mod(base, exp, mod)
+    assert got == want, f"power_mod({base}, {exp}, {mod}) returned {got}, expected {want}"
+start = time.perf_counter()
+got = power_mod(7, 3_000_000, 999983)
+seconds = time.perf_counter() - start
+assert got == 242622, f"power_mod(7, 3000000, 999983) returned {got}, expected 242622"
+assert seconds < 0.05, f"Correct, but too slow: {seconds:.2f} s. Halve the exponent instead of multiplying one at a time."
+```
+
+```js
+for (const [base, exp, mod, want] of [[2, 10, 1000, 24], [3, 13, 1000, 323], [5, 0, 7, 1], [5, 1, 7, 5], [10, 3, 1000, 0], [2, 5, 1, 0]]) {
+  const got = powerMod(base, exp, mod);
+  assert(got === want, `powerMod(${base}, ${exp}, ${mod}) returned ${got}, expected ${want}`);
+}
+const start = performance.now();
+const got = powerMod(7, 100000000, 999983);
+const ms = performance.now() - start;
+assert(got === 70501, `powerMod(7, 100000000, 999983) returned ${got}, expected 70501`);
+assert(ms < 50, `Correct, but too slow: ${Math.round(ms)} ms. Halve the exponent instead of multiplying one at a time.`);
+```
+
+</Tests>
+
+<Hint>Base case: anything to the power 0 is 1 (but take it `% mod` too, so that `mod = 1` gives 0).</Hint>
+
+<Hint>Get `half` by calling your function **once** with half the exponent. The answer is `half * half`, times `base` when the exponent is odd.</Hint>
+
+<Solution>
+
+```python
+def power_mod(base, exp, mod):
+    if exp == 0:
+        return 1 % mod
+    half = power_mod(base, exp // 2, mod)
+    result = half * half % mod
+    if exp % 2 == 1:
+        result = result * base % mod
+    return result
+```
+
+```js
+function powerMod(base, exp, mod) {
+  if (exp === 0) return 1 % mod;
+  const half = powerMod(base, Math.floor(exp / 2), mod);
+  let result = (half * half) % mod;
+  if (exp % 2 === 1) result = (result * (base % mod)) % mod;
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Recursion is a function calling itself on a **smaller** problem.
+- It needs a **base case** and a step that moves towards it.
+- Paused calls wait on the **call stack**, which costs memory and has a limit.
+- It fits **nested** data and **divide and conquer** problems best.
+
+</Callout>

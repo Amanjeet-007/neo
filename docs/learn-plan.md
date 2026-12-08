@@ -52,7 +52,7 @@ house price predictor, spam classifier, model comparison, customer segments, dig
 | 3 | Searching and sorting: binary search, simple sorts, merge sort | ✅ written |
 | 4 | Stacks and queues: stacks, queues and deques | ✅ written |
 | 5 | Linked lists: nodes, insert and delete, reversing, slow and fast pointers | ✅ written |
-| 6 | Recursion | planned |
+| 6 | Recursion: recursion basics, backtracking | ✅ written |
 | 7 | Trees | planned |
 | 8 | Graphs | planned |
 | 9 | Dynamic programming | planned |
@@ -68,7 +68,7 @@ three tasks (the hard one has a speed test), and an "In short" recap.
 | **2. Accounts** | Progress synced to the account when signed in (guest progress merged on sign-in), `/learn/me` dashboard, streaks, activity calendar | ✅ done |
 | **3. ML content** | Finish module 1 and its project, then modules 2–4. Matplotlib output in the Python runner | lessons done: modules 1–4 and their projects. Matplotlib output still to do |
 | **4. Retention** | Spaced review of key terms and missed questions, placement check, roadmap view, glossary with hover definitions | |
-| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | started: 13 lessons open |
+| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | started: 15 lessons open |
 | **6. Extras** | Lesson discussion threads in the community room, certificates, optional AI tutor (paid API, off by default) | |
 
 ## How progress is saved (Phase 2)

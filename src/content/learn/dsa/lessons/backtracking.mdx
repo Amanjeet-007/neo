@@ -1,0 +1,521 @@
+export const subsetSteps = (() => {
+  const array = [1, 2, 3];
+  const path = [];
+  const chosen = [];
+  const steps = [];
+  let found = 0;
+  const snap = (note, extra = {}) =>
+    steps.push({ array, active: [...chosen], vars: { path: `[${path.join(", ")}]`, found }, note, ...extra });
+  snap("Build every subset of [1, 2, 3]. For each item there is one question: take it or leave it?");
+  const walk = (i) => {
+    if (i === array.length) {
+      found++;
+      snap(`No items left to decide. Save a copy of [${path.join(", ")}].`);
+      return;
+    }
+    path.push(array[i]);
+    chosen.push(i);
+    snap(`Choose: take ${array[i]}, then explore everything that follows.`, { pointers: { i } });
+    walk(i + 1);
+    path.pop();
+    chosen.pop();
+    snap(`Un-choose: remove ${array[i]}, and now explore without it.`, { pointers: { i } });
+    walk(i + 1);
+  };
+  walk(0);
+  snap("All 8 subsets are saved, and path is empty again, exactly as it started.");
+  return steps;
+})();
+
+export const targetSteps = (() => {
+  const array = [2, 3, 5, 7];
+  const target = 8;
+  const path = [];
+  const chosen = [];
+  const answers = [];
+  const steps = [];
+  const snap = (note, extra = {}) =>
+    steps.push({ array, active: [...chosen], vars: { path: `[${path.join(", ")}]`, total: path.reduce((a, b) => a + b, 0), target }, note, ...extra });
+  snap(`Which items add up to ${target}? The list is sorted, and each item can be used once.`);
+  const walk = (from, total) => {
+    if (total === target) {
+      answers.push(`[${path.join(", ")}]`);
+      snap(`The total is ${target}. [${path.join(", ")}] is an answer.`, { found: [...chosen], active: [] });
+      return;
+    }
+    for (let i = from; i < array.length; i++) {
+      if (total + array[i] > target) {
+        snap(`Adding ${array[i]} would pass ${target}. Everything after it is even bigger, so stop here: this is pruning.`, { pointers: { i } });
+        break;
+      }
+      path.push(array[i]);
+      chosen.push(i);
+      snap(`Choose ${array[i]}.`, { pointers: { i } });
+      walk(i + 1, total + array[i]);
+      path.pop();
+      chosen.pop();
+      snap(`Back up: remove ${array[i]} and try the next one.`, { pointers: { i } });
+    }
+  };
+  walk(0, 0);
+  snap(`Finished. Answers: ${answers.join(" and ")}.`);
+  return steps;
+})();
+
+You are in a maze. At a fork you pick a path and walk. If it hits a dead end, you walk **back** to the last fork and try another path. You don't start again from the entrance.
+
+**Backtracking** is that idea in code: make a choice, explore where it leads, then undo it and try the next one. It is how you list every possibility, and how puzzle solvers work.
+
+<KeyTerms
+  terms={[
+    { term: "Backtracking", def: "Trying choices one by one, and undoing each before trying the next." },
+    { term: "Path", def: "The choices made so far." },
+    { term: "Subset", def: "Any selection of the items, including none or all of them." },
+    { term: "Permutation", def: "One particular order of all the items." },
+    { term: "Pruning", def: "Skipping a branch as soon as you know it cannot lead to an answer." },
+  ]}
+/>
+
+## Choose, explore, un-choose
+
+Almost every backtracking function has this shape:
+
+```python
+def explore(path):
+    if is_complete(path):
+        answers.append(path[:])   # save a copy
+        return
+    for choice in choices(path):
+        path.append(choice)       # choose
+        explore(path)             # explore
+        path.pop()                # un-choose
+```
+
+```js
+function explore(path) {
+  if (isComplete(path)) {
+    answers.push([...path]);      // save a copy
+    return;
+  }
+  for (const choice of choices(path)) {
+    path.push(choice);            // choose
+    explore(path);                // explore
+    path.pop();                   // un-choose
+  }
+}
+```
+
+## All subsets
+
+For every item you either take it or leave it. Three items give 2 × 2 × 2 = 8 subsets.
+
+<ArrayTrace title="Every subset of [1, 2, 3]" steps={subsetSteps} />
+
+<Callout type="mistake" title="Saving the path itself">
+There is only **one** `path`, and it keeps changing. If you save it without copying, every saved answer ends up as the same empty list. Save <Py>`path[:]`</Py><Js>`[...path]`</Js>.
+</Callout>
+
+## Try it: all orders
+
+For permutations, each step picks any item that is not used yet.
+
+<Run title="Every order of three letters">
+
+```python
+letters = ["a", "b", "c"]
+path = []
+
+def explore():
+    if len(path) == len(letters):
+        print("".join(path))
+        return
+    for letter in letters:
+        if letter not in path:
+            path.append(letter)  # choose
+            explore()            # explore
+            path.pop()           # un-choose
+
+explore()
+```
+
+```js
+const letters = ["a", "b", "c"];
+const path = [];
+
+function explore() {
+  if (path.length === letters.length) {
+    console.log(path.join(""));
+    return;
+  }
+  for (const letter of letters) {
+    if (!path.includes(letter)) {
+      path.push(letter); // choose
+      explore();         // explore
+      path.pop();        // un-choose
+    }
+  }
+}
+
+explore();
+```
+
+</Run>
+
+## Pruning: stop early
+
+Often you can tell that a half-built path is already hopeless. Cutting it off there skips everything underneath it.
+
+<ArrayTrace title="Items that add up to 8" steps={targetSteps} />
+
+<Callout type="why" title="Why pruning matters">
+Sudoku has more ways to fill the grid than you could ever try. A solver still finishes in a blink, because it rejects a number the moment it breaks a rule and never explores what would follow.
+</Callout>
+
+## What it costs
+
+| Problem | Number of answers | Time |
+|---|---|---|
+| All subsets of n items | 2ⁿ | O(n × 2ⁿ) |
+| All permutations of n items | n! (that is n × (n-1) × … × 1) | O(n × n!) |
+| With pruning | depends on the rules | often far less, but still exponential at worst |
+
+These grow very fast: 20 items already have about a million subsets, and 10 items have 3.6 million orders. Backtracking is for **small** inputs.
+
+<Quiz
+  questions={[
+    {
+      q: "How many subsets does a list of 4 different items have?",
+      options: ["`4`", "`8`", "`16`", "`24`"],
+      answer: 2,
+      why: "Each item is taken or left: 2 × 2 × 2 × 2 = 16. (24 is the number of orders.)",
+    },
+    {
+      q: "Why is there a pop right after the recursive call?",
+      options: [
+        "To save memory",
+        "To undo the choice, so the next choice starts from the same state",
+        "To end the recursion",
+        "To remove the answer that was just saved",
+      ],
+      answer: 1,
+      why: "Every branch must start with the same path it was given.",
+    },
+    {
+      q: "You forget to copy the path when saving answers. What do you get at the end?",
+      options: ["The right answers", "Only the first answer", "A list of references to the same, now empty, path", "An error"],
+      answer: 2,
+      why: "All saved entries are the one path object, which has been popped back to empty.",
+    },
+    {
+      q: "What does pruning change?",
+      options: [
+        "It gives different answers",
+        "It skips branches that cannot lead to an answer",
+        "It removes the base case",
+        "It sorts the answers",
+      ],
+      answer: 1,
+      why: "The answers stay the same; you just do not waste time on hopeless paths.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="All subsets" level="easy">
+
+Return a list of every subset of `nums` (the numbers are all different). Include the empty one. The order of the subsets, and of the numbers inside them, does not matter.
+
+<Py>Name it `subsets(nums)`.</Py>
+<Js>Name it `subsets(nums)`.</Js>
+
+<Starter>
+
+```python
+def subsets(nums):
+    pass
+```
+
+```js
+function subsets(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def tidy(groups):
+    return sorted(sorted(group) for group in groups)
+
+for nums, want in [([], [[]]), ([5], [[], [5]]), ([1, 2], [[], [1], [2], [1, 2]]), ([1, 2, 3], [[], [1], [2], [3], [1, 2], [1, 3], [2, 3], [1, 2, 3]])]:
+    got = subsets(list(nums))
+    assert got is not None and tidy(got) == tidy(want), f"subsets({nums}) returned {got}, expected {want} in any order"
+assert len(subsets([1, 2, 3, 4, 5])) == 32, "Five numbers have 32 subsets."
+```
+
+```js
+function tidy(groups) {
+  return JSON.stringify(groups.map((group) => JSON.stringify([...group].sort((a, b) => a - b))).sort());
+}
+
+for (const [nums, want] of [[[], [[]]], [[5], [[], [5]]], [[1, 2], [[], [1], [2], [1, 2]]], [[1, 2, 3], [[], [1], [2], [3], [1, 2], [1, 3], [2, 3], [1, 2, 3]]]]) {
+  const got = subsets([...nums]);
+  assert(Array.isArray(got) && tidy(got) === tidy(want), `subsets(${JSON.stringify(nums)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)} in any order`);
+}
+assert(subsets([1, 2, 3, 4, 5]).length === 32, "Five numbers have 32 subsets.");
+```
+
+</Tests>
+
+<Hint>Write an inner function that decides about item number `i`.</Hint>
+
+<Hint>If `i` is past the end, save a copy of the path. Otherwise: take the item, recurse on `i + 1`, remove it, and recurse on `i + 1` again.</Hint>
+
+<Solution>
+
+```python
+def subsets(nums):
+    answers = []
+    path = []
+
+    def walk(i):
+        if i == len(nums):
+            answers.append(path[:])
+            return
+        path.append(nums[i])
+        walk(i + 1)
+        path.pop()
+        walk(i + 1)
+
+    walk(0)
+    return answers
+```
+
+```js
+function subsets(nums) {
+  const answers = [];
+  const path = [];
+  function walk(i) {
+    if (i === nums.length) {
+      answers.push([...path]);
+      return;
+    }
+    path.push(nums[i]);
+    walk(i + 1);
+    path.pop();
+    walk(i + 1);
+  }
+  walk(0);
+  return answers;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="All orders" level="medium">
+
+Return a list of every permutation of `items` (all different). The order of the permutations does not matter. Don't use a library that does it for you.
+
+<Py>Name it `permutations(items)`.</Py>
+<Js>Name it `permutations(items)`.</Js>
+
+<Starter>
+
+```python
+def permutations(items):
+    pass
+```
+
+```js
+function permutations(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for items, want in [([7], [[7]]), ([1, 2], [[1, 2], [2, 1]]), ([1, 2, 3], [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]), ([], [[]])]:
+    got = permutations(list(items))
+    assert got is not None and sorted(map(list, got)) == sorted(want), f"permutations({items}) returned {got}, expected {want} in any order"
+many = permutations(["a", "b", "c", "d"])
+assert len(many) == 24 and len({"".join(p) for p in many}) == 24, "Four items have 24 different orders."
+```
+
+```js
+function tidy(groups) {
+  return JSON.stringify(groups.map((group) => JSON.stringify(group)).sort());
+}
+
+for (const [items, want] of [[[7], [[7]]], [[1, 2], [[1, 2], [2, 1]]], [[1, 2, 3], [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]], [[], [[]]]]) {
+  const got = permutations([...items]);
+  assert(Array.isArray(got) && tidy(got) === tidy(want), `permutations(${JSON.stringify(items)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)} in any order`);
+}
+const many = permutations(["a", "b", "c", "d"]);
+assert(many.length === 24 && new Set(many.map((p) => p.join(""))).size === 24, "Four items have 24 different orders.");
+```
+
+</Tests>
+
+<Hint>The path is complete when it is as long as `items`.</Hint>
+
+<Hint>Loop over all items and skip those already in the path. Choose, recurse, un-choose.</Hint>
+
+<Solution>
+
+```python
+def permutations(items):
+    answers = []
+    path = []
+
+    def walk():
+        if len(path) == len(items):
+            answers.append(path[:])
+            return
+        for item in items:
+            if item not in path:
+                path.append(item)
+                walk()
+                path.pop()
+
+    walk()
+    return answers
+```
+
+```js
+function permutations(items) {
+  const answers = [];
+  const path = [];
+  function walk() {
+    if (path.length === items.length) {
+      answers.push([...path]);
+      return;
+    }
+    for (const item of items) {
+      if (!path.includes(item)) {
+        path.push(item);
+        walk();
+        path.pop();
+      }
+    }
+  }
+  walk();
+  return answers;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Well-formed brackets" level="hard">
+
+Return every well-formed string made of `n` pairs of round brackets, in any order. For `n = 2`: `"(())"` and `"()()"`.
+
+Building all strings of `(` and `)` and then checking them is too slow. Only ever add a bracket that keeps the string valid.
+
+<Py>Name it `brackets(n)`. `n` is at least 1.</Py>
+<Js>Name it `brackets(n)`. `n` is at least 1.</Js>
+
+<Starter>
+
+```python
+def brackets(n):
+    pass
+```
+
+```js
+function brackets(n) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for n, want in [(1, ["()"]), (2, ["(())", "()()"]), (3, ["((()))", "(()())", "(())()", "()(())", "()()()"])]:
+    got = brackets(n)
+    assert got is not None and sorted(got) == sorted(want), f"brackets({n}) returned {got}, expected {want} in any order"
+start = time.perf_counter()
+got = brackets(11)
+seconds = time.perf_counter() - start
+assert len(got) == 58786 and len(set(got)) == 58786, f"brackets(11) should give 58786 different strings, got {len(got)}"
+assert seconds < 0.4, f"Correct, but too slow: {seconds:.2f} s for n = 11. Prune: never add a bracket that makes the string invalid."
+```
+
+```js
+for (const [n, want] of [[1, ["()"]], [2, ["(())", "()()"]], [3, ["((()))", "(()())", "(())()", "()(())", "()()()"]]]) {
+  const got = brackets(n);
+  assert(Array.isArray(got) && JSON.stringify([...got].sort()) === JSON.stringify([...want].sort()), `brackets(${n}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)} in any order`);
+}
+const start = performance.now();
+const got = brackets(12);
+const ms = performance.now() - start;
+assert(got.length === 208012 && new Set(got).size === 208012, `brackets(12) should give 208012 different strings, got ${got.length}`);
+assert(ms < 400, `Correct, but too slow: ${Math.round(ms)} ms for n = 12. Prune: never add a bracket that makes the string invalid.`);
+```
+
+</Tests>
+
+<Hint>Keep count of how many `(` and `)` you have used so far.</Hint>
+
+<Hint>You may add `(` while fewer than `n` are used. You may add `)` only while there are more `(` than `)`.</Hint>
+
+<Solution>
+
+```python
+def brackets(n):
+    answers = []
+
+    def walk(text, opened, closed):
+        if len(text) == 2 * n:
+            answers.append(text)
+            return
+        if opened < n:
+            walk(text + "(", opened + 1, closed)
+        if closed < opened:
+            walk(text + ")", opened, closed + 1)
+
+    walk("", 0, 0)
+    return answers
+```
+
+```js
+function brackets(n) {
+  const answers = [];
+  function walk(text, opened, closed) {
+    if (text.length === 2 * n) {
+      answers.push(text);
+      return;
+    }
+    if (opened < n) walk(text + "(", opened + 1, closed);
+    if (closed < opened) walk(text + ")", opened, closed + 1);
+  }
+  walk("", 0, 0);
+  return answers;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Backtracking is **choose, explore, un-choose**.
+- Save a **copy** of the path when it is complete.
+- n items have **2ⁿ** subsets and **n!** orders, so keep inputs small.
+- **Prune** early: don't walk down a path that cannot work.
+
+</Callout>

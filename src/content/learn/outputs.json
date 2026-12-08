@@ -269,6 +269,12 @@
    "text": "baseline (guess the average): 8067\nsize:                         3394\nsize + furnished, not scaled: 3394\nsize + furnished, scaled:     2928\nsize + bedrooms, scaled:      3661\n"
   }
  ],
+ "380cef8af381ecc383755cf76b0020f3c62542e2": [
+  {
+   "kind": "stdout",
+   "text": "4\n"
+  }
+ ],
  "3944ca04849b69b2b3cfb592af9b2426f66e5af8": [
   {
    "kind": "stdout",
@@ -623,6 +629,12 @@
    "text": "step  1:  x = 0.6000   error = 5.7600\nstep  2:  x = 1.0800   error = 3.6864\nstep  3:  x = 1.4640   error = 2.3593\nstep  4:  x = 1.7712   error = 1.5099\nstep  5:  x = 2.0170   error = 0.9664\nstep 10:  x = 2.6779   error = 0.1038\nstep 15:  x = 2.8944   error = 0.0111\nstep 20:  x = 2.9654   error = 0.0012\n"
   }
  ],
+ "731ac4625318a7f58b29c5ce3a48174e5a0eb05a": [
+  {
+   "kind": "stdout",
+   "text": "going in: 3\n  going in: 2\n    going in: 1\n      lift off!\n    coming back: 1\n  coming back: 2\ncoming back: 3\n"
+  }
+ ],
  "73ce80e279135b863600791635f389edf2c52c15": [
   {
    "kind": "stdout",
@@ -789,6 +801,12 @@
   {
    "kind": "stdout",
    "text": "one by one: 999999 steps\nhalving:    19 steps\n"
+  }
+ ],
+ "867b381e1b94443eb7b559d0feb308fc920c7018": [
+  {
+   "kind": "stdout",
+   "text": "abc\nacb\nbac\nbca\ncab\ncba\n"
   }
  ],
  "87563510e909e0ae4e8085fda8d671123719a1d1": [
@@ -1061,6 +1079,12 @@
    "text": "'30000' → 30000\n'₹21,000' → 21000\n' 9500 ' → 9500\n'' → None\n"
   }
  ],
+ "bee9f3a624e147cf7d8bf16a1a9b2e4ee9f72013": [
+  {
+   "kind": "stdout",
+   "text": "4\n"
+  }
+ ],
  "bf9de0274d5513a5140cc0d8ae64cd56ededcd5f": [
   {
    "kind": "stdout",
@@ -1077,6 +1101,12 @@
   {
    "kind": "stdout",
    "text": "AND  best neuron gets 4 of 4\nOR   best neuron gets 4 of 4\nXOR  best neuron gets 3 of 4\n"
+  }
+ ],
+ "c2659d12f81aac9236eb26892eca413dd21c77a8": [
+  {
+   "kind": "stdout",
+   "text": "going in: 3\n  going in: 2\n    going in: 1\n      lift off!\n    coming back: 1\n  coming back: 2\ncoming back: 3\n"
   }
  ],
  "c2f4a7239e92db94dc00cfb932cc443af0a030df": [
@@ -1239,6 +1269,12 @@
   {
    "kind": "stdout",
    "text": "k = 1: inertia  180.4  #######################\nk = 2: inertia   77.7  ##########\nk = 3: inertia    4.0  \nk = 4: inertia    3.2  \nk = 5: inertia    2.3  \n"
+  }
+ ],
+ "ec166383212f48308ceabd13e4bc80cc4bd54af5": [
+  {
+   "kind": "stdout",
+   "text": "abc\nacb\nbac\nbca\ncab\ncba\n"
   }
  ],
  "ecae2b19ad252cc597c05729cfbcf198a4fa027a": [
