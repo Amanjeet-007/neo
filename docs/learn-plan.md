@@ -34,11 +34,11 @@ In each path the learner picks **Python or JavaScript**: the concepts are shared
 | 3 | Working with data: loading (CSV), cleaning, exploring + project: rent explorer | ✅ written |
 | 4 | What is ML: features and labels, train/test, overfitting, workflow + project: nearest-neighbour baseline | ✅ written |
 | 5 | Linear regression: a line that fits, loss functions, gradient descent, with a library + project: house price predictor | ✅ written |
-| 6 | Classification: logistic regression, kNN, decision trees | planned |
-| 7 | Measuring a model: confusion matrix, precision/recall, cross-validation | planned |
-| 8 | Unsupervised: k-means, PCA | planned |
-| 9 | Neural networks: neuron, layers, backprop, with a library | planned |
-| 10 | AI and LLMs: embeddings, transformers, prompting, RAG | planned |
+| 6 | Classification: logistic regression, kNN, decision trees + project: spam classifier | ✅ written |
+| 7 | Measuring a model: confusion matrix, precision/recall, cross-validation + project: compare three models | ✅ written |
+| 8 | Unsupervised: k-means, PCA + project: customer segments | ✅ written |
+| 9 | Neural networks: neuron, layers, backprop, with a library + project: digit recogniser | ✅ written |
+| 10 | AI and LLMs: embeddings, transformers, prompting, RAG + project: search your notes | ✅ written |
 
 Mini projects: class report card, similarity search, dataset exploration, nearest-neighbour baseline,
 house price predictor, spam classifier, model comparison, customer segments, digit recogniser, note search.

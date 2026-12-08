@@ -1,0 +1,392 @@
+A network may have millions of weights. To improve, it needs to know for **each one**: if I raise this a little, does the error go up or down, and how fast? **Backpropagation** works all of those out in a single pass, from the output back to the inputs.
+
+<KeyTerms
+  terms={[
+    { term: "Gradient", def: "How fast the loss changes when one weight changes." },
+    { term: "Chain rule", def: "When one thing affects another through a middle step, multiply the two rates." },
+    { term: "Backpropagation", def: "Applying the chain rule layer by layer, starting at the output." },
+    { term: "Epoch", def: "One pass over all the training examples." },
+  ]}
+/>
+
+## The chain rule
+
+Take one weight: `prediction = w × x` and `loss = (prediction − target)²`. Changing `w` changes the prediction, which changes the loss. Multiply the two rates:
+
+```text
+how loss changes with prediction = 2 × (prediction − target)
+how prediction changes with w    = x
+gradient for w                   = 2 × (prediction − target) × x
+```
+
+<Run title="Check the rule by nudging">
+
+```python
+x, target, w = 2, 3, 0.5
+
+def loss(weight):
+    return (weight * x - target) ** 2
+
+gradient = 2 * (w * x - target) * x
+nudge = 0.0001
+measured = (loss(w + nudge) - loss(w - nudge)) / (2 * nudge)
+
+print(f"chain rule: {gradient:.3f}")
+print(f"nudging:    {measured:.3f}")
+print(f"loss before {loss(w):.3f}, after one step {loss(w - 0.1 * gradient):.3f}")
+```
+
+```js
+const [x, target, w] = [2, 3, 0.5];
+const loss = (weight) => (weight * x - target) ** 2;
+
+const gradient = 2 * (w * x - target) * x;
+const nudge = 0.0001;
+const measured = (loss(w + nudge) - loss(w - nudge)) / (2 * nudge);
+
+console.log(`chain rule: ${gradient.toFixed(3)}`);
+console.log(`nudging:    ${measured.toFixed(3)}`);
+console.log(`loss before ${loss(w).toFixed(3)}, after one step ${loss(w - 0.1 * gradient).toFixed(3)}`);
+```
+
+</Run>
+
+Both methods agree. Nudging needs a separate calculation for every weight; the chain rule reuses its work, which is why networks can be trained at all.
+
+## Going back through layers
+
+1. **Forward pass:** compute every neuron's output.
+2. At the output, see how wrong the answer is.
+3. **Backward pass:** pass that blame back. A neuron gets more blame the more strongly it was connected to the wrong answer.
+4. Move every weight a small step against its gradient.
+
+For a sigmoid neuron with output `a`, the rate of the activation itself is `a × (1 − a)`. Here is a whole network learning XOR, with nothing but arithmetic:
+
+<Run title="Train a network on XOR">
+
+```python
+import math
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+data = [((0, 0), 0), ((0, 1), 1), ((1, 0), 1), ((1, 1), 0)]
+hidden = [[0.5, -0.4, 0.1], [-0.3, 0.6, -0.1]]  # two weights and a bias each
+output = [0.4, 0.5, -0.2]
+rate = 1.0
+
+def forward(x1, x2):
+    h = [sigmoid(w1 * x1 + w2 * x2 + b) for w1, w2, b in hidden]
+    return h, sigmoid(output[0] * h[0] + output[1] * h[1] + output[2])
+
+for epoch in range(2001):
+    loss = 0
+    for (x1, x2), target in data:
+        h, y = forward(x1, x2)
+        loss += (y - target) ** 2 / len(data)
+        # backward pass
+        blame = 2 * (y - target) * y * (1 - y)
+        hidden_blame = [blame * output[i] * h[i] * (1 - h[i]) for i in range(2)]
+        for i in range(2):
+            output[i] -= rate * blame * h[i]
+            hidden[i][0] -= rate * hidden_blame[i] * x1
+            hidden[i][1] -= rate * hidden_blame[i] * x2
+            hidden[i][2] -= rate * hidden_blame[i]
+        output[2] -= rate * blame
+    if epoch % 400 == 0:
+        print(f"epoch {epoch:>4}  loss {loss:.4f}")
+
+for (x1, x2), target in data:
+    print(f"{x1} {x2} -> {forward(x1, x2)[1]:.2f}  (wanted {target})")
+```
+
+```js
+const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+
+const data = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]];
+const hidden = [[0.5, -0.4, 0.1], [-0.3, 0.6, -0.1]]; // two weights and a bias each
+const output = [0.4, 0.5, -0.2];
+const rate = 1.0;
+
+function forward(x1, x2) {
+  const h = hidden.map(([w1, w2, b]) => sigmoid(w1 * x1 + w2 * x2 + b));
+  return [h, sigmoid(output[0] * h[0] + output[1] * h[1] + output[2])];
+}
+
+for (let epoch = 0; epoch <= 2000; epoch++) {
+  let loss = 0;
+  for (const [x1, x2, target] of data) {
+    const [h, y] = forward(x1, x2);
+    loss += (y - target) ** 2 / data.length;
+    // backward pass
+    const blame = 2 * (y - target) * y * (1 - y);
+    const hiddenBlame = [0, 1].map((i) => blame * output[i] * h[i] * (1 - h[i]));
+    for (let i = 0; i < 2; i++) {
+      output[i] -= rate * blame * h[i];
+      hidden[i][0] -= rate * hiddenBlame[i] * x1;
+      hidden[i][1] -= rate * hiddenBlame[i] * x2;
+      hidden[i][2] -= rate * hiddenBlame[i];
+    }
+    output[2] -= rate * blame;
+  }
+  if (epoch % 400 === 0) console.log(`epoch ${String(epoch).padStart(4)}  loss ${loss.toFixed(4)}`);
+}
+
+for (const [x1, x2, target] of data) {
+  console.log(`${x1} ${x2} -> ${forward(x1, x2)[1].toFixed(2)}  (wanted ${target})`);
+}
+```
+
+</Run>
+
+Nobody told the two hidden neurons what to detect. They found useful questions by reducing the error.
+
+<Callout type="note">
+Training can get stuck, or take much longer, from other starting weights or with another learning rate. Real libraries start with small random weights and use smarter step rules.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does a gradient of 0 for a weight mean?",
+      options: [
+        "The weight must be 0",
+        "Changing it slightly would hardly change the loss",
+        "The network is perfect",
+        "The input is missing",
+      ],
+      answer: 1,
+      why: "The loss is flat in that direction, at least for this example.",
+    },
+    {
+      q: "In which order does backpropagation compute gradients?",
+      options: ["From inputs to output", "In random order", "From the output back towards the inputs", "Only for the output layer"],
+      answer: 2,
+      why: "Each layer's gradients are built from those of the layer after it.",
+    },
+    {
+      q: "The gradient for a weight is positive. Which way should it move?",
+      options: ["Down", "Up", "It should not move", "To zero at once"],
+      answer: 0,
+      why: "A positive gradient means raising the weight raises the loss.",
+    },
+    {
+      q: "`y` depends on `h`, and `h` depends on `w`. `y` changes 3 times as fast as `h`, and `h` 2 times as fast as `w`. How fast does `y` change with `w`?",
+      options: ["`5`", "`1.5`", "`3`", "`6`"],
+      answer: 3,
+      why: "Chain rule: multiply the rates, 3 × 2.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Gradients of one neuron" level="easy">
+
+`prediction = w × x + b` and `loss = (prediction − target)²`. Return `[gradient for w, gradient for b]`. The prediction changes by `x` per unit of `w`, and by `1` per unit of `b`.
+
+<Py>Name it `gradients(x, w, b, target)`.</Py>
+<Js>Name it `gradients(x, w, b, target)`.</Js>
+
+<Starter>
+
+```python
+def gradients(x, w, b, target):
+    pass
+```
+
+```js
+function gradients(x, w, b, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for x, w, b, t, want in [(2, 0.5, 0, 3, [-8, -4]), (1, 1, 1, 2, [0, 0]), (3, 2, -1, 0, [30, 10]), (0, 5, 2, 1, [0, 2])]:
+    got = gradients(x, w, b, t)
+    assert got is not None and all(abs(g - v) < 1e-9 for g, v in zip(got, want)), f"gradients({x}, {w}, {b}, {t}) returned {got}, expected {want}"
+```
+
+```js
+for (const [x, w, b, t, want] of [[2, 0.5, 0, 3, [-8, -4]], [1, 1, 1, 2, [0, 0]], [3, 2, -1, 0, [30, 10]], [0, 5, 2, 1, [0, 2]]]) {
+  const got = gradients(x, w, b, t);
+  assert(Array.isArray(got) && want.every((v, i) => Math.abs(got[i] - v) < 1e-9), `gradients(${x}, ${w}, ${b}, ${t}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Both start with `2 × (prediction − target)`.</Hint>
+
+<Solution>
+
+```python
+def gradients(x, w, b, target):
+    blame = 2 * (w * x + b - target)
+    return [blame * x, blame]
+```
+
+```js
+function gradients(x, w, b, target) {
+  const blame = 2 * (w * x + b - target);
+  return [blame * x, blame];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Two layers" level="medium">
+
+Now there are two steps: `h = w1 × x`, then `prediction = w2 × h`, with the same squared loss. Return `[gradient for w1, gradient for w2]`.
+
+<Py>Name it `chain_gradients(x, w1, w2, target)`.</Py>
+<Js>Name it `chainGradients(x, w1, w2, target)`.</Js>
+
+<Starter>
+
+```python
+def chain_gradients(x, w1, w2, target):
+    pass
+```
+
+```js
+function chainGradients(x, w1, w2, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for x, w1, w2, t, want in [(1, 0.5, 0.5, 2, [-1.75, -1.75]), (2, 3, 1, 5, [4, 12]), (1, 2, 3, 6, [0, 0]), (3, 1, -2, 0, [72, -36])]:
+    got = chain_gradients(x, w1, w2, t)
+    assert got is not None and all(abs(g - v) < 1e-9 for g, v in zip(got, want)), f"chain_gradients({x}, {w1}, {w2}, {t}) returned {got}, expected {want}"
+```
+
+```js
+for (const [x, w1, w2, t, want] of [[1, 0.5, 0.5, 2, [-1.75, -1.75]], [2, 3, 1, 5, [4, 12]], [1, 2, 3, 6, [0, 0]], [3, 1, -2, 0, [72, -36]]]) {
+  const got = chainGradients(x, w1, w2, t);
+  assert(Array.isArray(got) && want.every((v, i) => Math.abs(got[i] - v) < 1e-9), `chainGradients(${x}, ${w1}, ${w2}, ${t}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>`w2` multiplies `h`, so its gradient is the blame times `h`.</Hint>
+
+<Hint>`w1` reaches the prediction through `w2`: the blame times `w2` times `x`.</Hint>
+
+<Solution>
+
+```python
+def chain_gradients(x, w1, w2, target):
+    h = w1 * x
+    blame = 2 * (w2 * h - target)
+    return [blame * w2 * x, blame * h]
+```
+
+```js
+function chainGradients(x, w1, w2, target) {
+  const h = w1 * x;
+  const blame = 2 * (w2 * h - target);
+  return [blame * w2 * x, blame * h];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Train the two layers" level="hard">
+
+Using the same two-step model, run `steps` rounds of gradient descent: compute **both** gradients, then update **both** weights with `weight − rate × gradient`. Return `[w1, w2]`.
+
+<Py>Name it `train(x, target, w1, w2, rate, steps)`.</Py>
+<Js>Name it `train(x, target, w1, w2, rate, steps)`.</Js>
+
+<Starter>
+
+```python
+def train(x, target, w1, w2, rate, steps):
+    pass
+```
+
+```js
+function train(x, target, w1, w2, rate, steps) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = train(1, 2, 0.5, 0.5, 0.1, 1)
+assert got is not None and all(abs(g - 0.675) < 1e-9 for g in got), f"after 1 step both weights should be 0.675 (compute both gradients before updating), got {got}"
+w1, w2 = train(1, 2, 0.5, 0.5, 0.1, 200)
+assert abs(w1 * w2 - 2) < 1e-6, f"after 200 steps w1 × w2 should be 2, got {w1 * w2}"
+got = train(2, 6, 1, 1, 0.01, 0)
+assert list(got) == [1, 1], f"with 0 steps nothing changes, got {got}"
+```
+
+```js
+let got = train(1, 2, 0.5, 0.5, 0.1, 1);
+assert(Array.isArray(got) && got.every((g) => Math.abs(g - 0.675) < 1e-9), `after 1 step both weights should be 0.675 (compute both gradients before updating), got ${JSON.stringify(got)}`);
+const [w1, w2] = train(1, 2, 0.5, 0.5, 0.1, 200);
+assert(Math.abs(w1 * w2 - 2) < 1e-6, `after 200 steps w1 × w2 should be 2, got ${w1 * w2}`);
+got = train(2, 6, 1, 1, 0.01, 0);
+assert(JSON.stringify(got) === "[1,1]", `with 0 steps nothing changes, got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Inside the loop, work out `h` and the blame from the **current** weights.</Hint>
+
+<Hint>Store both gradients before changing either weight, or the second one is computed from a changed network.</Hint>
+
+<Solution>
+
+```python
+def train(x, target, w1, w2, rate, steps):
+    for _ in range(steps):
+        h = w1 * x
+        blame = 2 * (w2 * h - target)
+        g1, g2 = blame * w2 * x, blame * h
+        w1, w2 = w1 - rate * g1, w2 - rate * g2
+    return [w1, w2]
+```
+
+```js
+function train(x, target, w1, w2, rate, steps) {
+  for (let step = 0; step < steps; step++) {
+    const h = w1 * x;
+    const blame = 2 * (w2 * h - target);
+    const g1 = blame * w2 * x;
+    const g2 = blame * h;
+    w1 -= rate * g1;
+    w2 -= rate * g2;
+  }
+  return [w1, w2];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- The **chain rule** gives each weight's share of the error.
+- **Forward** to predict, **backward** to assign blame, then step downhill.
+- Libraries do the backward pass for you, but this is what they do.
+
+</Callout>

@@ -1,0 +1,341 @@
+A shop knows two things about each customer: **visits per month** and **average bill** in rupees. Nobody has sorted them into types. Your job is to find the groups, describe them and suggest what to do for each.
+
+Press **Run** to see k-means with `k = 3`, first on the raw numbers and then on scaled ones.
+
+<Run title="Group the shoppers">
+
+```python
+shoppers = [  # (visits per month, average bill)
+    (12, 300), (2, 2800), (2, 300), (10, 250), (1, 3400), (1, 450),
+    (14, 380), (3, 3100), (3, 260), (11, 420), (2, 2500), (2, 380),
+    (13, 280), (1, 2900), (1, 220), (9, 350),
+]
+
+def distance(a, b):
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+
+def k_means(points, k):
+    centres = [points[0]]
+    while len(centres) < k:  # start with points that are far apart
+        centres.append(max(points, key=lambda p: min(distance(p, c) for c in centres)))
+    for _ in range(20):
+        labels = [min(range(k), key=lambda c: distance(p, centres[c])) for p in points]
+        for c in range(k):
+            group = [p for p, label in zip(points, labels) if label == c]
+            centres[c] = (sum(x for x, _ in group) / len(group), sum(y for _, y in group) / len(group))
+    return labels
+
+def report(title, labels):
+    print(title)
+    for c in range(3):
+        group = [s for s, label in zip(shoppers, labels) if label == c]
+        visits = sum(v for v, _ in group) / len(group)
+        bill = sum(b for _, b in group) / len(group)
+        print(f"  group {c + 1}: {len(group):>2} shoppers, {visits:4.1f} visits, bill {bill:.0f}")
+
+low = [min(column) for column in zip(*shoppers)]
+high = [max(column) for column in zip(*shoppers)]
+scaled = [tuple((value - lo) / (hi - lo) for value, lo, hi in zip(s, low, high)) for s in shoppers]
+
+report("Raw numbers:", k_means(shoppers, 3))
+report("Scaled to 0..1:", k_means(scaled, 3))
+```
+
+```js
+const shoppers = [ // [visits per month, average bill]
+  [12, 300], [2, 2800], [2, 300], [10, 250], [1, 3400], [1, 450],
+  [14, 380], [3, 3100], [3, 260], [11, 420], [2, 2500], [2, 380],
+  [13, 280], [1, 2900], [1, 220], [9, 350],
+];
+
+const distance = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+function kMeans(points, k) {
+  const centres = [points[0]];
+  while (centres.length < k) { // start with points that are far apart
+    const gap = (p) => Math.min(...centres.map((c) => distance(p, c)));
+    centres.push(points.reduce((best, p) => (gap(p) > gap(best) ? p : best)));
+  }
+  let labels = [];
+  for (let step = 0; step < 20; step++) {
+    labels = points.map((p) => {
+      const d = centres.map((c) => distance(p, c));
+      return d.indexOf(Math.min(...d));
+    });
+    for (let c = 0; c < k; c++) {
+      const group = points.filter((_, i) => labels[i] === c);
+      centres[c] = [mean(group.map((p) => p[0])), mean(group.map((p) => p[1]))];
+    }
+  }
+  return labels;
+}
+
+function report(title, labels) {
+  console.log(title);
+  for (let c = 0; c < 3; c++) {
+    const group = shoppers.filter((_, i) => labels[i] === c);
+    const visits = mean(group.map((s) => s[0])).toFixed(1).padStart(4);
+    const bill = mean(group.map((s) => s[1])).toFixed(0);
+    console.log(`  group ${c + 1}: ${String(group.length).padStart(2)} shoppers, ${visits} visits, bill ${bill}`);
+  }
+}
+
+const low = [0, 1].map((i) => Math.min(...shoppers.map((s) => s[i])));
+const high = [0, 1].map((i) => Math.max(...shoppers.map((s) => s[i])));
+const scaled = shoppers.map((s) => s.map((value, i) => (value - low[i]) / (high[i] - low[i])));
+
+report("Raw numbers:", kMeans(shoppers, 3));
+report("Scaled to 0..1:", kMeans(scaled, 3));
+```
+
+</Run>
+
+## What changed?
+
+On the **raw numbers**, only the bill matters: it runs into thousands while visits stay under 15. Frequent shoppers disappear into the other small-bill customers, and the big spenders are cut into two groups for no useful reason.
+
+After **scaling**, three kinds of customer appear:
+
+| Group | Behaviour | An idea to try |
+|---|---|---|
+| Regulars | Come often, spend a little | A loyalty reward |
+| Big baskets | Come rarely, spend a lot | Free home delivery |
+| Occasionals | Come rarely, spend a little | A discount on the next visit |
+
+The names and ideas are **yours**, not the computer's. Check them with people who know the shop.
+
+## Step 1: scale a table
+
+<Task title="Step 1: Scale every column" level="medium" id="step-1">
+
+`rows` is a list of rows of numbers, all the same length. Return new rows where every column is scaled to the range 0 to 1: `(value − smallest) ÷ (largest − smallest)`, using the smallest and largest **of that column**. A column whose values are all equal becomes all `0`.
+
+<Py>Name it `scale(rows)`.</Py>
+<Js>Name it `scale(rows)`.</Js>
+
+<Starter>
+
+```python
+def scale(rows):
+    pass
+```
+
+```js
+function scale(rows) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def close(got, want):
+    return got is not None and len(got) == len(want) and all(len(a) == len(b) and all(abs(g - w) < 1e-9 for g, w in zip(a, b)) for a, b in zip(got, want))
+
+for rows, want in [([[0, 100], [5, 300], [10, 200]], [[0, 0], [0.5, 1], [1, 0.5]]), ([[7, 1], [7, 3]], [[0, 0], [0, 1]]), ([[2, 4, 6]], [[0, 0, 0]]), ([[-5], [5], [0]], [[0], [1], [0.5]])]:
+    got = scale([list(r) for r in rows])
+    assert close(got, want), f"scale({rows}) returned {got}, expected {want}"
+```
+
+```js
+const close = (got, want) =>
+  Array.isArray(got) && got.length === want.length && want.every((row, i) => got[i].length === row.length && row.every((w, j) => Math.abs(got[i][j] - w) < 1e-9));
+
+for (const [rows, want] of [[[[0, 100], [5, 300], [10, 200]], [[0, 0], [0.5, 1], [1, 0.5]]], [[[7, 1], [7, 3]], [[0, 0], [0, 1]]], [[[2, 4, 6]], [[0, 0, 0]]], [[[-5], [5], [0]], [[0], [1], [0.5]]]]) {
+  const got = scale(rows.map((r) => [...r]));
+  assert(close(got, want), `scale(${JSON.stringify(rows)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>First find the smallest and largest value of each column.</Hint>
+
+<Hint>When the largest equals the smallest, return `0` instead of dividing.</Hint>
+
+<Solution>
+
+```python
+def scale(rows):
+    low = [min(column) for column in zip(*rows)]
+    high = [max(column) for column in zip(*rows)]
+    return [[(v - lo) / (hi - lo) if hi > lo else 0 for v, lo, hi in zip(row, low, high)] for row in rows]
+```
+
+```js
+function scale(rows) {
+  const low = rows[0].map((_, i) => Math.min(...rows.map((r) => r[i])));
+  const high = rows[0].map((_, i) => Math.max(...rows.map((r) => r[i])));
+  return rows.map((row) => row.map((v, i) => (high[i] > low[i] ? (v - low[i]) / (high[i] - low[i]) : 0)));
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 2: describe the groups
+
+<Task title="Step 2: Summarise each group" level="medium" id="step-2">
+
+`shoppers` are `[visits, bill]` pairs and `labels[i]` is the group of shopper `i`, from `0` to `k − 1`. Return one `[count, average visits, average bill]` per group, in group order. An empty group gives `[0, 0, 0]`.
+
+<Py>Name it `summarise(shoppers, labels, k)`.</Py>
+<Js>Name it `summarise(shoppers, labels, k)`.</Js>
+
+<Starter>
+
+```python
+def summarise(shoppers, labels, k):
+    pass
+```
+
+```js
+function summarise(shoppers, labels, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def close(got, want):
+    return got is not None and len(got) == len(want) and all(len(a) == 3 and all(abs(g - w) < 1e-9 for g, w in zip(a, b)) for a, b in zip(got, want))
+
+got = summarise([[10, 200], [2, 3000], [12, 400]], [0, 1, 0], 2)
+assert close(got, [[2, 11, 300], [1, 2, 3000]]), f"expected [[2, 11, 300], [1, 2, 3000]], got {got}"
+got = summarise([[4, 100]], [2], 3)
+assert close(got, [[0, 0, 0], [0, 0, 0], [1, 4, 100]]), f"empty groups should be [0, 0, 0], got {got}"
+```
+
+```js
+const close = (got, want) =>
+  Array.isArray(got) && got.length === want.length && want.every((row, i) => got[i].length === 3 && row.every((w, j) => Math.abs(got[i][j] - w) < 1e-9));
+
+let got = summarise([[10, 200], [2, 3000], [12, 400]], [0, 1, 0], 2);
+assert(close(got, [[2, 11, 300], [1, 2, 3000]]), `expected [[2,11,300],[1,2,3000]], got ${JSON.stringify(got)}`);
+got = summarise([[4, 100]], [2], 3);
+assert(close(got, [[0, 0, 0], [0, 0, 0], [1, 4, 100]]), `empty groups should be [0,0,0], got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Go through the group numbers from 0 to k − 1, not only the labels you see.</Hint>
+
+<Solution>
+
+```python
+def summarise(shoppers, labels, k):
+    result = []
+    for c in range(k):
+        group = [s for s, label in zip(shoppers, labels) if label == c]
+        if group:
+            result.append([len(group), sum(v for v, _ in group) / len(group), sum(b for _, b in group) / len(group)])
+        else:
+            result.append([0, 0, 0])
+    return result
+```
+
+```js
+function summarise(shoppers, labels, k) {
+  return Array.from({ length: k }, (_, c) => {
+    const group = shoppers.filter((_, i) => labels[i] === c);
+    if (group.length === 0) return [0, 0, 0];
+    const average = (i) => group.reduce((s, row) => s + row[i], 0) / group.length;
+    return [group.length, average(0), average(1)];
+  });
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 3: place a new shopper
+
+<Task title="Step 3: Which group is the newcomer?" level="hard" id="step-3">
+
+A new customer arrives. `shopper` is `[visits, bill]`, `low` and `high` are the smallest and largest value of each column **in the original data**, and `centres` are group centres on the **scaled** 0 to 1 range. Scale the shopper the same way and return the index of the nearest centre. Every `high` is larger than its `low`.
+
+<Py>Name it `segment(shopper, low, high, centres)`.</Py>
+<Js>Name it `segment(shopper, low, high, centres)`.</Js>
+
+<Starter>
+
+```python
+def segment(shopper, low, high, centres):
+    pass
+```
+
+```js
+function segment(shopper, low, high, centres) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+low, high = [1, 200], [15, 3400]
+centres = [[0.75, 0.05], [0.07, 0.85], [0.07, 0.04]]  # regulars, big baskets, occasionals
+for shopper, want in [([13, 300], 0), ([2, 3000], 1), ([2, 320], 2), ([9, 400], 0), ([4, 600], 2), ([20, 100], 0)]:
+    got = segment(list(shopper), low, high, centres)
+    assert got == want, f"segment({shopper}, ...) returned {got}, expected {want}"
+```
+
+```js
+const low = [1, 200];
+const high = [15, 3400];
+const centres = [[0.75, 0.05], [0.07, 0.85], [0.07, 0.04]]; // regulars, big baskets, occasionals
+for (const [shopper, want] of [[[13, 300], 0], [[2, 3000], 1], [[2, 320], 2], [[9, 400], 0], [[4, 600], 2], [[20, 100], 0]]) {
+  const got = segment([...shopper], low, high, centres);
+  assert(got === want, `segment(${JSON.stringify(shopper)}, ...) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Scale each of the two values with its own `low` and `high`.</Hint>
+
+<Hint>A new value may fall outside 0 to 1. That is fine: just find the nearest centre.</Hint>
+
+<Solution>
+
+```python
+def segment(shopper, low, high, centres):
+    point = [(v - lo) / (hi - lo) for v, lo, hi in zip(shopper, low, high)]
+    distances = [(point[0] - x) ** 2 + (point[1] - y) ** 2 for x, y in centres]
+    return distances.index(min(distances))
+```
+
+```js
+function segment(shopper, low, high, centres) {
+  const point = shopper.map((v, i) => (v - low[i]) / (high[i] - low[i]));
+  const distances = centres.map(([x, y]) => (point[0] - x) ** 2 + (point[1] - y) ** 2);
+  return distances.indexOf(Math.min(...distances));
+}
+```
+
+</Solution>
+
+</Task>
+
+## Try it further
+
+In the Run box, add a few shoppers who come often **and** spend a lot, then change `3` to `4` in both `k_means` calls and in `report`. Does a fourth kind of customer appear?
+
+<Callout type="recap">
+
+- Clustering finds customer types that nobody labelled.
+- **Scale first**, or the largest numbers decide everything.
+- Describe each group with averages you can explain.
+- Save the scaling values, and use the **same ones** for new data.
+
+</Callout>

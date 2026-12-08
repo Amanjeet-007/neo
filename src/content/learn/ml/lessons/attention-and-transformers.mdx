@@ -1,0 +1,418 @@
+A language model does one thing, again and again: **guess the next token**. To guess well it has to know which earlier words matter. **Attention** is how it works that out, and the **transformer** is the network built around it.
+
+<KeyTerms
+  terms={[
+    { term: "Language model", def: "A model that gives a probability to each possible next token." },
+    { term: "Attention", def: "Each token looks at the others and takes in more from the ones that are relevant." },
+    { term: "Transformer", def: "A network made of repeated attention and ordinary neural layers." },
+    { term: "Temperature", def: "A setting that makes the choice of the next token more predictable or more varied." },
+  ]}
+/>
+
+## Guessing the next word
+
+The simplest language model counts which word follows which.
+
+<Run title="A tiny language model">
+
+```python
+from collections import Counter
+
+words = "the cat sat on the mat . the cat ate the fish . the dog sat on the rug .".split()
+
+def following(word):
+    return Counter(words[i + 1] for i in range(len(words) - 1) if words[i] == word)
+
+counts = following("the")
+for word, count in counts.most_common(3):
+    print(f"after 'the': {word:<5} {count / sum(counts.values()):.0%}")
+
+text = ["the"]
+for _ in range(9):
+    text.append(following(text[-1]).most_common(1)[0][0])
+print("generated:", " ".join(text))
+```
+
+```js
+const words = "the cat sat on the mat . the cat ate the fish . the dog sat on the rug .".split(" ");
+
+function following(word) {
+  const counts = new Map();
+  for (let i = 0; i < words.length - 1; i++) {
+    if (words[i] === word) counts.set(words[i + 1], (counts.get(words[i + 1]) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]); // most common first
+}
+
+const after = following("the");
+const total = after.reduce((s, [, count]) => s + count, 0);
+for (const [word, count] of after.slice(0, 3)) {
+  console.log(`after 'the': ${word.padEnd(5)} ${Math.round((count / total) * 100)}%`);
+}
+
+const text = ["the"];
+for (let i = 0; i < 9; i++) text.push(following(text.at(-1))[0][0]);
+console.log("generated:", text.join(" "));
+```
+
+</Run>
+
+It goes round in circles, because it only sees **one word back**. A transformer looks at thousands of earlier tokens at once.
+
+## Attention
+
+What does *bank* mean? It depends on the words around it. With attention, each word:
+
+1. compares itself with every word in the sentence (a dot product),
+2. turns those scores into weights that add to 1 (**softmax**),
+3. builds a new version of itself as the **weighted mix**.
+
+Here each word has two made-up numbers: how much it is about **water** and about **money**.
+
+<Run title="What does 'bank' mean here?">
+
+```python
+import math
+
+vectors = {"the": [0, 0], "river": [4, 0], "loan": [0, 4], "bank": [1, 1]}
+
+def attend(sentence, word):
+    query = vectors[word]
+    scores = [sum(q * k for q, k in zip(query, vectors[other])) / math.sqrt(len(query)) for other in sentence]
+    powers = [math.exp(s) for s in scores]
+    weights = [p / sum(powers) for p in powers]
+    mixed = [sum(w * vectors[other][i] for w, other in zip(weights, sentence)) for i in range(2)]
+    print(f"'{word}' in '{' '.join(sentence)}'")
+    print("  attention:", ", ".join(f"{other} {w:.0%}" for other, w in zip(sentence, weights)))
+    print(f"  new meaning: water {mixed[0]:.2f}, money {mixed[1]:.2f}")
+
+attend(["the", "river", "bank"], "bank")
+attend(["the", "loan", "bank"], "bank")
+```
+
+```js
+const vectors = { the: [0, 0], river: [4, 0], loan: [0, 4], bank: [1, 1] };
+
+function attend(sentence, word) {
+  const query = vectors[word];
+  const scores = sentence.map((other) => query.reduce((s, q, i) => s + q * vectors[other][i], 0) / Math.sqrt(query.length));
+  const powers = scores.map(Math.exp);
+  const total = powers.reduce((s, p) => s + p, 0);
+  const weights = powers.map((p) => p / total);
+  const mixed = [0, 1].map((i) => sentence.reduce((s, other, j) => s + weights[j] * vectors[other][i], 0));
+
+  console.log(`'${word}' in '${sentence.join(" ")}'`);
+  console.log("  attention:", sentence.map((other, j) => `${other} ${Math.round(weights[j] * 100)}%`).join(", "));
+  console.log(`  new meaning: water ${mixed[0].toFixed(2)}, money ${mixed[1].toFixed(2)}`);
+}
+
+attend(["the", "river", "bank"], "bank");
+attend(["the", "loan", "bank"], "bank");
+```
+
+</Run>
+
+The same word came out with two different meanings. A real transformer **learns** all these numbers. It also uses three versions of each token (called query, key and value), many attention "heads" at once, extra numbers for word order, and dozens of such layers. A language model may only look at **earlier** tokens, since the later ones are what it is trying to predict.
+
+## Temperature
+
+The model produces a score for each possible next token. Temperature changes how boldly one is chosen.
+
+<Run title="Same scores, different temperature">
+
+```python
+import math
+
+words = ["mat", "sofa", "moon"]
+scores = [3.0, 2.0, 0.5]  # "the cat sat on the ..."
+
+for temperature in [0.5, 1.0, 3.0]:
+    powers = [math.exp(s / temperature) for s in scores]
+    shown = ", ".join(f"{w} {p / sum(powers):.0%}" for w, p in zip(words, powers))
+    print(f"temperature {temperature:.1f}: {shown}")
+```
+
+```js
+const words = ["mat", "sofa", "moon"];
+const scores = [3.0, 2.0, 0.5]; // "the cat sat on the ..."
+
+for (const temperature of [0.5, 1.0, 3.0]) {
+  const powers = scores.map((s) => Math.exp(s / temperature));
+  const total = powers.reduce((s, p) => s + p, 0);
+  const shown = words.map((w, i) => `${w} ${Math.round((powers[i] / total) * 100)}%`).join(", ");
+  console.log(`temperature ${temperature.toFixed(1)}: ${shown}`);
+}
+```
+
+</Run>
+
+Low temperature: nearly always the favourite. High temperature: more surprises, and more nonsense.
+
+<Callout type="why" title="Why models sometimes make things up">
+The model is built to produce **likely** text, not checked facts. A fluent, confident sentence can be completely false. This is usually called a **hallucination**.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does a language model predict?",
+      options: [
+        "Whether a sentence is true",
+        "The next token",
+        "The author of a text",
+        "The number of paragraphs",
+      ],
+      answer: 1,
+      why: "Long answers come from repeating this one step.",
+    },
+    {
+      q: "What do attention weights say?",
+      options: [
+        "How long each word is",
+        "How rare each word is",
+        "How much each token takes from each other token",
+        "The order of the words",
+      ],
+      answer: 2,
+      why: "They are shares that add up to 1, used to mix information.",
+    },
+    {
+      q: "You want the same, predictable answer for a form-filling task. Which temperature?",
+      options: ["Low", "High", "Negative", "It makes no difference"],
+      answer: 0,
+      why: "A low temperature keeps choosing the most likely tokens.",
+    },
+    {
+      q: "A model gives a confident answer with a source you can't find. What is the right response?",
+      options: [
+        "Trust it because it sounds sure",
+        "Ask it to repeat the answer",
+        "Raise the temperature",
+        "Verify it somewhere else before using it",
+      ],
+      answer: 3,
+      why: "Confidence in the wording says nothing about whether it is true.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="What usually comes next?" level="easy">
+
+`tokens` is a list of words. Return the word that most often comes **directly after** `word`. On a tie, return the one that appears first among those followers. If `word` is never followed by anything, return <Py>`None`</Py><Js>`null`</Js>.
+
+<Py>Name it `next_word(tokens, word)`.</Py>
+<Js>Name it `nextWord(tokens, word)`.</Js>
+
+<Starter>
+
+```python
+def next_word(tokens, word):
+    pass
+```
+
+```js
+function nextWord(tokens, word) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+tokens = "a b a c a c d".split()
+for word, want in [("a", "c"), ("b", "a"), ("c", "a"), ("d", None), ("z", None)]:
+    got = next_word(list(tokens), word)
+    assert got == want, f"next_word(tokens, {word!r}) returned {got!r}, expected {want!r}"
+got = next_word("x z x y".split(), "x")
+assert got == "z", f"on a tie take the follower that appeared first: expected 'z', got {got!r}"
+```
+
+```js
+const tokens = "a b a c a c d".split(" ");
+for (const [word, want] of [["a", "c"], ["b", "a"], ["c", "a"], ["d", null], ["z", null]]) {
+  const got = nextWord([...tokens], word);
+  assert(got === want, `nextWord(tokens, "${word}") returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const got = nextWord("x z x y".split(" "), "x");
+assert(got === "z", `on a tie take the follower that appeared first: expected "z", got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Count the followers in the order you meet them.</Hint>
+
+<Solution>
+
+```python
+def next_word(tokens, word):
+    counts = {}
+    for current, following in zip(tokens, tokens[1:]):
+        if current == word:
+            counts[following] = counts.get(following, 0) + 1
+    return max(counts, key=counts.get) if counts else None
+```
+
+```js
+function nextWord(tokens, word) {
+  const counts = new Map();
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (tokens[i] === word) counts.set(tokens[i + 1], (counts.get(tokens[i + 1]) ?? 0) + 1);
+  }
+  let best = null;
+  for (const [follower, count] of counts) {
+    if (best === null || count > counts.get(best)) best = follower;
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Attention weights" level="medium">
+
+For each key, the score is the dot product with `query`, divided by the square root of the length of `query`. Return the **softmax** of the scores: `e^score` divided by the total.
+
+<Py>Name it `attention_weights(query, keys)`.</Py>
+<Js>Name it `attentionWeights(query, keys)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def attention_weights(query, keys):
+    pass
+```
+
+```js
+function attentionWeights(query, keys) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import math
+
+for query, keys in [([1, 1], [[0, 0], [4, 0], [1, 1]]), ([2], [[1], [3]]), ([1, 0, 0, 0], [[2, 9, 9, 9], [0, 9, 9, 9]]), ([5, 5], [[1, 0]])]:
+    scores = [sum(q * k for q, k in zip(query, key)) / math.sqrt(len(query)) for key in keys]
+    want = [math.exp(s) / sum(math.exp(t) for t in scores) for s in scores]
+    got = attention_weights(list(query), [list(k) for k in keys])
+    assert got is not None and len(got) == len(want) and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"attention_weights({query}, {keys}) returned {got}, expected {[round(w, 4) for w in want]}"
+```
+
+```js
+for (const [query, keys] of [[[1, 1], [[0, 0], [4, 0], [1, 1]]], [[2], [[1], [3]]], [[1, 0, 0, 0], [[2, 9, 9, 9], [0, 9, 9, 9]]], [[5, 5], [[1, 0]]]]) {
+  const scores = keys.map((key) => key.reduce((s, k, i) => s + k * query[i], 0) / Math.sqrt(query.length));
+  const total = scores.reduce((s, v) => s + Math.exp(v), 0);
+  const want = scores.map((v) => Math.exp(v) / total);
+  const got = attentionWeights([...query], keys.map((k) => [...k]));
+  assert(Array.isArray(got) && got.length === want.length && want.every((w, i) => Math.abs(got[i] - w) < 1e-9), `attentionWeights(${JSON.stringify(query)}, ${JSON.stringify(keys)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want.map((w) => Number(w.toFixed(4))))}`);
+}
+```
+
+</Tests>
+
+<Hint>First compute all the scores, then apply softmax to the whole list.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def attention_weights(query, keys):
+    scores = [sum(q * k for q, k in zip(query, key)) / math.sqrt(len(query)) for key in keys]
+    powers = [math.exp(s) for s in scores]
+    total = sum(powers)
+    return [p / total for p in powers]
+```
+
+```js
+function attentionWeights(query, keys) {
+  const powers = keys.map((key) => Math.exp(key.reduce((s, k, i) => s + k * query[i], 0) / Math.sqrt(query.length)));
+  const total = powers.reduce((s, p) => s + p, 0);
+  return powers.map((p) => p / total);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Mix the values" level="hard">
+
+`weights` has one share per item, and `values` has one list of numbers per item, all the same length. Return the weighted sum of the lists.
+
+<Py>Name it `mix(weights, values)`.</Py>
+<Js>Name it `mix(weights, values)`.</Js>
+
+<Starter>
+
+```python
+def mix(weights, values):
+    pass
+```
+
+```js
+function mix(weights, values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for weights, values, want in [([0.5, 0.5], [[4, 0], [0, 4]], [2, 2]), ([1, 0], [[7, 8], [1, 1]], [7, 8]), ([0.25, 0.25, 0.5], [[4], [8], [2]], [4]), ([0.1, 0.9], [[10, 0, 5], [0, 10, 5]], [1, 9, 5])]:
+    got = mix(list(weights), [list(v) for v in values])
+    assert got is not None and len(got) == len(want) and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"mix({weights}, {values}) returned {got}, expected {want}"
+```
+
+```js
+for (const [weights, values, want] of [[[0.5, 0.5], [[4, 0], [0, 4]], [2, 2]], [[1, 0], [[7, 8], [1, 1]], [7, 8]], [[0.25, 0.25, 0.5], [[4], [8], [2]], [4]], [[0.1, 0.9], [[10, 0, 5], [0, 10, 5]], [1, 9, 5]]]) {
+  const got = mix([...weights], values.map((v) => [...v]));
+  assert(Array.isArray(got) && got.length === want.length && want.every((w, i) => Math.abs(got[i] - w) < 1e-9), `mix(${JSON.stringify(weights)}, ${JSON.stringify(values)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>The result has as many numbers as one value list, not as many as there are items.</Hint>
+
+<Hint>For position `i`, add up `weight × value[i]` over all items.</Hint>
+
+<Solution>
+
+```python
+def mix(weights, values):
+    return [sum(w * value[i] for w, value in zip(weights, values)) for i in range(len(values[0]))]
+```
+
+```js
+function mix(weights, values) {
+  return values[0].map((_, i) => values.reduce((s, value, j) => s + weights[j] * value[i], 0));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A language model **predicts the next token**, over and over.
+- **Attention** lets each token take information from relevant ones.
+- **Transformers** stack many attention and neural layers.
+- Likely is not the same as **true**.
+
+</Callout>

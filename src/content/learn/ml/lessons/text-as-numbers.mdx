@@ -1,0 +1,386 @@
+Every model you have built works with numbers. So how can a computer work with a sentence? It cuts text into **tokens**, and gives each token a list of numbers that says something about its meaning.
+
+<KeyTerms
+  terms={[
+    { term: "Token", def: "A piece of text the model handles as one unit: a word, part of a word or a punctuation mark." },
+    { term: "Vocabulary", def: "All the tokens a model knows, each with its own number." },
+    { term: "Embedding", def: "A list of numbers that stands for a token or a piece of text." },
+    { term: "Cosine similarity", def: "How closely two lists of numbers point the same way: 1 is the same direction, 0 is unrelated." },
+  ]}
+/>
+
+## Step 1: cut and number
+
+<Run title="Text to numbers">
+
+```python
+text = "The cat sat. The cat ran!"
+
+words = text.lower().replace(".", "").replace("!", "").split()
+vocabulary = {}
+for word in words:
+    vocabulary.setdefault(word, len(vocabulary))
+
+print("tokens:", " ".join(words))
+print("vocabulary:", ", ".join(f"{word}={number}" for word, number in vocabulary.items()))
+print("as numbers:", " ".join(str(vocabulary[word]) for word in words))
+```
+
+```js
+const text = "The cat sat. The cat ran!";
+
+const words = text.toLowerCase().replaceAll(".", "").replaceAll("!", "").split(" ");
+const vocabulary = new Map();
+for (const word of words) {
+  if (!vocabulary.has(word)) vocabulary.set(word, vocabulary.size);
+}
+
+console.log("tokens:", words.join(" "));
+console.log("vocabulary:", [...vocabulary].map(([word, number]) => `${word}=${number}`).join(", "));
+console.log("as numbers:", words.map((word) => vocabulary.get(word)).join(" "));
+```
+
+</Run>
+
+Real language models usually cut text into **parts of words**, so that a rare word like *unhappiness* can be built from common pieces such as *un*, *happi* and *ness*.
+
+## Step 2: give numbers a meaning
+
+The number `1` for "cat" is only a label. An **embedding** is more useful: words used in similar ways get similar lists. One simple way to build them is to record **which words keep each word company**.
+
+<Run title="Learn from neighbours">
+
+```python
+import math
+
+sentences = [
+    "the cat drinks milk", "the dog drinks water",
+    "the cat chases the ball", "the dog chases the ball",
+    "i drive the car", "i drive the bus",
+]
+words = sorted({w for s in sentences for w in s.split() if w != "the"})
+
+def embedding(word):
+    counts = [0] * len(words)
+    for sentence in sentences:
+        parts = sentence.split()
+        if word in parts:
+            for other in parts:
+                if other != word and other != "the":
+                    counts[words.index(other)] += 1
+    return counts
+
+def similarity(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    return dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
+
+for first, second in [("cat", "dog"), ("car", "bus"), ("milk", "water"), ("cat", "car")]:
+    print(f"{first:<5} and {second:<6} {similarity(embedding(first), embedding(second)):.2f}")
+```
+
+```js
+const sentences = [
+  "the cat drinks milk", "the dog drinks water",
+  "the cat chases the ball", "the dog chases the ball",
+  "i drive the car", "i drive the bus",
+];
+const words = [...new Set(sentences.flatMap((s) => s.split(" ")))].filter((w) => w !== "the").sort();
+
+function embedding(word) {
+  const counts = words.map(() => 0);
+  for (const sentence of sentences) {
+    const parts = sentence.split(" ");
+    if (!parts.includes(word)) continue;
+    for (const other of parts) {
+      if (other !== word && other !== "the") counts[words.indexOf(other)] += 1;
+    }
+  }
+  return counts;
+}
+
+function similarity(a, b) {
+  const dot = (x, y) => x.reduce((s, v, i) => s + v * y[i], 0);
+  return dot(a, b) / (Math.sqrt(dot(a, a)) * Math.sqrt(dot(b, b)));
+}
+
+for (const [first, second] of [["cat", "dog"], ["car", "bus"], ["milk", "water"], ["cat", "car"]]) {
+  console.log(`${first.padEnd(5)} and ${second.padEnd(6)} ${similarity(embedding(first), embedding(second)).toFixed(2)}`);
+}
+```
+
+</Run>
+
+Nobody told the program what a cat is. "cat" and "dog" came out similar because they appear in **similar company**. Language models learn their embeddings from enormous amounts of text, with hundreds or thousands of numbers per token.
+
+<Callout type="warning">
+Embeddings learn from how people write, including their unfair assumptions. Check what a system built on them actually does before trusting it with decisions about people.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is a token?",
+      options: [
+        "A password for an API",
+        "A piece of text handled as one unit",
+        "Always exactly one sentence",
+        "A layer in a network",
+      ],
+      answer: 1,
+      why: "It may be a whole word, part of a word or punctuation.",
+    },
+    {
+      q: "Why are embeddings more useful than plain ID numbers?",
+      options: [
+        "They are shorter",
+        "They can't be wrong",
+        "Similar words get similar numbers",
+        "They need no training data",
+      ],
+      answer: 2,
+      why: "An ID is just a label; word 5 is not 'closer' to word 6 in any useful sense.",
+    },
+    {
+      q: "Two embeddings have cosine similarity 0. What does that suggest?",
+      options: ["They are unrelated", "They are identical", "One is empty text", "They are opposites"],
+      answer: 0,
+      why: "A similarity of 0 means the two point in completely unrelated directions.",
+    },
+    {
+      q: "Why split rare words into smaller pieces?",
+      options: [
+        "To make text longer",
+        "To remove spelling mistakes",
+        "Because computers cannot store long words",
+        "So the model can handle words it has rarely or never seen",
+      ],
+      answer: 3,
+      why: "Known pieces can be combined into new words with a vocabulary of manageable size.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Tokenise" level="easy">
+
+Return the words of `text` in lower case. A word is any run of the letters `a` to `z` and digits; everything else separates words.
+
+<Py>Name it `tokenise(text)`.</Py>
+<Js>Name it `tokenise(text)`.</Js>
+
+<Starter>
+
+```python
+import re
+
+def tokenise(text):
+    pass
+```
+
+```js
+function tokenise(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, want in [("The cat sat.", ["the", "cat", "sat"]), ("Hello,   WORLD!!", ["hello", "world"]), ("", []), ("?!", []), ("room 42-B", ["room", "42", "b"])]:
+    got = tokenise(text)
+    assert got == want, f"tokenise({text!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [text, want] of [["The cat sat.", ["the", "cat", "sat"]], ["Hello,   WORLD!!", ["hello", "world"]], ["", []], ["?!", []], ["room 42-B", ["room", "42", "b"]]]) {
+  const got = tokenise(text);
+  assert(JSON.stringify(got) === JSON.stringify(want), `tokenise(${JSON.stringify(text)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Lower the case first. A regular expression that matches runs of `[a-z0-9]` finds the words directly.</Hint>
+
+<Solution>
+
+```python
+import re
+
+def tokenise(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
+```
+
+```js
+function tokenise(text) {
+  return text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Cosine similarity" level="medium">
+
+Return the dot product of the two lists divided by the product of their lengths, where a length is the square root of the sum of squares. If either list is all zeros, return `0`.
+
+<Py>Name it `cosine(a, b)`.</Py>
+<Js>Name it `cosine(a, b)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def cosine(a, b):
+    pass
+```
+
+```js
+function cosine(a, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, b, want in [([1, 0], [1, 0], 1), ([1, 0], [0, 1], 0), ([2, 2], [5, 5], 1), ([1, 0], [-3, 0], -1), ([0, 0], [1, 1], 0), ([3, 4], [4, 3], 0.96)]:
+    got = cosine(list(a), list(b))
+    assert got is not None and abs(got - want) < 1e-9, f"cosine({a}, {b}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, b, want] of [[[1, 0], [1, 0], 1], [[1, 0], [0, 1], 0], [[2, 2], [5, 5], 1], [[1, 0], [-3, 0], -1], [[0, 0], [1, 1], 0], [[3, 4], [4, 3], 0.96]]) {
+  const got = cosine([...a], [...b]);
+  assert(Math.abs(got - want) < 1e-9, `cosine(${JSON.stringify(a)}, ${JSON.stringify(b)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Compute the two lengths first, and return 0 if either of them is 0.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def cosine(a, b):
+    size_a = math.sqrt(sum(x * x for x in a))
+    size_b = math.sqrt(sum(y * y for y in b))
+    if size_a == 0 or size_b == 0:
+        return 0
+    return sum(x * y for x, y in zip(a, b)) / (size_a * size_b)
+```
+
+```js
+function cosine(a, b) {
+  const sizeA = Math.hypot(...a);
+  const sizeB = Math.hypot(...b);
+  if (sizeA === 0 || sizeB === 0) return 0;
+  return a.reduce((s, x, i) => s + x * b[i], 0) / (sizeA * sizeB);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Most similar word" level="hard">
+
+`vectors` maps each word to its embedding. Return the **other** word with the highest cosine similarity to `word`. On a tie, return the one that comes first in alphabetical order. There are at least two words, and no embedding is all zeros.
+
+<Py>Name it `most_similar(word, vectors)`.</Py>
+<Js>Name it `mostSimilar(word, vectors)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def most_similar(word, vectors):
+    pass
+```
+
+```js
+function mostSimilar(word, vectors) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+vectors = {"cat": [9, 1, 0], "dog": [8, 2, 0], "bread": [0, 9, 1], "car": [0, 0, 9], "bus": [1, 0, 8]}
+for word, want in [("cat", "dog"), ("dog", "cat"), ("car", "bus"), ("bread", "dog")]:
+    got = most_similar(word, dict(vectors))
+    assert got == want, f"most_similar({word!r}, ...) returned {got!r}, expected {want!r}"
+got = most_similar("a", {"a": [1, 0], "z": [0, 1], "m": [0, 5]})
+assert got == "m", f"on a tie, take the first alphabetically: expected 'm', got {got!r}"
+```
+
+```js
+const vectors = { cat: [9, 1, 0], dog: [8, 2, 0], bread: [0, 9, 1], car: [0, 0, 9], bus: [1, 0, 8] };
+for (const [word, want] of [["cat", "dog"], ["dog", "cat"], ["car", "bus"], ["bread", "dog"]]) {
+  const got = mostSimilar(word, { ...vectors });
+  assert(got === want, `mostSimilar("${word}", ...) returned ${JSON.stringify(got)}, expected "${want}"`);
+}
+const got = mostSimilar("a", { a: [1, 0], z: [0, 1], m: [0, 5] });
+assert(got === "m", `on a tie, take the first alphabetically: expected "m", got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Reuse your cosine function, and skip the word itself.</Hint>
+
+<Hint>Go through the words in sorted order and replace your choice only when the score is strictly higher.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def most_similar(word, vectors):
+    def cosine(a, b):
+        return sum(x * y for x, y in zip(a, b)) / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
+
+    others = sorted(w for w in vectors if w != word)
+    return max(others, key=lambda w: cosine(vectors[word], vectors[w]))
+```
+
+```js
+function mostSimilar(word, vectors) {
+  const cosine = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b));
+  let best = null;
+  let bestScore = -Infinity;
+  for (const other of Object.keys(vectors).sort()) {
+    const score = cosine(vectors[word], vectors[other]);
+    if (other !== word && score > bestScore) {
+      best = other;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Text is cut into **tokens**, and each token has a number.
+- **Embeddings** place similar words near each other.
+- **Cosine similarity** measures how near.
+
+</Callout>

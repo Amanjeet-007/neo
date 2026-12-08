@@ -1,0 +1,452 @@
+"Is it raining? No. Is it above 20 degrees? Yes. Then go out." A **decision tree** is exactly that: a list of yes/no questions that ends in an answer. It is one of the few models you can read and explain to anyone.
+
+<KeyTerms
+  terms={[
+    { term: "Node", def: "One question in the tree, such as 'is hours above 4?'." },
+    { term: "Leaf", def: "An end of the tree. It holds the answer." },
+    { term: "Split", def: "Dividing the examples into two groups with one question." },
+    { term: "Gini impurity", def: "How mixed a group is. 0 means all one class." },
+    { term: "Depth", def: "The most questions asked before reaching an answer." },
+  ]}
+/>
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <svg viewBox="0 0 320 190" className="mx-auto block w-full max-w-md" role="img" aria-label="A tree: first ask whether it is raining. If yes, stay in. If no, ask whether it is above 20 degrees: if yes go out, otherwise stay in.">
+    <g style={{ stroke: "var(--border)" }} strokeWidth="1.5">
+      <line x1="120" y1="36" x2="60" y2="86" />
+      <line x1="120" y1="36" x2="210" y2="86" />
+      <line x1="210" y1="108" x2="160" y2="156" />
+      <line x1="210" y1="108" x2="265" y2="156" />
+    </g>
+    <g style={{ fill: "var(--surface-2)", stroke: "var(--accent)" }} strokeWidth="1.5">
+      <rect x="66" y="14" width="108" height="28" rx="8" />
+      <rect x="148" y="84" width="124" height="28" rx="8" />
+    </g>
+    <g style={{ fill: "var(--surface-2)", stroke: "var(--border)" }} strokeWidth="1.5">
+      <rect x="22" y="84" width="76" height="28" rx="14" />
+      <rect x="122" y="152" width="76" height="28" rx="14" />
+      <rect x="227" y="152" width="76" height="28" rx="14" />
+    </g>
+    <g style={{ fill: "var(--fg)" }} fontSize="11" textAnchor="middle">
+      <text x="120" y="32">Raining?</text>
+      <text x="210" y="102">Above 20 degrees?</text>
+      <text x="60" y="102">stay in</text>
+      <text x="160" y="170">go out</text>
+      <text x="265" y="170">stay in</text>
+    </g>
+    <g style={{ fill: "var(--muted)" }} fontSize="10" textAnchor="middle">
+      <text x="76" y="64">yes</text>
+      <text x="180" y="62">no</text>
+      <text x="170" y="136">yes</text>
+      <text x="252" y="136">no</text>
+    </g>
+  </svg>
+</figure>
+
+## What makes a good question?
+
+A good question separates the classes. **Gini impurity** measures how mixed a group is:
+
+```text
+gini = 1 - (share of class A)² - (share of class B)² - ...
+```
+
+- All one class → `1 − 1² = 0` (pure).
+- Half and half → `1 − 0.5² − 0.5² = 0.5` (as mixed as two classes get).
+
+To score a split, take the gini of both groups, **weighted by their sizes**. The tree tries every possible question and keeps the one with the lowest score.
+
+<Run title="Find the best question">
+
+```python
+hours  = [1, 2, 3, 4, 5, 6, 7, 8]
+passed = [0, 0, 0, 1, 0, 1, 1, 1]
+
+def gini(labels):
+    if not labels:
+        return 0
+    share = sum(labels) / len(labels)
+    return 1 - share ** 2 - (1 - share) ** 2
+
+for limit in [1.5, 2.5, 3.5, 4.5, 5.5, 6.5]:
+    left = [y for x, y in zip(hours, passed) if x <= limit]
+    right = [y for x, y in zip(hours, passed) if x > limit]
+    score = (len(left) * gini(left) + len(right) * gini(right)) / len(passed)
+    print(f"hours <= {limit}?  score {score:.3f}")
+```
+
+```js
+const hours = [1, 2, 3, 4, 5, 6, 7, 8];
+const passed = [0, 0, 0, 1, 0, 1, 1, 1];
+
+function gini(labels) {
+  if (!labels.length) return 0;
+  const share = labels.reduce((s, y) => s + y, 0) / labels.length;
+  return 1 - share ** 2 - (1 - share) ** 2;
+}
+
+for (const limit of [1.5, 2.5, 3.5, 4.5, 5.5, 6.5]) {
+  const left = passed.filter((_, i) => hours[i] <= limit);
+  const right = passed.filter((_, i) => hours[i] > limit);
+  const score = (left.length * gini(left) + right.length * gini(right)) / passed.length;
+  console.log(`hours <= ${limit}?  score ${score.toFixed(3)}`);
+}
+```
+
+</Run>
+
+The lowest score wins. Here `3.5` and `5.5` tie, and the tree keeps the first one it found.
+
+## Then do it again
+
+After the first split, each group is split again with its own best question, until a group is pure or the tree reaches its maximum depth.
+
+<Run title="Grow a whole tree">
+
+```python
+data = list(zip([1, 2, 3, 4, 5, 6, 7, 8], [0, 0, 0, 1, 0, 1, 1, 1]))
+
+def gini(rows):
+    share = sum(y for _, y in rows) / len(rows)
+    return 1 - share ** 2 - (1 - share) ** 2
+
+def grow(rows, depth):
+    if gini(rows) == 0 or depth == 3:
+        yes = sum(y for _, y in rows)
+        print("  " * depth + f"-> {'pass' if yes * 2 > len(rows) else 'fail'}  ({len(rows)} students)")
+        return
+    xs = sorted(x for x, _ in rows)
+    best = None
+    for a, b in zip(xs, xs[1:]):
+        limit = (a + b) / 2
+        left = [r for r in rows if r[0] <= limit]
+        right = [r for r in rows if r[0] > limit]
+        score = (len(left) * gini(left) + len(right) * gini(right)) / len(rows)
+        # "- 1e-9": equal scores can differ in the last decimal, so keep the first
+        if best is None or score < best[0] - 1e-9:
+            best = (score, limit, left, right)
+    _, limit, left, right = best
+    print("  " * depth + f"hours <= {limit}?")
+    grow(left, depth + 1)
+    grow(right, depth + 1)
+
+grow(data, 0)
+```
+
+```js
+const data = [1, 2, 3, 4, 5, 6, 7, 8].map((x, i) => [x, [0, 0, 0, 1, 0, 1, 1, 1][i]]);
+
+function gini(rows) {
+  const share = rows.reduce((s, r) => s + r[1], 0) / rows.length;
+  return 1 - share ** 2 - (1 - share) ** 2;
+}
+
+function grow(rows, depth) {
+  const pad = "  ".repeat(depth);
+  if (gini(rows) === 0 || depth === 3) {
+    const yes = rows.reduce((s, r) => s + r[1], 0);
+    console.log(`${pad}-> ${yes * 2 > rows.length ? "pass" : "fail"}  (${rows.length} students)`);
+    return;
+  }
+  const xs = rows.map((r) => r[0]).sort((a, b) => a - b);
+  let best = null;
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const limit = (xs[i] + xs[i + 1]) / 2;
+    const left = rows.filter((r) => r[0] <= limit);
+    const right = rows.filter((r) => r[0] > limit);
+    const score = (left.length * gini(left) + right.length * gini(right)) / rows.length;
+    // "- 1e-9": equal scores can differ in the last decimal, so keep the first
+    if (best === null || score < best.score - 1e-9) best = { score, limit, left, right };
+  }
+  console.log(`${pad}hours <= ${best.limit}?`);
+  grow(best.left, depth + 1);
+  grow(best.right, depth + 1);
+}
+
+grow(data, 0);
+```
+
+</Run>
+
+The tree isolates the one student who studied 5 hours and failed. That question explains a single person, which is **overfitting**. Limiting the depth stops the tree from memorising.
+
+<Callout type="why">
+Many trees together, each seeing a slightly different part of the data, make a **random forest**. It overfits much less than one tree and is a strong first choice for table data.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "A group has 4 spam and 0 ham. What is its gini impurity?",
+      options: ["`1`", "`0`", "`0.5`", "`4`"],
+      answer: 1,
+      why: "1 − 1² − 0² = 0. The group is pure.",
+    },
+    {
+      q: "Which split does the tree choose?",
+      options: ["The highest score", "A random one", "The lowest weighted impurity", "The one with equal group sizes"],
+      answer: 2,
+      why: "Lower impurity means the groups are less mixed.",
+    },
+    {
+      q: "A tree is perfect on training data but poor on test data. What should you try?",
+      options: ["A smaller maximum depth", "A bigger maximum depth", "Removing the test data", "Scaling the features"],
+      answer: 0,
+      why: "That is overfitting. A shallower tree cannot memorise single examples.",
+    },
+    {
+      q: "Do decision trees need feature scaling?",
+      options: ["Always", "Only for two features", "Only for classification", "No"],
+      answer: 3,
+      why: "Each question looks at one feature against a limit, so its scale doesn't matter.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Gini impurity" level="easy">
+
+Return the gini impurity of a list of labels (any number of different labels). An empty list has impurity 0.
+
+<Py>Name it `gini(labels)`.</Py>
+<Js>Name it `gini(labels)`.</Js>
+
+<Starter>
+
+```python
+def gini(labels):
+    pass
+```
+
+```js
+function gini(labels) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for labels, want in [(["a", "a"], 0), (["a", "b"], 0.5), (["a", "b", "c"], 2 / 3), (["x", "x", "x", "y"], 0.375), ([], 0)]:
+    got = gini(list(labels))
+    assert got is not None and abs(got - want) < 1e-9, f"gini({labels}) returned {got}, expected {want:.4f}"
+```
+
+```js
+for (const [labels, want] of [[["a", "a"], 0], [["a", "b"], 0.5], [["a", "b", "c"], 2 / 3], [["x", "x", "x", "y"], 0.375], [[], 0]]) {
+  const got = gini([...labels]);
+  assert(Math.abs(got - want) < 1e-9, `gini(${JSON.stringify(labels)}) returned ${got}, expected ${want.toFixed(4)}`);
+}
+```
+
+</Tests>
+
+<Hint>Handle the empty list first.</Hint>
+
+<Hint>Start at 1. For each **different** label, subtract the square of its share.</Hint>
+
+<Solution>
+
+```python
+def gini(labels):
+    if not labels:
+        return 0
+    return 1 - sum((labels.count(v) / len(labels)) ** 2 for v in set(labels))
+```
+
+```js
+function gini(labels) {
+  if (!labels.length) return 0;
+  let result = 1;
+  for (const v of new Set(labels)) {
+    result -= (labels.filter((x) => x === v).length / labels.length) ** 2;
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Walk the tree" level="medium">
+
+A leaf is <Py>a dictionary like `{"answer": "go"}`</Py><Js>an object like `{ answer: "go" }`</Js>. A node is <Py>`{"feature": 0, "limit": 20, "left": ..., "right": ...}`</Py><Js>`{ feature: 0, limit: 20, left: ..., right: ... }`</Js>. At a node, go **left** if `row[feature] <= limit`, otherwise right. Return the answer for the row.
+
+<Py>Name it `predict_tree(tree, row)`.</Py>
+<Js>Name it `predictTree(tree, row)`.</Js>
+
+<Starter>
+
+```python
+def predict_tree(tree, row):
+    pass
+```
+
+```js
+function predictTree(tree, row) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+tree = {"feature": 0, "limit": 0, "left": {"feature": 1, "limit": 20, "left": {"answer": "stay"}, "right": {"answer": "go"}}, "right": {"answer": "stay"}}
+for row, want in [([0, 25], "go"), ([0, 20], "stay"), ([1, 30], "stay"), ([0, 10], "stay")]:
+    got = predict_tree(tree, row)
+    assert got == want, f"predict_tree(tree, {row}) returned {got!r}, expected {want!r}"
+got = predict_tree({"answer": "yes"}, [])
+assert got == "yes", f"a tree that is only a leaf should return its answer, got {got!r}"
+```
+
+```js
+const tree = { feature: 0, limit: 0, left: { feature: 1, limit: 20, left: { answer: "stay" }, right: { answer: "go" } }, right: { answer: "stay" } };
+for (const [row, want] of [[[0, 25], "go"], [[0, 20], "stay"], [[1, 30], "stay"], [[0, 10], "stay"]]) {
+  const got = predictTree(tree, row);
+  assert(got === want, `predictTree(tree, ${JSON.stringify(row)}) returned ${JSON.stringify(got)}, expected "${want}"`);
+}
+const got = predictTree({ answer: "yes" }, []);
+assert(got === "yes", `a tree that is only a leaf should return its answer, got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>If the tree has an `answer`, you are at a leaf.</Hint>
+
+<Hint>Otherwise choose the left or right branch and do the same again, with a loop or by calling your function.</Hint>
+
+<Solution>
+
+```python
+def predict_tree(tree, row):
+    while "answer" not in tree:
+        tree = tree["left"] if row[tree["feature"]] <= tree["limit"] else tree["right"]
+    return tree["answer"]
+```
+
+```js
+function predictTree(tree, row) {
+  while (!("answer" in tree)) {
+    tree = row[tree.feature] <= tree.limit ? tree.left : tree.right;
+  }
+  return tree.answer;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Find the best split" level="hard">
+
+`X` is a list of rows with numeric features and `y` the labels. Try every feature, and for each one every limit **halfway between two neighbouring different values**. Return `[feature, limit]` with the lowest weighted gini. On a tie keep the first found: lowest feature, then lowest limit. At least one feature has two different values.
+
+<Py>Name it `best_split(X, y)`.</Py>
+<Js>Name it `bestSplit(X, y)`.</Js>
+
+<Starter>
+
+```python
+def best_split(X, y):
+    pass
+```
+
+```js
+function bestSplit(X, y) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for X, y, want in [
+    ([[1], [2], [3], [4]], ["n", "n", "y", "y"], [0, 2.5]),
+    ([[5, 1], [5, 2], [5, 8], [5, 9]], ["a", "a", "b", "b"], [1, 5.0]),
+    ([[1, 10], [2, 20], [3, 30]], ["a", "b", "b"], [0, 1.5]),
+    ([[3], [1], [2]], [1, 0, 0], [0, 2.5]),
+    ([[1], [1], [2]], ["a", "b", "b"], [0, 1.5]),
+]:
+    got = best_split([list(r) for r in X], list(y))
+    assert got is not None and list(got) == want, f"best_split({X}, {y}) returned {got}, expected {want}"
+```
+
+```js
+for (const [X, y, want] of [
+  [[[1], [2], [3], [4]], ["n", "n", "y", "y"], [0, 2.5]],
+  [[[5, 1], [5, 2], [5, 8], [5, 9]], ["a", "a", "b", "b"], [1, 5]],
+  [[[1, 10], [2, 20], [3, 30]], ["a", "b", "b"], [0, 1.5]],
+  [[[3], [1], [2]], [1, 0, 0], [0, 2.5]],
+  [[[1], [1], [2]], ["a", "b", "b"], [0, 1.5]],
+]) {
+  const got = bestSplit(X.map((r) => [...r]), [...y]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `bestSplit(${JSON.stringify(X)}, ${JSON.stringify(y)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>For one feature, take the **different** values in sorted order. The limits are the midpoints of neighbours.</Hint>
+
+<Hint>For each limit, split the labels into left and right, and compute `(len(left) × gini(left) + len(right) × gini(right)) ÷ total`. Replace your best only if the score is strictly lower.</Hint>
+
+<Solution>
+
+```python
+def best_split(X, y):
+    def gini(labels):
+        return 1 - sum((labels.count(v) / len(labels)) ** 2 for v in set(labels))
+
+    best = None
+    for f in range(len(X[0])):
+        values = sorted(set(row[f] for row in X))
+        for a, b in zip(values, values[1:]):
+            limit = (a + b) / 2
+            left = [t for row, t in zip(X, y) if row[f] <= limit]
+            right = [t for row, t in zip(X, y) if row[f] > limit]
+            score = (len(left) * gini(left) + len(right) * gini(right)) / len(y)
+            if best is None or score < best[0] - 1e-12:
+                best = (score, f, limit)
+    return [best[1], best[2]]
+```
+
+```js
+function bestSplit(X, y) {
+  const gini = (labels) =>
+    [...new Set(labels)].reduce((g, v) => g - (labels.filter((x) => x === v).length / labels.length) ** 2, 1);
+
+  let best = null;
+  for (let f = 0; f < X[0].length; f++) {
+    const values = [...new Set(X.map((row) => row[f]))].sort((a, b) => a - b);
+    for (let i = 0; i + 1 < values.length; i++) {
+      const limit = (values[i] + values[i + 1]) / 2;
+      const left = y.filter((_, j) => X[j][f] <= limit);
+      const right = y.filter((_, j) => X[j][f] > limit);
+      const score = (left.length * gini(left) + right.length * gini(right)) / y.length;
+      if (best === null || score < best.score - 1e-12) best = { score, f, limit };
+    }
+  }
+  return [best.f, best.limit];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **decision tree** asks yes/no questions until it reaches a leaf.
+- Each question is chosen to leave the groups as **pure** as possible (low gini).
+- A deep tree memorises; limit the **depth**.
+- Trees are easy to explain and need no scaling. Many trees make a **random forest**.
+
+</Callout>

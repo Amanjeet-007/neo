@@ -1,0 +1,329 @@
+One neuron draws one line. Feed the **outputs of some neurons into other neurons** and the network can combine lines into corners, curves and almost any shape.
+
+<KeyTerms
+  terms={[
+    { term: "Layer", def: "A group of neurons that all read the same inputs." },
+    { term: "Hidden layer", def: "A layer between the inputs and the output. Nobody tells it what its values should be." },
+    { term: "ReLU", def: "The most used activation: keeps positive numbers and turns negative ones into 0." },
+    { term: "Forward pass", def: "Working through the layers from input to output." },
+  ]}
+/>
+
+## Solving XOR
+
+XOR means "one or the other, but not both". Two hidden neurons can each answer a simpler question, and a third combines them:
+
+- **h1:** is at least one input on? (OR)
+- **h2:** are both on? (AND)
+- **output:** h1 but not h2
+
+<Run title="Three neurons solve XOR">
+
+```python
+def step(z):
+    return 1 if z > 0 else 0
+
+for x1, x2 in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+    h1 = step(x1 + x2 - 0.5)  # OR
+    h2 = step(x1 + x2 - 1.5)  # AND
+    out = step(h1 - h2 - 0.5)  # h1 but not h2
+    print(f"{x1} {x2} -> hidden ({h1}, {h2}) -> output {out}")
+```
+
+```js
+const step = (z) => (z > 0 ? 1 : 0);
+
+for (const [x1, x2] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+  const h1 = step(x1 + x2 - 0.5); // OR
+  const h2 = step(x1 + x2 - 1.5); // AND
+  const out = step(h1 - h2 - 0.5); // h1 but not h2
+  console.log(`${x1} ${x2} -> hidden (${h1}, ${h2}) -> output ${out}`);
+}
+```
+
+</Run>
+
+The hidden layer **changes the description** of the input into one where a single line is enough. In a real network, training discovers those hidden questions by itself.
+
+## Activations
+
+| Name | What it does | Typical use |
+|---|---|---|
+| ReLU | `max(0, z)` | Hidden layers |
+| Sigmoid | squeezes into 0 to 1 | A yes/no output |
+| Softmax | turns several scores into probabilities that add to 1 | Choosing one of many classes |
+| None | passes the sum through | Predicting a number |
+
+## Why activations matter
+
+Without them, stacking layers achieves nothing: a line fed into a line is still a line. With ReLU, each neuron adds **one bend**.
+
+<Run title="Bends make shapes">
+
+```python
+def relu(z):
+    return max(0, z)
+
+print(" x   no activation   with ReLU")
+for x in range(7):
+    first = 2 * x + 1
+    stacked = 3 * first - 4  # two layers, but still a straight line
+    bent = relu(x) - 2 * relu(x - 2) + relu(x - 4)
+    print(f"{x:>2}   {stacked:>13}   {bent:>2} {'#' * (bent * 4)}")
+```
+
+```js
+const relu = (z) => Math.max(0, z);
+
+console.log(" x   no activation   with ReLU");
+for (let x = 0; x < 7; x++) {
+  const first = 2 * x + 1;
+  const stacked = 3 * first - 4; // two layers, but still a straight line
+  const bent = relu(x) - 2 * relu(x - 2) + relu(x - 4);
+  console.log(`${String(x).padStart(2)}   ${String(stacked).padStart(13)}   ${String(bent).padStart(2)} ${"#".repeat(bent * 4)}`);
+}
+```
+
+</Run>
+
+The left column grows by the same amount every time. Three ReLU neurons made a **hill**, and more neurons make finer shapes.
+
+<Callout type="note" title="Deep learning">
+A network with many hidden layers is called **deep**. Early layers tend to find simple patterns, such as edges in a picture, and later layers combine them into larger ones.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is `relu(-3)`?",
+      options: ["`-3`", "`0`", "`3`", "`1`"],
+      answer: 1,
+      why: "ReLU turns every negative number into 0.",
+    },
+    {
+      q: "A network has five layers and no activation functions. What can it draw?",
+      options: ["Any curve", "A circle", "Only a straight line", "Five separate lines"],
+      answer: 2,
+      why: "Combining straight-line steps still gives a straight-line step.",
+    },
+    {
+      q: "Which activation suits an output that picks one of ten digits?",
+      options: ["Softmax", "ReLU", "Step", "None"],
+      answer: 0,
+      why: "It gives ten probabilities that add up to 1.",
+    },
+    {
+      q: "Who decides what the hidden neurons detect in a trained network?",
+      options: ["The programmer, line by line", "The test set", "Nobody: they stay random", "Training, by adjusting the weights"],
+      answer: 3,
+      why: "Gradient descent shapes the weights, and with them what each neuron responds to.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="ReLU a list" level="easy">
+
+Return a new list in which every negative number is replaced by `0`.
+
+<Py>Name it `relu(values)`.</Py>
+<Js>Name it `relu(values)`.</Js>
+
+<Starter>
+
+```python
+def relu(values):
+    pass
+```
+
+```js
+function relu(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for values, want in [([-2, 0, 3], [0, 0, 3]), ([], []), ([-1.5, -0.1], [0, 0]), ([7, 2], [7, 2])]:
+    got = relu(list(values))
+    assert got == want, f"relu({values}) returned {got}, expected {want}"
+```
+
+```js
+for (const [values, want] of [[[-2, 0, 3], [0, 0, 3]], [[], []], [[-1.5, -0.1], [0, 0]], [[7, 2], [7, 2]]]) {
+  const got = relu([...values]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `relu(${JSON.stringify(values)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>For each value take the larger of the value and 0.</Hint>
+
+<Solution>
+
+```python
+def relu(values):
+    return [max(0, v) for v in values]
+```
+
+```js
+function relu(values) {
+  return values.map((v) => Math.max(0, v));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="One layer" level="medium">
+
+`weights` has one list per neuron, and `biases` one number per neuron. Every neuron reads all the `inputs`. Return the list of outputs, using **ReLU**.
+
+<Py>Name it `layer(inputs, weights, biases)`.</Py>
+<Js>Name it `layer(inputs, weights, biases)`.</Js>
+
+<Starter>
+
+```python
+def layer(inputs, weights, biases):
+    pass
+```
+
+```js
+function layer(inputs, weights, biases) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for x, w, b, want in [([1, 2], [[1, 1], [2, -3]], [0, 1], [3, 0]), ([3], [[2], [-1], [1]], [-1, 5, 0], [5, 2, 3]), ([1, 1, 1], [[1, 2, 3]], [-10], [0])]:
+    got = layer(list(x), [list(row) for row in w], list(b))
+    assert got == want, f"layer({x}, {w}, {b}) returned {got}, expected {want}"
+```
+
+```js
+for (const [x, w, b, want] of [[[1, 2], [[1, 1], [2, -3]], [0, 1], [3, 0]], [[3], [[2], [-1], [1]], [-1, 5, 0], [5, 2, 3]], [[1, 1, 1], [[1, 2, 3]], [-10], [0]]]) {
+  const got = layer([...x], w.map((r) => [...r]), [...b]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `layer(${JSON.stringify(x)}, ${JSON.stringify(w)}, ${JSON.stringify(b)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Each neuron is its own weighted sum plus its own bias, then `max(0, ...)`.</Hint>
+
+<Solution>
+
+```python
+def layer(inputs, weights, biases):
+    return [max(0, sum(x * w for x, w in zip(inputs, row)) + b) for row, b in zip(weights, biases)]
+```
+
+```js
+function layer(inputs, weights, biases) {
+  return weights.map((row, n) => Math.max(0, row.reduce((s, w, i) => s + w * inputs[i], biases[n])));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Forward pass" level="hard">
+
+`layers` is a list of `[weights, biases]`, shaped as in the task above. Pass the inputs through each layer in order. Use **ReLU on every layer except the last**, which passes its sums through unchanged. Return the final outputs.
+
+<Py>Name it `forward(inputs, layers)`.</Py>
+<Js>Name it `forward(inputs, layers)`.</Js>
+
+<Starter>
+
+```python
+def forward(inputs, layers):
+    pass
+```
+
+```js
+function forward(inputs, layers) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+xor = [
+    [[[1, 1], [1, 1]], [0, -1]],
+    [[[1, -2]], [0]],
+]
+for x, want in [([0, 0], [0]), ([0, 1], [1]), ([1, 0], [1]), ([1, 1], [0])]:
+    got = forward(list(x), xor)
+    assert got == want, f"XOR network: forward({x}) returned {got}, expected {want}"
+got = forward([2], [[[[1]], [-5]]])
+assert got == [-3], f"the last layer has no ReLU: expected [-3], got {got}"
+```
+
+```js
+const xor = [
+  [[[1, 1], [1, 1]], [0, -1]],
+  [[[1, -2]], [0]],
+];
+for (const [x, want] of [[[0, 0], [0]], [[0, 1], [1]], [[1, 0], [1]], [[1, 1], [0]]]) {
+  const got = forward([...x], xor);
+  assert(JSON.stringify(got) === JSON.stringify(want), `XOR network: forward(${JSON.stringify(x)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const got = forward([2], [[[[1]], [-5]]]);
+assert(JSON.stringify(got) === "[-3]", `the last layer has no ReLU: expected [-3], got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Keep a list of current values. It starts as the inputs, and each layer replaces it with that layer's outputs.</Hint>
+
+<Hint>You need to know whether a layer is the last one, so loop with its position.</Hint>
+
+<Solution>
+
+```python
+def forward(inputs, layers):
+    values = inputs
+    for index, (weights, biases) in enumerate(layers):
+        values = [sum(x * w for x, w in zip(values, row)) + b for row, b in zip(weights, biases)]
+        if index < len(layers) - 1:
+            values = [max(0, v) for v in values]
+    return values
+```
+
+```js
+function forward(inputs, layers) {
+  return layers.reduce((values, [weights, biases], index) => {
+    const sums = weights.map((row, n) => row.reduce((s, w, i) => s + w * values[i], biases[n]));
+    return index < layers.length - 1 ? sums.map((v) => Math.max(0, v)) : sums;
+  }, inputs);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **layer** is a group of neurons reading the same inputs.
+- **Hidden layers** re-describe the input so the next layer's job is easier.
+- Without **activations**, many layers are no better than one.
+- Next: how the network finds its own weights.
+
+</Callout>

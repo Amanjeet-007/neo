@@ -1,0 +1,332 @@
+You split your data, tested the model and got 100%. Split it a different way and you might get 67%. With little data, **one test set is partly luck**. Cross-validation tests on every part in turn and averages the results.
+
+<KeyTerms
+  terms={[
+    { term: "Fold", def: "One of the equal parts the data is divided into." },
+    { term: "k-fold cross-validation", def: "Train k times, each time testing on a different fold and training on the rest." },
+    { term: "Mean score", def: "The average over the folds: your estimate of how good the method is." },
+    { term: "Spread", def: "How much the folds differ. A big spread means the estimate is shaky." },
+  ]}
+/>
+
+## Every row gets a turn
+
+With 4 folds, each row is used for testing **exactly once** and for training three times:
+
+| Round | Fold 1 | Fold 2 | Fold 3 | Fold 4 |
+|---|---|---|---|---|
+| 1 | **test** | train | train | train |
+| 2 | train | **test** | train | train |
+| 3 | train | train | **test** | train |
+| 4 | train | train | train | **test** |
+
+Here row number `i` goes into fold `i % 4`.
+
+<Run title="One split against four folds">
+
+```python
+# (hours studied, passed)
+data = [(1, 0), (2, 0), (7, 1), (3, 0), (8, 1), (4, 1), (5, 0), (9, 1), (2.5, 0), (6, 1), (4.5, 0), (5.5, 1)]
+
+def train(rows):
+    fail = [x for x, y in rows if y == 0]
+    passed = [x for x, y in rows if y == 1]
+    return (sum(fail) / len(fail) + sum(passed) / len(passed)) / 2  # the dividing line
+
+def score(limit, rows):
+    return sum((x > limit) == bool(y) for x, y in rows) / len(rows)
+
+scores = []
+for fold in range(4):
+    test = [row for i, row in enumerate(data) if i % 4 == fold]
+    rest = [row for i, row in enumerate(data) if i % 4 != fold]
+    scores.append(score(train(rest), test))
+    print(f"fold {fold + 1}: {scores[-1]:.0%}")
+
+print(f"average: {sum(scores) / 4:.0%}   from {min(scores):.0%} to {max(scores):.0%}")
+```
+
+```js
+// [hours studied, passed]
+const data = [[1, 0], [2, 0], [7, 1], [3, 0], [8, 1], [4, 1], [5, 0], [9, 1], [2.5, 0], [6, 1], [4.5, 0], [5.5, 1]];
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+const train = (rows) =>
+  (mean(rows.filter((r) => r[1] === 0).map((r) => r[0])) + mean(rows.filter((r) => r[1] === 1).map((r) => r[0]))) / 2;
+
+const score = (limit, rows) => rows.filter(([x, y]) => x > limit === Boolean(y)).length / rows.length;
+
+const percent = (v) => `${Math.round(v * 100)}%`;
+const scores = [];
+for (let fold = 0; fold < 4; fold++) {
+  const test = data.filter((_, i) => i % 4 === fold);
+  const rest = data.filter((_, i) => i % 4 !== fold);
+  scores.push(score(train(rest), test));
+  console.log(`fold ${fold + 1}: ${percent(scores[fold])}`);
+}
+
+console.log(`average: ${percent(mean(scores))}   from ${percent(Math.min(...scores))} to ${percent(Math.max(...scores))}`);
+```
+
+</Run>
+
+Same method, same data, different scores. Report the **average**, and mention the spread.
+
+## After cross-validation
+
+Cross-validation judges the **method** (these features, this kind of model, this k). Once you have chosen, train one final model on **all** the training data.
+
+<Callout type="mistake" title="Preparing with the whole data">
+Scaling or choosing words using all the rows lets information from the test fold leak into training. Do every preparation step **inside** each round, from that round's training rows only.
+</Callout>
+
+<Callout type="note" title="Keep one set aside">
+If you try many methods and keep the best cross-validation score, that score is optimistic. A final test set that you use only once gives the honest number.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "In 5-fold cross-validation, how many models are trained?",
+      options: ["`1`", "`5`", "`4`", "`25`"],
+      answer: 1,
+      why: "One for each fold that takes its turn as the test set.",
+    },
+    {
+      q: "How many times is each row used for testing?",
+      options: ["Never", "k times", "Exactly once", "k − 1 times"],
+      answer: 2,
+      why: "Each row belongs to one fold, and each fold is the test set once.",
+    },
+    {
+      q: "Fold scores are 90%, 50%, 95% and 45%. What should you conclude?",
+      options: [
+        "The estimate is shaky: more data is needed",
+        "The model is 95% accurate",
+        "The code is certainly wrong",
+        "Use only the best fold",
+      ],
+      answer: 0,
+      why: "A wide spread means the score depends heavily on which rows are tested.",
+    },
+    {
+      q: "Where should you compute the numbers used to scale features?",
+      options: ["From all rows", "From the test fold", "From the first fold only", "From the training rows of that round"],
+      answer: 3,
+      why: "Anything learned from test rows makes the score too good.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Which rows are tested?" level="easy">
+
+There are `n` rows and `k` folds, and row `i` belongs to fold `i % k`. Return the list of row numbers in fold number `fold` (folds are numbered from 0).
+
+<Py>Name it `test_rows(n, k, fold)`.</Py>
+<Js>Name it `testRows(n, k, fold)`.</Js>
+
+<Starter>
+
+```python
+def test_rows(n, k, fold):
+    pass
+```
+
+```js
+function testRows(n, k, fold) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, k, fold, want in [(8, 4, 0, [0, 4]), (8, 4, 3, [3, 7]), (7, 3, 0, [0, 3, 6]), (7, 3, 2, [2, 5]), (3, 5, 4, [])]:
+    got = test_rows(n, k, fold)
+    assert got == want, f"test_rows({n}, {k}, {fold}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, k, fold, want] of [[8, 4, 0, [0, 4]], [8, 4, 3, [3, 7]], [7, 3, 0, [0, 3, 6]], [7, 3, 2, [2, 5]], [3, 5, 4, []]]) {
+  const got = testRows(n, k, fold);
+  assert(JSON.stringify(got) === JSON.stringify(want), `testRows(${n}, ${k}, ${fold}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Go through the numbers 0 to n − 1 and keep those whose remainder after dividing by k equals `fold`.</Hint>
+
+<Solution>
+
+```python
+def test_rows(n, k, fold):
+    return [i for i in range(n) if i % k == fold]
+```
+
+```js
+function testRows(n, k, fold) {
+  return [...Array(n).keys()].filter((i) => i % k === fold);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Split one round" level="medium">
+
+Return `[train, test]` for one round: `test` holds the items whose position is in fold `fold`, `train` holds all the others. Keep their order.
+
+<Py>Name it `split(items, k, fold)`.</Py>
+<Js>Name it `split(items, k, fold)`.</Js>
+
+<Starter>
+
+```python
+def split(items, k, fold):
+    pass
+```
+
+```js
+function split(items, k, fold) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = split(["a", "b", "c", "d", "e"], 2, 0)
+assert got is not None and list(got[0]) == ["b", "d"] and list(got[1]) == ["a", "c", "e"], f"expected [['b', 'd'], ['a', 'c', 'e']], got {got}"
+got = split([10, 20, 30], 3, 2)
+assert list(got[0]) == [10, 20] and list(got[1]) == [30], f"expected [[10, 20], [30]], got {got}"
+```
+
+```js
+let got = split(["a", "b", "c", "d", "e"], 2, 0);
+assert(JSON.stringify(got) === '[["b","d"],["a","c","e"]]', `expected [["b","d"],["a","c","e"]], got ${JSON.stringify(got)}`);
+got = split([10, 20, 30], 3, 2);
+assert(JSON.stringify(got) === "[[10,20],[30]]", `expected [[10,20],[30]], got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>The position of an item, not its value, decides its fold.</Hint>
+
+<Solution>
+
+```python
+def split(items, k, fold):
+    train = [x for i, x in enumerate(items) if i % k != fold]
+    test = [x for i, x in enumerate(items) if i % k == fold]
+    return [train, test]
+```
+
+```js
+function split(items, k, fold) {
+  return [items.filter((_, i) => i % k !== fold), items.filter((_, i) => i % k === fold)];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Cross-validate anything" level="hard">
+
+`evaluate(train, test)` is a function you are given: it trains on one list and returns a score on the other. Run it for every one of the `k` folds and return the **average** score. There are at least `k` items.
+
+<Py>Name it `cross_validate(items, k, evaluate)`.</Py>
+<Js>Name it `crossValidate(items, k, evaluate)`.</Js>
+
+<Starter>
+
+```python
+def cross_validate(items, k, evaluate):
+    pass
+```
+
+```js
+function crossValidate(items, k, evaluate) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+calls = []
+
+def fake(train, test):
+    calls.append((list(train), list(test)))
+    return sum(test)
+
+got = cross_validate([1, 2, 3, 4], 2, fake)
+assert got == 5, f"the two test folds add up to 4 and 6, so the average is 5; got {got}"
+assert calls == [([2, 4], [1, 3]), ([1, 3], [2, 4])], f"evaluate should get (train, test) for fold 0 then fold 1, got {calls}"
+got = cross_validate([5, 5, 5], 3, lambda train, test: len(train))
+assert got == 2, f"each round should train on 2 items, got {got}"
+```
+
+```js
+const calls = [];
+const fake = (train, test) => {
+  calls.push([[...train], [...test]]);
+  return test.reduce((s, x) => s + x, 0);
+};
+let got = crossValidate([1, 2, 3, 4], 2, fake);
+assert(got === 5, `the two test folds add up to 4 and 6, so the average is 5; got ${got}`);
+assert(JSON.stringify(calls) === "[[[2,4],[1,3]],[[1,3],[2,4]]]", `evaluate should get (train, test) for fold 0 then fold 1, got ${JSON.stringify(calls)}`);
+got = crossValidate([5, 5, 5], 3, (train) => train.length);
+assert(got === 2, `each round should train on 2 items, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Loop over the fold numbers 0 to k − 1 and build the two lists as in the task above.</Hint>
+
+<Hint>Collect what `evaluate` returns and divide the total by `k`.</Hint>
+
+<Solution>
+
+```python
+def cross_validate(items, k, evaluate):
+    total = 0
+    for fold in range(k):
+        train = [x for i, x in enumerate(items) if i % k != fold]
+        test = [x for i, x in enumerate(items) if i % k == fold]
+        total += evaluate(train, test)
+    return total / k
+```
+
+```js
+function crossValidate(items, k, evaluate) {
+  let total = 0;
+  for (let fold = 0; fold < k; fold++) {
+    total += evaluate(items.filter((_, i) => i % k !== fold), items.filter((_, i) => i % k === fold));
+  }
+  return total / k;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- One test set can be lucky or unlucky.
+- **k-fold**: test on each fold in turn, train on the rest, **average** the scores.
+- Do all preparation **inside** each round.
+- Cross-validation chooses a method; a set used only once gives the final score.
+
+</Callout>

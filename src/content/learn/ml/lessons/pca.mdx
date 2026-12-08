@@ -1,0 +1,395 @@
+A person's height and arm span almost always go up together. Storing both says nearly the same thing twice. **PCA** (principal component analysis) finds the directions in which the data really varies, so you can keep a **few numbers instead of many** and lose very little.
+
+<KeyTerms
+  terms={[
+    { term: "Dimension", def: "One number describing each item. Height and arm span are two dimensions." },
+    { term: "Variance", def: "How spread out values are: the average squared distance from the mean." },
+    { term: "Principal component", def: "The direction along which the data is most spread out. The second is at a right angle to it, and so on." },
+    { term: "Projection", def: "Where a point falls when you drop it straight onto a line." },
+  ]}
+/>
+
+## Find the widest direction
+
+First **centre** the data: subtract the average, so the cloud of points sits around zero. Then imagine a line through the middle, turned to some angle. Drop every point onto it and measure how spread out the results are. The angle with the **largest spread** keeps the most information.
+
+<Run title="Try different directions">
+
+```python
+import math
+
+heights = [150, 155, 160, 165, 170, 175, 181, 185]
+spans = [148, 157, 158, 167, 169, 178, 179, 188]
+
+xs = [h - sum(heights) / len(heights) for h in heights]  # centred
+ys = [s - sum(spans) / len(spans) for s in spans]
+
+def spread(degrees):
+    dx, dy = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return sum((x * dx + y * dy) ** 2 for x, y in zip(xs, ys)) / len(xs)
+
+for degrees in range(0, 180, 15):
+    value = spread(degrees)
+    print(f"{degrees:>3}°  {value:6.1f}  {'#' * int(value / 10)}")
+```
+
+```js
+const heights = [150, 155, 160, 165, 170, 175, 181, 185];
+const spans = [148, 157, 158, 167, 169, 178, 179, 188];
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+const xs = heights.map((h) => h - mean(heights)); // centred
+const ys = spans.map((s) => s - mean(spans));
+
+function spread(degrees) {
+  const angle = (degrees * Math.PI) / 180;
+  const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+  return mean(xs.map((x, i) => (x * dx + ys[i] * dy) ** 2));
+}
+
+for (let degrees = 0; degrees < 180; degrees += 15) {
+  const value = spread(degrees);
+  console.log(`${String(degrees).padStart(3)}°  ${value.toFixed(1).padStart(6)}  ${"#".repeat(Math.floor(value / 10))}`);
+}
+```
+
+</Run>
+
+The spread is largest near **45°**, where height and arm span rise together. At 135°, across the cloud, almost nothing varies.
+
+## Two numbers become one
+
+Now keep only each point's position **along the best direction**. To see what was lost, rebuild the two measurements from that single number.
+
+<Run title="Squash, then rebuild">
+
+```python
+import math
+
+heights = [150, 155, 160, 165, 170, 175, 181, 185]
+spans = [148, 157, 158, 167, 169, 178, 179, 188]
+mean_h, mean_s = sum(heights) / 8, sum(spans) / 8
+points = [(h - mean_h, s - mean_s) for h, s in zip(heights, spans)]
+
+def spread(degrees):
+    dx, dy = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return sum((x * dx + y * dy) ** 2 for x, y in points) / len(points)
+
+best = max(range(180), key=spread)
+dx, dy = math.cos(math.radians(best)), math.sin(math.radians(best))
+
+print(f"best direction: {best}°")
+for (x, y), h, s in list(zip(points, heights, spans))[:4]:
+    score = x * dx + y * dy  # the one number we keep
+    print(f"({h}, {s}) -> {score:6.1f} -> ({mean_h + score * dx:.1f}, {mean_s + score * dy:.1f})")
+
+total = sum(x * x + y * y for x, y in points) / len(points)
+print(f"spread kept: {spread(best) / total:.1%}")
+```
+
+```js
+const heights = [150, 155, 160, 165, 170, 175, 181, 185];
+const spans = [148, 157, 158, 167, 169, 178, 179, 188];
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+const [meanH, meanS] = [mean(heights), mean(spans)];
+const points = heights.map((h, i) => [h - meanH, spans[i] - meanS]);
+
+const direction = (degrees) => {
+  const angle = (degrees * Math.PI) / 180;
+  return [Math.cos(angle), Math.sin(angle)];
+};
+const spread = (degrees) => {
+  const [dx, dy] = direction(degrees);
+  return mean(points.map(([x, y]) => (x * dx + y * dy) ** 2));
+};
+
+let best = 0;
+for (let degrees = 1; degrees < 180; degrees++) if (spread(degrees) > spread(best)) best = degrees;
+const [dx, dy] = direction(best);
+
+console.log(`best direction: ${best}°`);
+points.slice(0, 4).forEach(([x, y], i) => {
+  const score = x * dx + y * dy; // the one number we keep
+  console.log(`(${heights[i]}, ${spans[i]}) -> ${score.toFixed(1).padStart(6)} -> (${(meanH + score * dx).toFixed(1)}, ${(meanS + score * dy).toFixed(1)})`);
+});
+
+const total = mean(points.map(([x, y]) => x * x + y * y));
+console.log(`spread kept: ${((spread(best) / total) * 100).toFixed(1)}%`);
+```
+
+</Run>
+
+Half the numbers, and the rebuilt values are within a centimetre or two of the originals. With 100 features, the same idea might keep 10 numbers and still hold most of the spread.
+
+<Callout type="note" title="In real projects">
+Libraries such as scikit-learn compute the components directly, for any number of features, without trying angles.
+</Callout>
+
+<Callout type="warning">
+
+- **Centre** the data, and **scale** features that use different units.
+- A component is a mixture of features, so it can be hard to name.
+- PCA keeps what **varies most**. That is not always what matters for your question.
+
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is the first principal component?",
+      options: [
+        "The first column of the data",
+        "The direction with the largest spread",
+        "The largest value",
+        "The average point",
+      ],
+      answer: 1,
+      why: "It is a direction, usually a mix of the original features.",
+    },
+    {
+      q: "Why centre the data first?",
+      options: [
+        "To remove duplicates",
+        "To make every value positive",
+        "So the spread is measured around the middle of the cloud",
+        "To sort the rows",
+      ],
+      answer: 2,
+      why: "Without centring, the direction towards the cloud itself would dominate.",
+    },
+    {
+      q: "PCA keeps 2 of 50 dimensions and 95% of the variance. What does that tell you?",
+      options: [
+        "The features overlap a great deal",
+        "48 features are exactly zero",
+        "The model is 95% accurate",
+        "The data has 95 rows",
+      ],
+      answer: 0,
+      why: "Most of the variation can be described with two numbers, so many features move together.",
+    },
+    {
+      q: "One feature is in kilometres and another in grams, unscaled. What happens?",
+      options: [
+        "PCA refuses to run",
+        "Both count equally",
+        "The result is always 45°",
+        "The one with the bigger numbers dominates",
+      ],
+      answer: 3,
+      why: "Variance depends on the units, so large numbers look like large variation.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Centre the values" level="easy">
+
+Return a new list with the average subtracted from every value. The list is not empty.
+
+<Py>Name it `centre(values)`.</Py>
+<Js>Name it `centre(values)`.</Js>
+
+<Starter>
+
+```python
+def centre(values):
+    pass
+```
+
+```js
+function centre(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for values, want in [([1, 2, 3], [-1, 0, 1]), ([10, 20], [-5, 5]), ([7], [0]), ([4, 4, 4], [0, 0, 0]), ([0, 0, 6], [-2, -2, 4])]:
+    got = centre(list(values))
+    assert got is not None and len(got) == len(want) and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"centre({values}) returned {got}, expected {want}"
+```
+
+```js
+for (const [values, want] of [[[1, 2, 3], [-1, 0, 1]], [[10, 20], [-5, 5]], [[7], [0]], [[4, 4, 4], [0, 0, 0]], [[0, 0, 6], [-2, -2, 4]]]) {
+  const got = centre([...values]);
+  assert(Array.isArray(got) && got.length === want.length && want.every((w, i) => Math.abs(got[i] - w) < 1e-9), `centre(${JSON.stringify(values)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Work out the average once, before you build the new list.</Hint>
+
+<Solution>
+
+```python
+def centre(values):
+    average = sum(values) / len(values)
+    return [v - average for v in values]
+```
+
+```js
+function centre(values) {
+  const average = values.reduce((s, v) => s + v, 0) / values.length;
+  return values.map((v) => v - average);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Spread along a direction" level="medium">
+
+`points` are `[x, y]` pairs that are **already centred**, and `direction` is `[dx, dy]` with length 1. Return the average of the squared projections. The projection of a point is `x × dx + y × dy`.
+
+<Py>Name it `spread_along(points, direction)`.</Py>
+<Js>Name it `spreadAlong(points, direction)`.</Js>
+
+<Starter>
+
+```python
+def spread_along(points, direction):
+    pass
+```
+
+```js
+function spreadAlong(points, direction) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for points, d, want in [([[2, 0], [-2, 0]], [1, 0], 4), ([[2, 0], [-2, 0]], [0, 1], 0), ([[1, 3], [-1, -3]], [0, 1], 9), ([[5, 5], [-5, -5]], [0.6, 0.8], 49), ([[1, 1], [-3, 1], [2, -2]], [1, 0], 14 / 3)]:
+    got = spread_along([list(p) for p in points], list(d))
+    assert got is not None and abs(got - want) < 1e-9, f"spread_along({points}, {d}) returned {got}, expected {want:.4f}"
+```
+
+```js
+for (const [points, d, want] of [[[[2, 0], [-2, 0]], [1, 0], 4], [[[2, 0], [-2, 0]], [0, 1], 0], [[[1, 3], [-1, -3]], [0, 1], 9], [[[5, 5], [-5, -5]], [0.6, 0.8], 49], [[[1, 1], [-3, 1], [2, -2]], [1, 0], 14 / 3]]) {
+  const got = spreadAlong(points.map((p) => [...p]), [...d]);
+  assert(Math.abs(got - want) < 1e-9, `spreadAlong(${JSON.stringify(points)}, ${JSON.stringify(d)}) returned ${got}, expected ${want.toFixed(4)}`);
+}
+```
+
+</Tests>
+
+<Hint>One projection per point. Square each, then take the average.</Hint>
+
+<Solution>
+
+```python
+def spread_along(points, direction):
+    dx, dy = direction
+    return sum((x * dx + y * dy) ** 2 for x, y in points) / len(points)
+```
+
+```js
+function spreadAlong(points, [dx, dy]) {
+  return points.reduce((sum, [x, y]) => sum + (x * dx + y * dy) ** 2, 0) / points.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Find the best angle" level="hard">
+
+`points` are `[x, y]` pairs that are **not** centred. Return the whole number of degrees, from `0` to `179`, whose direction has the largest spread.
+
+<Py>Name it `best_angle(points)`.</Py>
+<Js>Name it `bestAngle(points)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def best_angle(points):
+    pass
+```
+
+```js
+function bestAngle(points) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for points, want in [([[0, 0], [1, 1], [2, 2]], 45), ([[0, 5], [3, 5], [9, 5]], 0), ([[4, 0], [4, 2], [4, 9]], 90), ([[10, 12], [11, 11], [12, 10]], 135), ([[100, 100], [104, 103], [108, 106]], 37)]:
+    got = best_angle([list(p) for p in points])
+    assert got == want, f"best_angle({points}) returned {got}, expected {want}"
+```
+
+```js
+for (const [points, want] of [[[[0, 0], [1, 1], [2, 2]], 45], [[[0, 5], [3, 5], [9, 5]], 0], [[[4, 0], [4, 2], [4, 9]], 90], [[[10, 12], [11, 11], [12, 10]], 135], [[[100, 100], [104, 103], [108, 106]], 37]]) {
+  const got = bestAngle(points.map((p) => [...p]));
+  assert(got === want, `bestAngle(${JSON.stringify(points)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Centre the x values and the y values first.</Hint>
+
+<Hint>For each angle, the direction is the cosine and the sine of the angle **in radians**. Keep the angle with the largest spread.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def best_angle(points):
+    mean_x = sum(p[0] for p in points) / len(points)
+    mean_y = sum(p[1] for p in points) / len(points)
+
+    def spread(degrees):
+        dx, dy = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+        return sum(((x - mean_x) * dx + (y - mean_y) * dy) ** 2 for x, y in points)
+
+    return max(range(180), key=spread)
+```
+
+```js
+function bestAngle(points) {
+  const meanX = points.reduce((s, p) => s + p[0], 0) / points.length;
+  const meanY = points.reduce((s, p) => s + p[1], 0) / points.length;
+  const spread = (degrees) => {
+    const angle = (degrees * Math.PI) / 180;
+    const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+    return points.reduce((s, [x, y]) => s + ((x - meanX) * dx + (y - meanY) * dy) ** 2, 0);
+  };
+  let best = 0;
+  for (let degrees = 1; degrees < 180; degrees++) {
+    if (spread(degrees) > spread(best)) best = degrees;
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Features that move together repeat the same information.
+- **PCA** finds the directions with the most spread.
+- Keeping the position along them gives **fewer dimensions** with little loss.
+- Centre and scale first, and remember that most spread is not the same as most useful.
+
+</Callout>

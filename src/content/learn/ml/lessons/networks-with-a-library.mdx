@@ -1,0 +1,353 @@
+You have written a forward pass and a backward pass by hand. In real projects a library does both: you describe the layers, and it handles the arithmetic. Here you use <Py>**scikit-learn**</Py><Js>**TensorFlow.js**</Js>.
+
+<KeyTerms
+  terms={[
+    { term: "Architecture", def: "The shape of a network: how many layers and how many neurons in each." },
+    { term: "Parameters", def: "All the weights and biases that training adjusts." },
+    { term: "Optimiser", def: "The rule that turns gradients into weight changes." },
+    { term: "Early stopping", def: "Stop training when the score on unseen data stops improving." },
+  ]}
+/>
+
+## A problem no line can solve
+
+The points **inside a circle** are one class and the points outside are the other. Compare one neuron with a network that has a hidden layer of 8.
+
+<Run title="Inside or outside the circle?">
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
+
+points = [[x * 0.6, y * 0.6] for x in range(-5, 6) for y in range(-5, 6)]
+labels = [int(x * x + y * y < 4) for x, y in points]
+
+train_X = [p for i, p in enumerate(points) if i % 4 != 0]
+train_y = [t for i, t in enumerate(labels) if i % 4 != 0]
+test_X = [p for i, p in enumerate(points) if i % 4 == 0]
+test_y = [t for i, t in enumerate(labels) if i % 4 == 0]
+
+line = LogisticRegression().fit(train_X, train_y)
+network = MLPClassifier(hidden_layer_sizes=(8,), solver="lbfgs", max_iter=2000, random_state=1)
+network.fit(train_X, train_y)
+
+print(f"one neuron  {line.score(test_X, test_y):.0%}")
+print(f"network     {network.score(test_X, test_y):.0%}")
+print("weight tables:", [w.shape for w in network.coefs_])
+```
+
+```js
+const points = [];
+for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) points.push([x * 0.6, y * 0.6]);
+const labels = points.map(([x, y]) => (x * x + y * y < 4 ? 1 : 0));
+
+const pick = (list, test) => list.filter((_, i) => (i % 4 === 0) === test);
+const trainX = tf.tensor2d(pick(points, false));
+const trainY = tf.tensor2d(pick(labels, false).map((t) => [t]));
+
+async function score(hidden) {
+  const model = tf.sequential();
+  const start = (seed) => tf.initializers.glorotUniform({ seed });
+  if (hidden) model.add(tf.layers.dense({ units: hidden, activation: "relu", inputShape: [2], kernelInitializer: start(1) }));
+  const input = hidden ? {} : { inputShape: [2] }; // only the first layer needs the input size
+  model.add(tf.layers.dense({ units: 1, activation: "sigmoid", ...input, kernelInitializer: start(2) }));
+  model.compile({ optimizer: tf.train.adam(0.05), loss: "binaryCrossentropy" });
+  await model.fit(trainX, trainY, { epochs: 120, batchSize: 100, shuffle: false, verbose: 0 });
+
+  const testY = pick(labels, true);
+  const guesses = model.predict(tf.tensor2d(pick(points, true))).dataSync();
+  const right = testY.filter((t, i) => (guesses[i] > 0.5 ? 1 : 0) === t).length;
+  return `${Math.round((right / testY.length) * 100)}%`;
+}
+
+console.log("one neuron ", await score(0));
+console.log("network    ", await score(8));
+```
+
+</Run>
+
+The single neuron scores 65%, which is exactly what you get by answering "outside" every time. The hidden layer lets the network bend its boundary round the circle.
+
+<Py>
+
+`coefs_` shows the weight tables: from 2 inputs to 8 hidden neurons, then from those 8 to 1 output.
+
+</Py>
+
+<Js>
+
+`adam` is a popular optimiser that adjusts the step size for every weight by itself.
+
+</Js>
+
+## Choosing the shape
+
+There is no formula. Start small, then compare on data the network has not seen.
+
+| Symptom | Likely cause | Try |
+|---|---|---|
+| Poor on training **and** test data | Too small, or trained too little | More neurons or epochs |
+| Great on training, poor on test | Overfitting | Fewer neurons, more data, early stopping |
+| Loss jumps around | Steps too large | A lower learning rate |
+
+<Callout type="tip">
+For data in tables, simpler models such as trees often do as well as a network and are easier to explain. Networks shine on pictures, sound and text.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "How many weights connect 10 inputs to a layer of 5 neurons?",
+      options: ["`15`", "`50`", "`5`", "`10`"],
+      answer: 1,
+      why: "Each of the 5 neurons has one weight per input: 10 × 5.",
+    },
+    {
+      q: "Training accuracy is 100% and test accuracy 60%. What is happening?",
+      options: ["Underfitting", "The data is perfect", "Overfitting", "The learning rate is zero"],
+      answer: 2,
+      why: "The network has memorised its training examples.",
+    },
+    {
+      q: "What does the optimiser do?",
+      options: [
+        "Changes the weights using the gradients",
+        "Collects more data",
+        "Chooses the number of classes",
+        "Draws the loss curve",
+      ],
+      answer: 0,
+      why: "Backpropagation finds the gradients; the optimiser decides the step.",
+    },
+    {
+      q: "Why compare with a simple model first?",
+      options: [
+        "Libraries require it",
+        "Networks can't be tested",
+        "It makes the network faster",
+        "To see whether the extra complexity is worth anything",
+      ],
+      answer: 3,
+      why: "If a simple model scores the same, it is usually the better choice.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Count the parameters" level="easy">
+
+`sizes` lists the number of units from input to output, for example `[2, 8, 1]`. Every neuron has one weight per unit in the layer before it, plus one bias. Return the total.
+
+<Py>Name it `count_parameters(sizes)`.</Py>
+<Js>Name it `countParameters(sizes)`.</Js>
+
+<Starter>
+
+```python
+def count_parameters(sizes):
+    pass
+```
+
+```js
+function countParameters(sizes) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for sizes, want in [([2, 8, 1], 33), ([64, 32, 10], 2410), ([3, 1], 4), ([5], 0), ([10, 10, 10], 220)]:
+    got = count_parameters(list(sizes))
+    assert got == want, f"count_parameters({sizes}) returned {got}, expected {want}"
+```
+
+```js
+for (const [sizes, want] of [[[2, 8, 1], 33], [[64, 32, 10], 2410], [[3, 1], 4], [[5], 0], [[10, 10, 10], 220]]) {
+  const got = countParameters([...sizes]);
+  assert(got === want, `countParameters(${JSON.stringify(sizes)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Look at each pair of neighbouring layers: `before × after` weights and `after` biases.</Hint>
+
+<Solution>
+
+```python
+def count_parameters(sizes):
+    return sum(before * after + after for before, after in zip(sizes, sizes[1:]))
+```
+
+```js
+function countParameters(sizes) {
+  return sizes.slice(1).reduce((total, after, i) => total + sizes[i] * after + after, 0);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Softmax" level="medium">
+
+Turn a list of scores into probabilities: `e^score` for each, divided by the total of them all.
+
+<Py>Name it `softmax(scores)`.</Py>
+<Js>Name it `softmax(scores)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def softmax(scores):
+    pass
+```
+
+```js
+function softmax(scores) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import math
+
+for scores in [[0, 0], [1, 2, 3], [-5, 0, 5], [7], [2, 2, 2, 2]]:
+    got = softmax(list(scores))
+    total = sum(math.exp(s) for s in scores)
+    want = [math.exp(s) / total for s in scores]
+    assert got is not None and len(got) == len(want) and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"softmax({scores}) returned {got}, expected {[round(w, 4) for w in want]}"
+```
+
+```js
+for (const scores of [[0, 0], [1, 2, 3], [-5, 0, 5], [7], [2, 2, 2, 2]]) {
+  const got = softmax([...scores]);
+  const total = scores.reduce((s, v) => s + Math.exp(v), 0);
+  const want = scores.map((v) => Math.exp(v) / total);
+  assert(Array.isArray(got) && got.length === want.length && want.every((w, i) => Math.abs(got[i] - w) < 1e-9), `softmax(${JSON.stringify(scores)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want.map((w) => Number(w.toFixed(4))))}`);
+}
+```
+
+</Tests>
+
+<Hint>First compute `e^score` for every score, then divide each by their sum.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def softmax(scores):
+    powers = [math.exp(s) for s in scores]
+    total = sum(powers)
+    return [p / total for p in powers]
+```
+
+```js
+function softmax(scores) {
+  const powers = scores.map(Math.exp);
+  const total = powers.reduce((s, p) => s + p, 0);
+  return powers.map((p) => p / total);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Early stopping" level="hard">
+
+`losses[i]` is the loss on unseen data after epoch `i`. Stop at the first epoch where the best loss has not improved for `patience` epochs in a row. An improvement means **strictly lower** than the best so far. Return that epoch number, or the last one if training never stops early. The list is not empty and `patience` is at least 1.
+
+<Py>Name it `stop_epoch(losses, patience)`.</Py>
+<Js>Name it `stopEpoch(losses, patience)`.</Js>
+
+<Starter>
+
+```python
+def stop_epoch(losses, patience):
+    pass
+```
+
+```js
+function stopEpoch(losses, patience) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for losses, patience, want in [([5, 4, 3, 4, 5, 6], 2, 4), ([5, 4, 3, 2, 1], 2, 4), ([3, 3, 3, 3], 2, 2), ([5, 6, 4, 6, 6, 3], 2, 4), ([9], 3, 0), ([2, 3, 1, 4], 1, 1)]:
+    got = stop_epoch(list(losses), patience)
+    assert got == want, f"stop_epoch({losses}, {patience}) returned {got}, expected {want}"
+```
+
+```js
+for (const [losses, patience, want] of [[[5, 4, 3, 4, 5, 6], 2, 4], [[5, 4, 3, 2, 1], 2, 4], [[3, 3, 3, 3], 2, 2], [[5, 6, 4, 6, 6, 3], 2, 4], [[9], 3, 0], [[2, 3, 1, 4], 1, 1]]) {
+  const got = stopEpoch([...losses], patience);
+  assert(got === want, `stopEpoch(${JSON.stringify(losses)}, ${patience}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Remember the best loss so far and how many epochs have passed since it improved.</Hint>
+
+<Hint>Reset the count to 0 on an improvement. When it reaches `patience`, return the current epoch.</Hint>
+
+<Solution>
+
+```python
+def stop_epoch(losses, patience):
+    best = float("inf")
+    waited = 0
+    for epoch, loss in enumerate(losses):
+        if loss < best:
+            best, waited = loss, 0
+        else:
+            waited += 1
+            if waited == patience:
+                return epoch
+    return len(losses) - 1
+```
+
+```js
+function stopEpoch(losses, patience) {
+  let best = Infinity;
+  let waited = 0;
+  for (let epoch = 0; epoch < losses.length; epoch++) {
+    if (losses[epoch] < best) {
+      best = losses[epoch];
+      waited = 0;
+    } else if (++waited === patience) {
+      return epoch;
+    }
+  }
+  return losses.length - 1;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A library needs the **layers**, a **loss** and an **optimiser**; it does the backward pass.
+- A hidden layer solves shapes a single line cannot.
+- Judge the network on **unseen data**, and compare it with a simple model.
+
+</Callout>

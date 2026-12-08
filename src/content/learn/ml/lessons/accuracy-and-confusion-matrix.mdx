@@ -1,0 +1,294 @@
+A model that spots a rare disease is "99% accurate". Sounds great? If only 1 person in 100 is sick, a model that says **"healthy" to everyone** is also 99% accurate, and it finds nobody. To judge a model you need to see **which** answers it gets wrong.
+
+<KeyTerms
+  terms={[
+    { term: "Accuracy", def: "The share of all answers that are right." },
+    { term: "Positive", def: "The class you are looking for, such as spam or sick. It doesn't mean good." },
+    { term: "True positive (TP)", def: "Said yes, and it was yes." },
+    { term: "False positive (FP)", def: "Said yes, but it was no. A false alarm." },
+    { term: "False negative (FN)", def: "Said no, but it was yes. A miss." },
+    { term: "True negative (TN)", def: "Said no, and it was no." },
+  ]}
+/>
+
+## The confusion matrix
+
+Count each of the four cases in a small table:
+
+| | Predicted yes | Predicted no |
+|---|---|---|
+| **Actually yes** | TP: caught | FN: missed |
+| **Actually no** | FP: false alarm | TN: correctly ignored |
+
+Accuracy is the two right boxes divided by everything: `(TP + TN) ÷ total`.
+
+<Run title="Same accuracy, very different models">
+
+```python
+actual = [1, 1, 1, 1] + [0] * 16       # 4 sick people, 16 healthy
+
+lazy = [0] * 20                        # says "healthy" to everyone
+careful = [1, 1, 1, 0] + [1, 1, 1] + [0] * 13
+
+for name, predicted in [("lazy", lazy), ("careful", careful)]:
+    pairs = list(zip(actual, predicted))
+    tp = pairs.count((1, 1))
+    fn = pairs.count((1, 0))
+    fp = pairs.count((0, 1))
+    tn = pairs.count((0, 0))
+    print(f"{name:<8} accuracy {(tp + tn) / len(actual):.0%}   TP {tp}  FN {fn}  FP {fp}  TN {tn}")
+```
+
+```js
+const actual = [1, 1, 1, 1, ...Array(16).fill(0)]; // 4 sick people, 16 healthy
+
+const lazy = Array(20).fill(0); // says "healthy" to everyone
+const careful = [1, 1, 1, 0, 1, 1, 1, ...Array(13).fill(0)];
+
+for (const [name, predicted] of [["lazy", lazy], ["careful", careful]]) {
+  const count = (a, p) => actual.filter((v, i) => v === a && predicted[i] === p).length;
+  const [tp, fn, fp, tn] = [count(1, 1), count(1, 0), count(0, 1), count(0, 0)];
+  const accuracy = Math.round(((tp + tn) / actual.length) * 100);
+  console.log(`${name.padEnd(8)} accuracy ${accuracy}%   TP ${tp}  FN ${fn}  FP ${fp}  TN ${tn}`);
+}
+```
+
+</Run>
+
+Both score **80%**. One finds no sick people at all; the other finds three of four and raises three false alarms. Accuracy hides that completely.
+
+<Callout type="warning" title="Imbalanced data">
+When one class is much rarer than the other, accuracy mostly measures how common the big class is. Always compare with the lazy model that guesses the common class.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "A filter marks a real email as spam (spam = positive). What is that?",
+      options: ["True positive", "False positive", "False negative", "True negative"],
+      answer: 1,
+      why: "It said yes (spam), but the truth was no.",
+    },
+    {
+      q: "TP 30, TN 50, FP 15, FN 5. What is the accuracy?",
+      options: ["`30%`", "`50%`", "`80%`", "`95%`"],
+      answer: 2,
+      why: "(30 + 50) ÷ 100 = 80%.",
+    },
+    {
+      q: "95 of 100 transactions are normal. How accurate is a model that always says 'normal'?",
+      options: ["`95%`", "`0%`", "`50%`", "`5%`"],
+      answer: 0,
+      why: "It is right on every normal one, and wrong on every fraud.",
+    },
+    {
+      q: "In a medical screening, which mistake is usually worse?",
+      options: ["A false positive", "A true positive", "A true negative", "A false negative"],
+      answer: 3,
+      why: "A miss sends a sick person home. A false alarm usually leads to one more test.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Accuracy" level="easy">
+
+Return the share of positions where the two lists agree, as a number from 0 to 1. The lists are the same length and not empty.
+
+<Py>Name it `accuracy(actual, predicted)`.</Py>
+<Js>Name it `accuracy(actual, predicted)`.</Js>
+
+<Starter>
+
+```python
+def accuracy(actual, predicted):
+    pass
+```
+
+```js
+function accuracy(actual, predicted) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, p, want in [([1, 0], [1, 0], 1), ([1, 1, 0, 0], [1, 0, 0, 1], 0.5), ([0], [1], 0), (["a", "b", "c"], ["a", "b", "x"], 2 / 3)]:
+    got = accuracy(list(a), list(p))
+    assert got is not None and abs(got - want) < 1e-9, f"accuracy({a}, {p}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, p, want] of [[[1, 0], [1, 0], 1], [[1, 1, 0, 0], [1, 0, 0, 1], 0.5], [[0], [1], 0], [["a", "b", "c"], ["a", "b", "x"], 2 / 3]]) {
+  const got = accuracy([...a], [...p]);
+  assert(Math.abs(got - want) < 1e-9, `accuracy(${JSON.stringify(a)}, ${JSON.stringify(p)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Count the positions where both are equal, then divide by the length.</Hint>
+
+<Solution>
+
+```python
+def accuracy(actual, predicted):
+    return sum(a == p for a, p in zip(actual, predicted)) / len(actual)
+```
+
+```js
+function accuracy(actual, predicted) {
+  return actual.filter((a, i) => a === predicted[i]).length / actual.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Count the four boxes" level="medium">
+
+Labels are 1 (positive) or 0. Return `[tp, fp, fn, tn]`.
+
+<Py>Name it `confusion(actual, predicted)`.</Py>
+<Js>Name it `confusion(actual, predicted)`.</Js>
+
+<Starter>
+
+```python
+def confusion(actual, predicted):
+    pass
+```
+
+```js
+function confusion(actual, predicted) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, p, want in [([1, 1, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1]), ([1, 1, 1], [0, 0, 0], [0, 0, 3, 0]), ([0, 0], [1, 1], [0, 2, 0, 0]), ([], [], [0, 0, 0, 0]), ([1, 1, 0], [1, 1, 0], [2, 0, 0, 1])]:
+    got = confusion(list(a), list(p))
+    assert got is not None and list(got) == want, f"confusion({a}, {p}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, p, want] of [[[1, 1, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1]], [[1, 1, 1], [0, 0, 0], [0, 0, 3, 0]], [[0, 0], [1, 1], [0, 2, 0, 0]], [[], [], [0, 0, 0, 0]], [[1, 1, 0], [1, 1, 0], [2, 0, 0, 1]]]) {
+  const got = confusion([...a], [...p]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `confusion(${JSON.stringify(a)}, ${JSON.stringify(p)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>"Positive or negative" comes from the **prediction**; "true or false" says whether it matched.</Hint>
+
+<Solution>
+
+```python
+def confusion(actual, predicted):
+    pairs = list(zip(actual, predicted))
+    return [pairs.count((1, 1)), pairs.count((0, 1)), pairs.count((1, 0)), pairs.count((0, 0))]
+```
+
+```js
+function confusion(actual, predicted) {
+  const count = (a, p) => actual.filter((v, i) => v === a && predicted[i] === p).length;
+  return [count(1, 1), count(0, 1), count(1, 0), count(0, 0)];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="More than two classes" level="hard">
+
+`labels` lists the classes in order. Return a square table where the number in row `i`, column `j` counts items that are **actually** `labels[i]` and were **predicted** `labels[j]`.
+
+<Py>Name it `confusion_matrix(actual, predicted, labels)`.</Py>
+<Js>Name it `confusionMatrix(actual, predicted, labels)`.</Js>
+
+<Starter>
+
+```python
+def confusion_matrix(actual, predicted, labels):
+    pass
+```
+
+```js
+function confusionMatrix(actual, predicted, labels) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = confusion_matrix(["cat", "dog", "dog", "fox"], ["cat", "cat", "dog", "dog"], ["cat", "dog", "fox"])
+want = [[1, 0, 0], [1, 1, 0], [0, 1, 0]]
+assert got == want, f"expected {want}, got {got}"
+got = confusion_matrix([], [], ["a", "b"])
+assert got == [[0, 0], [0, 0]], f"no items should give all zeros, got {got}"
+got = confusion_matrix(["b", "b"], ["b", "b"], ["a", "b"])
+assert got == [[0, 0], [0, 2]], f"expected [[0, 0], [0, 2]], got {got} (check that the rows are separate lists)"
+```
+
+```js
+let got = confusionMatrix(["cat", "dog", "dog", "fox"], ["cat", "cat", "dog", "dog"], ["cat", "dog", "fox"]);
+const want = [[1, 0, 0], [1, 1, 0], [0, 1, 0]];
+assert(JSON.stringify(got) === JSON.stringify(want), `expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+got = confusionMatrix([], [], ["a", "b"]);
+assert(JSON.stringify(got) === "[[0,0],[0,0]]", `no items should give all zeros, got ${JSON.stringify(got)}`);
+got = confusionMatrix(["b", "b"], ["b", "b"], ["a", "b"]);
+assert(JSON.stringify(got) === "[[0,0],[0,2]]", `expected [[0,0],[0,2]], got ${JSON.stringify(got)} (check that the rows are separate arrays)`);
+```
+
+</Tests>
+
+<Hint>First build a table of zeros, one row and one column per label. Make each row its **own** list.</Hint>
+
+<Hint>For each item, find the position of the actual label and of the predicted label, and add 1 there.</Hint>
+
+<Solution>
+
+```python
+def confusion_matrix(actual, predicted, labels):
+    table = [[0] * len(labels) for _ in labels]
+    for a, p in zip(actual, predicted):
+        table[labels.index(a)][labels.index(p)] += 1
+    return table
+```
+
+```js
+function confusionMatrix(actual, predicted, labels) {
+  const table = labels.map(() => labels.map(() => 0));
+  actual.forEach((a, i) => {
+    table[labels.indexOf(a)][labels.indexOf(predicted[i])] += 1;
+  });
+  return table;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Accuracy** alone can hide a useless model, above all when one class is rare.
+- The **confusion matrix** counts TP, FP, FN and TN.
+- A **false positive** is a false alarm; a **false negative** is a miss.
+- Next: two numbers that describe those two mistakes.
+
+</Callout>

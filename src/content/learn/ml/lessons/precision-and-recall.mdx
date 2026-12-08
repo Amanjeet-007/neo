@@ -1,0 +1,311 @@
+A spam filter can make two mistakes: hide a real email, or let spam through. Which matters more? **Precision** and **recall** measure them separately, so you can choose the trade-off you want.
+
+<KeyTerms
+  terms={[
+    { term: "Precision", def: "Of the ones you said yes to, how many really were yes." },
+    { term: "Recall", def: "Of all the real yes cases, how many you found." },
+    { term: "F1 score", def: "One number that is high only when precision and recall are both high." },
+    { term: "Threshold", def: "The probability at which the model says yes. Moving it trades one score for the other." },
+  ]}
+/>
+
+## Two questions
+
+```text
+precision = TP ÷ (TP + FP)     "When it says yes, can I trust it?"
+recall    = TP ÷ (TP + FN)     "Did it find them all?"
+F1        = 2 × precision × recall ÷ (precision + recall)
+```
+
+Saying yes to **everything** gives perfect recall and poor precision. Saying yes only when completely sure gives high precision and poor recall.
+
+<Run title="Move the threshold">
+
+```python
+# spam probability from a model, and the truth (1 = spam)
+probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.20, 0.08]
+truth = [1,    1,    1,    0,    1,    0,    1,    0,    0,    0]
+
+for threshold in [0.9, 0.7, 0.5, 0.2]:
+    said = [int(p >= threshold) for p in probs]
+    tp = sum(s and t for s, t in zip(said, truth))
+    precision = tp / sum(said)
+    recall = tp / sum(truth)
+    f1 = 2 * precision * recall / (precision + recall)
+    print(f"threshold {threshold}:  precision {precision:.2f}  recall {recall:.2f}  F1 {f1:.2f}")
+```
+
+```js
+// spam probability from a model, and the truth (1 = spam)
+const probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.2, 0.08];
+const truth = [1, 1, 1, 0, 1, 0, 1, 0, 0, 0];
+
+for (const threshold of [0.9, 0.7, 0.5, 0.2]) {
+  const said = probs.map((p) => Number(p >= threshold));
+  const tp = said.filter((s, i) => s && truth[i]).length;
+  const precision = tp / said.filter(Boolean).length;
+  const recall = tp / truth.filter(Boolean).length;
+  const f1 = (2 * precision * recall) / (precision + recall);
+  console.log(`threshold ${threshold}:  precision ${precision.toFixed(2)}  recall ${recall.toFixed(2)}  F1 ${f1.toFixed(2)}`);
+}
+```
+
+</Run>
+
+As the threshold drops, **recall rises** (you catch more) and precision tends to fall (more false alarms).
+
+## Which one should you care about?
+
+| Situation | Care most about | Because |
+|---|---|---|
+| Spam filter | Precision | Hiding a real email is costly |
+| Screening for a serious disease | Recall | Missing a patient is costly |
+| Search results on the first page | Precision | Wrong results waste the reader's time |
+| Finding faulty parts before a flight | Recall | One miss is dangerous |
+
+<Callout type="why">
+Choosing the threshold is a decision about people, not just maths. Say which mistake you chose to make more often, and why.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "TP 8, FP 2, FN 12. What is the precision?",
+      options: ["`0.4`", "`0.8`", "`0.2`", "`0.67`"],
+      answer: 1,
+      why: "8 ÷ (8 + 2) = 0.8.",
+    },
+    {
+      q: "With the same numbers (TP 8, FP 2, FN 12), what is the recall?",
+      options: ["`0.8`", "`0.6`", "`0.4`", "`0.12`"],
+      answer: 2,
+      why: "8 ÷ (8 + 12) = 0.4. It found 8 of the 20 real cases.",
+    },
+    {
+      q: "A model says yes to every single item. What is its recall?",
+      options: ["`1`", "`0`", "`0.5`", "It depends on precision"],
+      answer: 0,
+      why: "Nothing is missed, so there are no false negatives.",
+    },
+    {
+      q: "Precision is 1.0 and recall is 0.0. Roughly what is the F1?",
+      options: ["`0.5`", "`1.0`", "`0.75`", "`0`"],
+      answer: 3,
+      why: "F1 is pulled down by the weaker score. If either is 0, F1 is 0.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Precision and recall" level="easy">
+
+Return `[precision, recall]` from the counts. If a division would be by zero, that value is `0`.
+
+<Py>Name it `precision_recall(tp, fp, fn)`.</Py>
+<Js>Name it `precisionRecall(tp, fp, fn)`.</Js>
+
+<Starter>
+
+```python
+def precision_recall(tp, fp, fn):
+    pass
+```
+
+```js
+function precisionRecall(tp, fp, fn) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for tp, fp, fn, want in [(8, 2, 12, [0.8, 0.4]), (5, 0, 0, [1, 1]), (0, 0, 3, [0, 0]), (0, 4, 0, [0, 0]), (3, 1, 1, [0.75, 0.75])]:
+    got = precision_recall(tp, fp, fn)
+    assert got is not None and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"precision_recall({tp}, {fp}, {fn}) returned {got}, expected {want}"
+```
+
+```js
+for (const [tp, fp, fn, want] of [[8, 2, 12, [0.8, 0.4]], [5, 0, 0, [1, 1]], [0, 0, 3, [0, 0]], [0, 4, 0, [0, 0]], [3, 1, 1, [0.75, 0.75]]]) {
+  const got = precisionRecall(tp, fp, fn);
+  assert(Array.isArray(got) && got.every((g, i) => Math.abs(g - want[i]) < 1e-9), `precisionRecall(${tp}, ${fp}, ${fn}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Check each bottom number before dividing.</Hint>
+
+<Solution>
+
+```python
+def precision_recall(tp, fp, fn):
+    precision = tp / (tp + fp) if tp + fp else 0
+    recall = tp / (tp + fn) if tp + fn else 0
+    return [precision, recall]
+```
+
+```js
+function precisionRecall(tp, fp, fn) {
+  return [tp + fp ? tp / (tp + fp) : 0, tp + fn ? tp / (tp + fn) : 0];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="F1 score" level="medium">
+
+Return the F1 score from the counts. It is `0` when there are no true positives.
+
+<Py>Name it `f1(tp, fp, fn)`.</Py>
+<Js>Name it `f1(tp, fp, fn)`.</Js>
+
+<Starter>
+
+```python
+def f1(tp, fp, fn):
+    pass
+```
+
+```js
+function f1(tp, fp, fn) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for tp, fp, fn, want in [(8, 2, 12, 2 * 0.8 * 0.4 / 1.2), (5, 0, 0, 1), (0, 3, 3, 0), (0, 0, 0, 0), (3, 1, 1, 0.75)]:
+    got = f1(tp, fp, fn)
+    assert got is not None and abs(got - want) < 1e-9, f"f1({tp}, {fp}, {fn}) returned {got}, expected {want:.4f}"
+```
+
+```js
+for (const [tp, fp, fn, want] of [[8, 2, 12, (2 * 0.8 * 0.4) / 1.2], [5, 0, 0, 1], [0, 3, 3, 0], [0, 0, 0, 0], [3, 1, 1, 0.75]]) {
+  const got = f1(tp, fp, fn);
+  assert(Math.abs(got - want) < 1e-9, `f1(${tp}, ${fp}, ${fn}) returned ${got}, expected ${want.toFixed(4)}`);
+}
+```
+
+</Tests>
+
+<Hint>If `tp` is 0, return 0 straight away. That also avoids dividing by zero.</Hint>
+
+<Hint>Otherwise work out precision and recall, then `2 × p × r ÷ (p + r)`.</Hint>
+
+<Solution>
+
+```python
+def f1(tp, fp, fn):
+    if tp == 0:
+        return 0
+    precision = tp / (tp + fp)
+    recall = tp / (tp + fn)
+    return 2 * precision * recall / (precision + recall)
+```
+
+```js
+function f1(tp, fp, fn) {
+  if (tp === 0) return 0;
+  const precision = tp / (tp + fp);
+  const recall = tp / (tp + fn);
+  return (2 * precision * recall) / (precision + recall);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Pick a threshold" level="hard">
+
+You need a recall of at least `min_recall`. Return the **highest** threshold, chosen from the values in `probs`, that achieves it. A message counts as yes when its probability is at least the threshold. `truth` has at least one `1`.
+
+<Py>Name it `pick_threshold(probs, truth, min_recall)`.</Py>
+<Js>Name it `pickThreshold(probs, truth, minRecall)`.</Js>
+
+<Starter>
+
+```python
+def pick_threshold(probs, truth, min_recall):
+    pass
+```
+
+```js
+function pickThreshold(probs, truth, minRecall) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.20, 0.08]
+truth = [1, 1, 1, 0, 1, 0, 1, 0, 0, 0]
+for r, want in [(0.2, 0.97), (0.6, 0.85), (0.8, 0.66), (1.0, 0.41)]:
+    got = pick_threshold(list(probs), list(truth), r)
+    assert got == want, f"for recall {r} expected {want}, got {got}"
+got = pick_threshold([0.3, 0.9, 0.5], [1, 0, 0], 1.0)
+assert got == 0.3, f"the list is not sorted here: expected 0.3, got {got}"
+```
+
+```js
+const probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.2, 0.08];
+const truth = [1, 1, 1, 0, 1, 0, 1, 0, 0, 0];
+for (const [r, want] of [[0.2, 0.97], [0.6, 0.85], [0.8, 0.66], [1.0, 0.41]]) {
+  const got = pickThreshold([...probs], [...truth], r);
+  assert(got === want, `for recall ${r} expected ${want}, got ${got}`);
+}
+const got = pickThreshold([0.3, 0.9, 0.5], [1, 0, 0], 1);
+assert(got === 0.3, `the list is not sorted here: expected 0.3, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Try the probabilities from the largest to the smallest.</Hint>
+
+<Hint>For each one, count how many real positives have a probability at least that large, and divide by the number of real positives. Return the first that reaches `min_recall`.</Hint>
+
+<Solution>
+
+```python
+def pick_threshold(probs, truth, min_recall):
+    total = sum(truth)
+    for t in sorted(probs, reverse=True):
+        found = sum(1 for p, y in zip(probs, truth) if y == 1 and p >= t)
+        if found / total >= min_recall:
+            return t
+```
+
+```js
+function pickThreshold(probs, truth, minRecall) {
+  const total = truth.filter((y) => y === 1).length;
+  for (const t of [...probs].sort((a, b) => b - a)) {
+    const found = probs.filter((p, i) => truth[i] === 1 && p >= t).length;
+    if (found / total >= minRecall) return t;
+  }
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Precision**: when it says yes, how often is it right?
+- **Recall**: of all the real yes cases, how many did it find?
+- **F1** is high only when both are high.
+- The **threshold** trades one for the other. Choose it by which mistake costs more.
+
+</Callout>

@@ -1,0 +1,362 @@
+You wrote a note saying *"Recipe: rice with dal for dinner"*. Later you search for *"what should I eat?"* and word search finds **nothing**: no word matches. Your job is to build a search that works by **meaning**.
+
+<Callout type="note" title="A hand-made model">
+A real system uses an embedding model that has learned from huge amounts of text. Here you write a **small table by hand**, with four numbers per word: how much it is about food, money, travel and health. The search itself works the same way.
+</Callout>
+
+Press **Run** to compare the two kinds of search.
+
+<Run title="Word search against meaning search">
+
+```python
+import math
+import re
+
+notes = [
+    "Recipe: rice with dal for dinner",
+    "Pay the electricity bill before Friday",
+    "Book train tickets to Goa",
+    "Doctor appointment for the knee on Monday",
+    "Buy milk, bread and eggs",
+    "Salary arrives soon, move money to savings",
+    "Pack passport and charger for the flight",
+    "Morning walk and drink more water",
+]
+
+meaning = {}  # word -> [food, money, travel, health]
+for words, vector in [
+    ("recipe rice dal dinner milk bread eggs eat cook hungry", [1, 0, 0, 0]),
+    ("pay bill salary money savings rent bank", [0, 1, 0, 0]),
+    ("train tickets goa passport flight pack trip holiday", [0, 0, 1, 0]),
+    ("doctor knee walk pain exercise fit", [0, 0, 0, 1]),
+    ("water drink", [0.5, 0, 0, 0.5]),
+    ("buy", [0.3, 0.7, 0, 0]),
+]:
+    for word in words.split():
+        meaning[word] = vector
+
+common = {"a", "the", "for", "and", "to", "on", "i", "my", "what", "should", "with"}
+
+def tokens(text):
+    return [w for w in re.findall(r"[a-z]+", text.lower()) if w not in common]
+
+def embed(text):
+    known = [meaning[w] for w in tokens(text) if w in meaning]
+    return [sum(v[i] for v in known) / len(known) if known else 0 for i in range(4)]
+
+def cosine(a, b):
+    size = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return sum(x * y for x, y in zip(a, b)) / size if size else 0
+
+for query in ["what should I eat?", "holiday", "rent", "my leg hurts"]:
+    by_word = [n for n in notes if set(tokens(query)) & set(tokens(n))]
+    scored = [(cosine(embed(query), embed(n)), n) for n in notes]
+    by_meaning = [n for score, n in sorted(scored, key=lambda item: -item[0]) if score > 0.5][:2]
+    print(f"search: {query}")
+    print(f"  by word:    {'; '.join(by_word) or 'nothing'}")
+    print(f"  by meaning: {'; '.join(by_meaning) or 'nothing'}")
+```
+
+```js
+const notes = [
+  "Recipe: rice with dal for dinner",
+  "Pay the electricity bill before Friday",
+  "Book train tickets to Goa",
+  "Doctor appointment for the knee on Monday",
+  "Buy milk, bread and eggs",
+  "Salary arrives soon, move money to savings",
+  "Pack passport and charger for the flight",
+  "Morning walk and drink more water",
+];
+
+const meaning = new Map(); // word -> [food, money, travel, health]
+for (const [words, vector] of [
+  ["recipe rice dal dinner milk bread eggs eat cook hungry", [1, 0, 0, 0]],
+  ["pay bill salary money savings rent bank", [0, 1, 0, 0]],
+  ["train tickets goa passport flight pack trip holiday", [0, 0, 1, 0]],
+  ["doctor knee walk pain exercise fit", [0, 0, 0, 1]],
+  ["water drink", [0.5, 0, 0, 0.5]],
+  ["buy", [0.3, 0.7, 0, 0]],
+]) {
+  for (const word of words.split(" ")) meaning.set(word, vector);
+}
+
+const common = new Set(["a", "the", "for", "and", "to", "on", "i", "my", "what", "should", "with"]);
+const tokens = (text) => (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => !common.has(w));
+
+function embed(text) {
+  const known = tokens(text).filter((w) => meaning.has(w)).map((w) => meaning.get(w));
+  return [0, 1, 2, 3].map((i) => (known.length ? known.reduce((s, v) => s + v[i], 0) / known.length : 0));
+}
+
+function cosine(a, b) {
+  const size = Math.hypot(...a) * Math.hypot(...b);
+  return size ? a.reduce((s, x, i) => s + x * b[i], 0) / size : 0;
+}
+
+for (const query of ["what should I eat?", "holiday", "rent", "my leg hurts"]) {
+  const asked = tokens(query);
+  const byWord = notes.filter((n) => tokens(n).some((w) => asked.includes(w)));
+  const byMeaning = notes
+    .map((n) => [cosine(embed(query), embed(n)), n])
+    .sort((a, b) => b[0] - a[0])
+    .filter(([score]) => score > 0.5)
+    .slice(0, 2)
+    .map(([, n]) => n);
+  console.log(`search: ${query}`);
+  console.log(`  by word:    ${byWord.join("; ") || "nothing"}`);
+  console.log(`  by meaning: ${byMeaning.join("; ") || "nothing"}`);
+}
+```
+
+</Run>
+
+## Look at the results
+
+- Meaning search finds food notes for *"eat"* and travel notes for *"holiday"*, without a single shared word.
+- *"my leg hurts"* finds **nothing**, because *leg* and *hurts* are not in our table. A real embedding model knows far more words and would place *leg* near *knee*.
+
+Add `leg` and `hurts` to the health words in the Run box and search again.
+
+## Step 1: embed a text
+
+<Task title="Step 1: Average the word vectors" level="medium" id="step-1">
+
+`vectors` maps words to lists of numbers, all the same length, and has at least one word. Return the **average** of the vectors of the words in `words` that it knows. Unknown words are ignored. If none are known, return a list of zeros of the right length.
+
+<Py>Name it `embed(words, vectors)`.</Py>
+<Js>Name it `embed(words, vectors)`.</Js>
+
+<Starter>
+
+```python
+def embed(words, vectors):
+    pass
+```
+
+```js
+function embed(words, vectors) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+vectors = {"rice": [1, 0], "money": [0, 1], "buy": [0.5, 0.5]}
+for words, want in [(["rice"], [1, 0]), (["rice", "money"], [0.5, 0.5]), (["rice", "zzz", "rice", "money"], [2 / 3, 1 / 3]), (["zzz"], [0, 0]), ([], [0, 0])]:
+    got = embed(list(words), dict(vectors))
+    assert got is not None and len(got) == 2 and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"embed({words}, vectors) returned {got}, expected {want}"
+```
+
+```js
+const vectors = { rice: [1, 0], money: [0, 1], buy: [0.5, 0.5] };
+for (const [words, want] of [[["rice"], [1, 0]], [["rice", "money"], [0.5, 0.5]], [["rice", "zzz", "rice", "money"], [2 / 3, 1 / 3]], [["zzz"], [0, 0]], [[], [0, 0]]]) {
+  const got = embed([...words], { ...vectors });
+  assert(Array.isArray(got) && got.length === 2 && want.every((w, i) => Math.abs(got[i] - w) < 1e-9), `embed(${JSON.stringify(words)}, vectors) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Collect the known vectors first. A repeated word counts each time.</Hint>
+
+<Hint>The length of the result is the length of any vector in the table.</Hint>
+
+<Solution>
+
+```python
+def embed(words, vectors):
+    size = len(next(iter(vectors.values())))
+    known = [vectors[w] for w in words if w in vectors]
+    if not known:
+        return [0] * size
+    return [sum(v[i] for v in known) / len(known) for i in range(size)]
+```
+
+```js
+function embed(words, vectors) {
+  const size = Object.values(vectors)[0].length;
+  const known = words.filter((w) => Object.hasOwn(vectors, w)).map((w) => vectors[w]);
+  return Array.from({ length: size }, (_, i) => (known.length ? known.reduce((s, v) => s + v[i], 0) / known.length : 0));
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 2: rank the notes
+
+<Task title="Step 2: Search" level="hard" id="step-2">
+
+`query` is a vector and `notes` is a list of vectors. Score each note by **cosine similarity** (a vector of zeros scores 0). Return the positions of the best `k` notes with a score above 0, highest first, smaller position first on a tie.
+
+<Py>Name it `search(query, notes, k)`.</Py>
+<Js>Name it `search(query, notes, k)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def search(query, notes, k):
+    pass
+```
+
+```js
+function search(query, notes, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+notes = [[1, 0], [0, 1], [1, 1], [2, 0], [0, 0]]
+for query, k, want in [([1, 0], 3, [0, 3, 2]), ([0, 5], 1, [1]), ([1, 1], 2, [2, 0]), ([0, 0], 3, []), ([0, 1], 10, [1, 2])]:
+    got = search(list(query), [list(n) for n in notes], k)
+    assert got == want, f"search({query}, notes, {k}) returned {got}, expected {want}"
+```
+
+```js
+const notes = [[1, 0], [0, 1], [1, 1], [2, 0], [0, 0]];
+for (const [query, k, want] of [[[1, 0], 3, [0, 3, 2]], [[0, 5], 1, [1]], [[1, 1], 2, [2, 0]], [[0, 0], 3, []], [[0, 1], 10, [1, 2]]]) {
+  const got = search([...query], notes.map((n) => [...n]), k);
+  assert(JSON.stringify(got) === JSON.stringify(want), `search(${JSON.stringify(query)}, notes, ${k}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Write the cosine function first, returning 0 when either length is 0.</Hint>
+
+<Hint>Keep the positions whose score is above 0, then sort by score from high to low and by position.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def search(query, notes, k):
+    def cosine(a, b):
+        size = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+        return sum(x * y for x, y in zip(a, b)) / size if size else 0
+
+    scores = [cosine(query, note) for note in notes]
+    found = [i for i in range(len(notes)) if scores[i] > 0]
+    return sorted(found, key=lambda i: (-scores[i], i))[:k]
+```
+
+```js
+function search(query, notes, k) {
+  const cosine = (a, b) => {
+    const size = Math.hypot(...a) * Math.hypot(...b);
+    return size ? a.reduce((s, x, i) => s + x * b[i], 0) / size : 0;
+  };
+  const scores = notes.map((note) => cosine(query, note));
+  return scores
+    .map((_, i) => i)
+    .filter((i) => scores[i] > 0)
+    .sort((a, b) => scores[b] - scores[a] || a - b)
+    .slice(0, k);
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 3: use both searches
+
+Word search is exact (names, order numbers); meaning search is forgiving. Good systems combine them.
+
+<Task title="Step 3: Hybrid ranking" level="medium" id="step-3">
+
+`words[i]` is the number of shared words for note `i`, and `meaning[i]` is its similarity from 0 to 1. First divide every word count by the largest one (if the largest is 0, use 0 for all). The combined score is `weight × wordPart + (1 − weight) × meaning`. Return all positions, best combined score first, smaller position first on a tie. The lists are the same length and not empty.
+
+<Py>Name it `hybrid(words, meaning, weight)`.</Py>
+<Js>Name it `hybrid(words, meaning, weight)`.</Js>
+
+<Starter>
+
+```python
+def hybrid(words, meaning, weight):
+    pass
+```
+
+```js
+function hybrid(words, meaning, weight) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+words, meaning = [2, 0, 4], [0.9, 0.6, 0.1]
+for w, want in [(1.0, [2, 0, 1]), (0.0, [0, 1, 2]), (0.5, [0, 2, 1])]:
+    got = hybrid(list(words), list(meaning), w)
+    assert got == want, f"with weight {w} expected {want}, got {got}"
+got = hybrid([0, 0], [0.2, 0.8], 0.5)
+assert got == [1, 0], f"with no shared words only meaning counts: expected [1, 0], got {got}"
+got = hybrid([1, 1], [0.5, 0.5], 0.5)
+assert got == [0, 1], f"on a tie keep the smaller position first, got {got}"
+```
+
+```js
+const words = [2, 0, 4];
+const meaning = [0.9, 0.6, 0.1];
+for (const [w, want] of [[1.0, [2, 0, 1]], [0.0, [0, 1, 2]], [0.5, [0, 2, 1]]]) {
+  const got = hybrid([...words], [...meaning], w);
+  assert(JSON.stringify(got) === JSON.stringify(want), `with weight ${w} expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+}
+let got = hybrid([0, 0], [0.2, 0.8], 0.5);
+assert(JSON.stringify(got) === "[1,0]", `with no shared words only meaning counts: expected [1,0], got ${JSON.stringify(got)}`);
+got = hybrid([1, 1], [0.5, 0.5], 0.5);
+assert(JSON.stringify(got) === "[0,1]", `on a tie keep the smaller position first, got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Word counts and similarities are on different scales, which is why the counts are divided by the largest first.</Hint>
+
+<Solution>
+
+```python
+def hybrid(words, meaning, weight):
+    top = max(words)
+    scores = [weight * (w / top if top else 0) + (1 - weight) * m for w, m in zip(words, meaning)]
+    return sorted(range(len(scores)), key=lambda i: (-scores[i], i))
+```
+
+```js
+function hybrid(words, meaning, weight) {
+  const top = Math.max(...words);
+  const scores = words.map((w, i) => weight * (top ? w / top : 0) + (1 - weight) * meaning[i]);
+  return scores.map((_, i) => i).sort((a, b) => scores[b] - scores[a] || a - b);
+}
+```
+
+</Solution>
+
+</Task>
+
+## Where to go next
+
+You have walked the whole path, from Python basics to language models. The best next step is to **build something of your own** with real data: collect it, split it, compare with a simple baseline, and say honestly where your model fails.
+
+<Callout type="recap">
+
+- Turn texts into **vectors**, then search by similarity.
+- Meaning search finds what word search misses, and can miss exact terms.
+- **Combine** the two.
+- A search is only as good as the embeddings behind it.
+
+</Callout>

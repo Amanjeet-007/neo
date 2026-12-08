@@ -1,0 +1,429 @@
+So far every example came with the right answer: spam or not, pass or fail. Often you have **no answers at all**, only data, and you want to know whether it falls into natural groups. That is **unsupervised learning**, and **k-means** is its best-known method.
+
+<KeyTerms
+  terms={[
+    { term: "Unsupervised learning", def: "Finding structure in data that has no labels." },
+    { term: "Cluster", def: "A group of points that are close to each other." },
+    { term: "Centre (centroid)", def: "The average point of a cluster." },
+    { term: "k", def: "The number of clusters. You choose it before starting." },
+    { term: "Inertia", def: "The total squared distance from each point to its centre. Lower means tighter groups." },
+  ]}
+/>
+
+## Two steps, repeated
+
+Start with `k` guessed centres. Then:
+
+1. **Assign:** give every point to its nearest centre.
+2. **Move:** put each centre at the average of its points.
+
+Repeat until no point changes group. A bad first guess usually repairs itself:
+
+<Run title="Watch the centres move">
+
+```python
+points = [(1, 1), (2, 1), (1, 2), (2, 3), (8, 8), (9, 8), (8, 9), (7, 7)]
+centres = [(1, 1), (2, 1)]  # a poor start: both in the same corner
+
+def nearest(point):
+    distances = [(point[0] - x) ** 2 + (point[1] - y) ** 2 for x, y in centres]
+    return distances.index(min(distances))
+
+labels = []
+for round_number in range(1, 10):
+    new_labels = [nearest(p) for p in points]
+    if new_labels == labels:
+        print("nothing changed, so we are done")
+        break
+    labels = new_labels
+    for c in range(len(centres)):
+        group = [p for p, label in zip(points, labels) if label == c]
+        centres[c] = (sum(x for x, _ in group) / len(group), sum(y for _, y in group) / len(group))
+    shown = "  ".join(f"({x:.2f}, {y:.2f})" for x, y in centres)
+    print(f"round {round_number}: groups {labels}  centres {shown}")
+```
+
+```js
+const points = [[1, 1], [2, 1], [1, 2], [2, 3], [8, 8], [9, 8], [8, 9], [7, 7]];
+const centres = [[1, 1], [2, 1]]; // a poor start: both in the same corner
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+function nearest([px, py]) {
+  const distances = centres.map(([x, y]) => (px - x) ** 2 + (py - y) ** 2);
+  return distances.indexOf(Math.min(...distances));
+}
+
+let labels = [];
+for (let round = 1; round < 10; round++) {
+  const newLabels = points.map(nearest);
+  if (newLabels.join() === labels.join()) {
+    console.log("nothing changed, so we are done");
+    break;
+  }
+  labels = newLabels;
+  centres.forEach((_, c) => {
+    const group = points.filter((_, i) => labels[i] === c);
+    centres[c] = [mean(group.map((p) => p[0])), mean(group.map((p) => p[1]))];
+  });
+  const shown = centres.map(([x, y]) => `(${x.toFixed(2)}, ${y.toFixed(2)})`).join("  ");
+  console.log(`round ${round}: groups [${labels.join(", ")}]  centres ${shown}`);
+}
+```
+
+</Run>
+
+The group numbers `0` and `1` are only names. The computer finds **that** points belong together; **what** the group means is for you to work out.
+
+## How many groups?
+
+More centres always lower the inertia, so you can't simply pick the lowest. Look for the **elbow**: the point after which adding a group helps very little.
+
+<Run title="Find the elbow">
+
+```python
+points = [(1, 1), (2, 1), (1, 2), (8, 1), (9, 2), (8, 2), (5, 8), (4, 9), (5, 9)]
+
+def distance(a, b):
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+
+def k_means(k):
+    centres = [points[0]]
+    while len(centres) < k:  # start with points that are far apart
+        centres.append(max(points, key=lambda p: min(distance(p, c) for c in centres)))
+    for _ in range(20):
+        labels = [min(range(k), key=lambda c: distance(p, centres[c])) for p in points]
+        for c in range(k):
+            group = [p for p, label in zip(points, labels) if label == c]
+            centres[c] = (sum(x for x, _ in group) / len(group), sum(y for _, y in group) / len(group))
+    return sum(distance(p, centres[label]) for p, label in zip(points, labels))
+
+for k in range(1, 6):
+    inertia = k_means(k)
+    print(f"k = {k}: inertia {inertia:6.1f}  {'#' * round(inertia / 8)}")
+```
+
+```js
+const points = [[1, 1], [2, 1], [1, 2], [8, 1], [9, 2], [8, 2], [5, 8], [4, 9], [5, 9]];
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+const distance = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+
+function kMeans(k) {
+  const centres = [points[0]];
+  while (centres.length < k) { // start with points that are far apart
+    const gap = (p) => Math.min(...centres.map((c) => distance(p, c)));
+    centres.push(points.reduce((best, p) => (gap(p) > gap(best) ? p : best)));
+  }
+  let labels = [];
+  for (let step = 0; step < 20; step++) {
+    labels = points.map((p) => {
+      const d = centres.map((c) => distance(p, c));
+      return d.indexOf(Math.min(...d));
+    });
+    for (let c = 0; c < k; c++) {
+      const group = points.filter((_, i) => labels[i] === c);
+      centres[c] = [mean(group.map((p) => p[0])), mean(group.map((p) => p[1]))];
+    }
+  }
+  return points.reduce((sum, p, i) => sum + distance(p, centres[labels[i]]), 0);
+}
+
+for (let k = 1; k <= 5; k++) {
+  const inertia = kMeans(k);
+  console.log(`k = ${k}: inertia ${inertia.toFixed(1).padStart(6)}  ${"#".repeat(Math.round(inertia / 8))}`);
+}
+```
+
+</Run>
+
+The inertia falls sharply up to `k = 3` and then barely moves. These points really do form three groups.
+
+<Callout type="warning" title="Scale your features">
+k-means uses distance. A feature measured in thousands will swamp one measured in ones. Bring features to a similar range first.
+</Callout>
+
+<Callout type="note">
+k-means always returns `k` groups, even from data with no groups in it. It also prefers round groups of similar size. Look at the result before you believe it.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What makes k-means unsupervised?",
+      options: [
+        "It runs without a computer",
+        "The data has no correct answers attached",
+        "It never repeats",
+        "Nobody checks the code",
+      ],
+      answer: 1,
+      why: "There are no labels to learn from. It groups points by closeness alone.",
+    },
+    {
+      q: "In the 'move' step, where does a centre go?",
+      options: ["To the farthest point", "To a random point", "To the average of its points", "It stays still"],
+      answer: 2,
+      why: "The average is the place with the smallest total squared distance to the group.",
+    },
+    {
+      q: "Inertia keeps falling as k grows. Why not use a very large k?",
+      options: [
+        "Groups of one or two points explain nothing",
+        "Inertia becomes negative",
+        "k can never be above 3",
+        "The code stops working",
+      ],
+      answer: 0,
+      why: "With one centre per point inertia is zero, and you have learned nothing about the data.",
+    },
+    {
+      q: "Points are (age in years, income in rupees). What should you do first?",
+      options: ["Remove the age", "Sort the rows", "Set k to the number of rows", "Scale both features"],
+      answer: 3,
+      why: "Otherwise income, with its large numbers, decides every distance.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Nearest centre" level="easy">
+
+`point` is `[x, y]` and `centres` is a list of such pairs. Return the **index** of the nearest centre. On a tie, return the first.
+
+<Py>Name it `nearest(point, centres)`.</Py>
+<Js>Name it `nearest(point, centres)`.</Js>
+
+<Starter>
+
+```python
+def nearest(point, centres):
+    pass
+```
+
+```js
+function nearest(point, centres) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for point, centres, want in [([0, 0], [[5, 5], [1, 1]], 1), ([9, 9], [[0, 0], [10, 10], [5, 5]], 1), ([2, 0], [[1, 0], [3, 0]], 0), ([-4, 2], [[4, -2]], 0), ([0, 3], [[2, 2], [0, 6], [0, 2]], 2)]:
+    got = nearest(list(point), [list(c) for c in centres])
+    assert got == want, f"nearest({point}, {centres}) returned {got}, expected {want}"
+```
+
+```js
+for (const [point, centres, want] of [[[0, 0], [[5, 5], [1, 1]], 1], [[9, 9], [[0, 0], [10, 10], [5, 5]], 1], [[2, 0], [[1, 0], [3, 0]], 0], [[-4, 2], [[4, -2]], 0], [[0, 3], [[2, 2], [0, 6], [0, 2]], 2]]) {
+  const got = nearest([...point], centres.map((c) => [...c]));
+  assert(got === want, `nearest(${JSON.stringify(point)}, ${JSON.stringify(centres)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Work out the squared distance to each centre. You don't need the square root to compare them.</Hint>
+
+<Solution>
+
+```python
+def nearest(point, centres):
+    distances = [(point[0] - x) ** 2 + (point[1] - y) ** 2 for x, y in centres]
+    return distances.index(min(distances))
+```
+
+```js
+function nearest(point, centres) {
+  const distances = centres.map(([x, y]) => (point[0] - x) ** 2 + (point[1] - y) ** 2);
+  return distances.indexOf(Math.min(...distances));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Move the centres" level="medium">
+
+`labels[i]` is the centre number of `points[i]`. Return the new list of centres, each at the average of its points. A centre with **no** points stays where it was.
+
+<Py>Name it `move_centres(points, labels, centres)`.</Py>
+<Js>Name it `moveCentres(points, labels, centres)`.</Js>
+
+<Starter>
+
+```python
+def move_centres(points, labels, centres):
+    pass
+```
+
+```js
+function moveCentres(points, labels, centres) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def close(got, want):
+    return got is not None and len(got) == len(want) and all(abs(g - w) < 1e-9 for a, b in zip(got, want) for g, w in zip(a, b))
+
+got = move_centres([[0, 0], [2, 4], [10, 10]], [0, 0, 1], [[9, 9], [0, 0]])
+assert close(got, [[1, 2], [10, 10]]), f"expected [[1, 2], [10, 10]], got {got}"
+got = move_centres([[1, 1], [3, 3]], [1, 1], [[7, 8], [0, 0]])
+assert close(got, [[7, 8], [2, 2]]), f"centre 0 has no points, so it stays: expected [[7, 8], [2, 2]], got {got}"
+```
+
+```js
+const close = (got, want) =>
+  Array.isArray(got) && got.length === want.length && want.every((w, i) => w.every((v, j) => Math.abs(got[i][j] - v) < 1e-9));
+
+let got = moveCentres([[0, 0], [2, 4], [10, 10]], [0, 0, 1], [[9, 9], [0, 0]]);
+assert(close(got, [[1, 2], [10, 10]]), `expected [[1,2],[10,10]], got ${JSON.stringify(got)}`);
+got = moveCentres([[1, 1], [3, 3]], [1, 1], [[7, 8], [0, 0]]);
+assert(close(got, [[7, 8], [2, 2]]), `centre 0 has no points, so it stays: expected [[7,8],[2,2]], got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>For each centre number, first collect the points that carry that label.</Hint>
+
+<Hint>If the collection is empty, keep the old centre. Otherwise average the x values and the y values separately.</Hint>
+
+<Solution>
+
+```python
+def move_centres(points, labels, centres):
+    result = []
+    for c, old in enumerate(centres):
+        group = [p for p, label in zip(points, labels) if label == c]
+        if group:
+            result.append([sum(p[0] for p in group) / len(group), sum(p[1] for p in group) / len(group)])
+        else:
+            result.append(old)
+    return result
+```
+
+```js
+function moveCentres(points, labels, centres) {
+  return centres.map((old, c) => {
+    const group = points.filter((_, i) => labels[i] === c);
+    if (group.length === 0) return old;
+    return [0, 1].map((axis) => group.reduce((sum, p) => sum + p[axis], 0) / group.length);
+  });
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="k-means from scratch" level="hard">
+
+Start from the given `centres`. Repeat assign and move until the labels stop changing. Return `[labels, centres]`. A centre with no points stays where it is.
+
+<Py>Name it `k_means(points, centres)`.</Py>
+<Js>Name it `kMeans(points, centres)`.</Js>
+
+<Starter>
+
+```python
+def k_means(points, centres):
+    pass
+```
+
+```js
+function kMeans(points, centres) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def close(got, want):
+    return len(got) == len(want) and all(abs(g - w) < 1e-9 for a, b in zip(got, want) for g, w in zip(a, b))
+
+points = [[1, 1], [2, 1], [1, 2], [2, 3], [8, 8], [9, 8], [8, 9], [7, 7]]
+got = k_means(points, [[1, 1], [2, 1]])
+assert got is not None and list(got[0]) == [0, 0, 0, 0, 1, 1, 1, 1], f"labels should be [0, 0, 0, 0, 1, 1, 1, 1], got {got}"
+assert close(got[1], [[1.5, 1.75], [8, 8]]), f"centres should be [[1.5, 1.75], [8, 8]], got {got[1]}"
+got = k_means([[0, 0], [1, 0]], [[0, 0], [50, 50]])
+assert list(got[0]) == [0, 0] and close(got[1], [[0.5, 0], [50, 50]]), f"an empty centre should stay: got {got}"
+```
+
+```js
+const close = (got, want) => got.length === want.length && want.every((w, i) => w.every((v, j) => Math.abs(got[i][j] - v) < 1e-9));
+
+const points = [[1, 1], [2, 1], [1, 2], [2, 3], [8, 8], [9, 8], [8, 9], [7, 7]];
+let got = kMeans(points, [[1, 1], [2, 1]]);
+assert(got && JSON.stringify(got[0]) === "[0,0,0,0,1,1,1,1]", `labels should be [0,0,0,0,1,1,1,1], got ${JSON.stringify(got)}`);
+assert(close(got[1], [[1.5, 1.75], [8, 8]]), `centres should be [[1.5,1.75],[8,8]], got ${JSON.stringify(got[1])}`);
+got = kMeans([[0, 0], [1, 0]], [[0, 0], [50, 50]]);
+assert(JSON.stringify(got[0]) === "[0,0]" && close(got[1], [[0.5, 0], [50, 50]]), `an empty centre should stay: got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Reuse your two functions above: one assigns, one moves.</Hint>
+
+<Hint>Keep the labels from the previous round. When the new labels are equal to them, stop.</Hint>
+
+<Solution>
+
+```python
+def k_means(points, centres):
+    labels = None
+    while True:
+        new_labels = []
+        for x, y in points:
+            distances = [(x - cx) ** 2 + (y - cy) ** 2 for cx, cy in centres]
+            new_labels.append(distances.index(min(distances)))
+        if new_labels == labels:
+            return [labels, centres]
+        labels = new_labels
+        moved = []
+        for c, old in enumerate(centres):
+            group = [p for p, label in zip(points, labels) if label == c]
+            moved.append([sum(p[0] for p in group) / len(group), sum(p[1] for p in group) / len(group)] if group else old)
+        centres = moved
+```
+
+```js
+function kMeans(points, centres) {
+  let labels = null;
+  while (true) {
+    const newLabels = points.map(([x, y]) => {
+      const distances = centres.map(([cx, cy]) => (x - cx) ** 2 + (y - cy) ** 2);
+      return distances.indexOf(Math.min(...distances));
+    });
+    if (labels && newLabels.join() === labels.join()) return [labels, centres];
+    labels = newLabels;
+    centres = centres.map((old, c) => {
+      const group = points.filter((_, i) => labels[i] === c);
+      return group.length ? [0, 1].map((axis) => group.reduce((s, p) => s + p[axis], 0) / group.length) : old;
+    });
+  }
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Unsupervised learning** has no answers to copy: it looks for structure.
+- **k-means**: assign each point to the nearest centre, move each centre to the average, repeat.
+- Choose `k` with the **elbow**, and scale the features first.
+- The computer finds the groups. **Naming** them is your job.
+
+</Callout>

@@ -1,0 +1,386 @@
+The networks behind image recognition and chatbots are built from one tiny part, repeated millions of times. A **neuron** multiplies each input by a weight, adds them up and passes the total through a simple function. You have already met most of it in logistic regression.
+
+<KeyTerms
+  terms={[
+    { term: "Neuron", def: "A weighted sum of inputs, plus a bias, followed by an activation function." },
+    { term: "Weight", def: "How much one input matters, and in which direction." },
+    { term: "Bias", def: "A number added to the sum. It moves the point at which the neuron switches on." },
+    { term: "Activation function", def: "Turns the sum into the neuron's output." },
+    { term: "Linearly separable", def: "Two classes that one straight line can divide." },
+  ]}
+/>
+
+## What a neuron does
+
+```text
+sum    = input1 × weight1 + input2 × weight2 + ... + bias
+output = activation(sum)
+```
+
+The simplest activation is a **step**: output 1 if the sum is above 0, otherwise 0.
+
+<Run title="Should I cycle to work?">
+
+```python
+def neuron(inputs, weights, bias):
+    total = sum(x * w for x, w in zip(inputs, weights)) + bias
+    return total, 1 if total > 0 else 0
+
+# inputs: is it sunny?  is it raining?  is the office far?
+weights = [2, -4, -1]
+bias = 0.5
+
+for name, day in [("sunny, near", [1, 0, 0]), ("rainy, near", [0, 1, 0]), ("sunny, far", [1, 0, 1]), ("dull, far", [0, 0, 1])]:
+    total, answer = neuron(day, weights, bias)
+    print(f"{name:<12} sum {total:+.1f} -> {'cycle' if answer else 'take the bus'}")
+```
+
+```js
+function neuron(inputs, weights, bias) {
+  const total = inputs.reduce((s, x, i) => s + x * weights[i], bias);
+  return [total, total > 0 ? 1 : 0];
+}
+
+// inputs: is it sunny?  is it raining?  is the office far?
+const weights = [2, -4, -1];
+const bias = 0.5;
+
+for (const [name, day] of [["sunny, near", [1, 0, 0]], ["rainy, near", [0, 1, 0]], ["sunny, far", [1, 0, 1]], ["dull, far", [0, 0, 1]]]) {
+  const [total, answer] = neuron(day, weights, bias);
+  const sign = total >= 0 ? "+" : "";
+  console.log(`${name.padEnd(12)} sum ${sign}${total.toFixed(1)} -> ${answer ? "cycle" : "take the bus"}`);
+}
+```
+
+</Run>
+
+Change a weight and the decisions change. **Learning means finding good weights**, instead of choosing them by hand.
+
+Other activations give a smooth output. The **sigmoid** from logistic regression squeezes any sum into the range 0 to 1.
+
+## What one neuron cannot do
+
+A neuron draws **one straight line** between yes and no. Let's try many weights and biases on three small puzzles with two inputs that are 0 or 1.
+
+<Run title="Search for weights">
+
+```python
+inputs = [(0, 0), (0, 1), (1, 0), (1, 1)]
+puzzles = {"AND": [0, 0, 0, 1], "OR": [0, 1, 1, 1], "XOR": [0, 1, 1, 0]}
+choices = [v / 2 for v in range(-4, 5)]  # -2, -1.5, ... 2
+
+for name, wanted in puzzles.items():
+    best = 0
+    for w1 in choices:
+        for w2 in choices:
+            for b in choices:
+                right = sum((x1 * w1 + x2 * w2 + b > 0) == bool(t) for (x1, x2), t in zip(inputs, wanted))
+                best = max(best, right)
+    print(f"{name:<4} best neuron gets {best} of 4")
+```
+
+```js
+const inputs = [[0, 0], [0, 1], [1, 0], [1, 1]];
+const puzzles = { AND: [0, 0, 0, 1], OR: [0, 1, 1, 1], XOR: [0, 1, 1, 0] };
+const choices = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((v) => v / 2);
+
+for (const [name, wanted] of Object.entries(puzzles)) {
+  let best = 0;
+  for (const w1 of choices) {
+    for (const w2 of choices) {
+      for (const b of choices) {
+        const right = inputs.filter(([x1, x2], i) => (x1 * w1 + x2 * w2 + b > 0) === Boolean(wanted[i])).length;
+        best = Math.max(best, right);
+      }
+    }
+  }
+  console.log(`${name.padEnd(4)} best neuron gets ${best} of 4`);
+}
+```
+
+</Run>
+
+**XOR** (yes when exactly one input is on) can never be solved: no straight line separates its two classes. The fix is to connect several neurons, which is the next lesson.
+
+<Callout type="note">
+Neurons in a computer are only loosely inspired by brain cells. Treat them as small pieces of arithmetic.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Inputs `[2, 3]`, weights `[4, -1]`, bias `1`. What is the sum?",
+      options: ["`5`", "`6`", "`11`", "`12`"],
+      answer: 1,
+      why: "2×4 + 3×(−1) + 1 = 6.",
+    },
+    {
+      q: "What does a large negative weight mean?",
+      options: [
+        "The input is ignored",
+        "The input is always zero",
+        "That input pushes strongly towards 'no'",
+        "The neuron is broken",
+      ],
+      answer: 2,
+      why: "A bigger input then lowers the sum a lot.",
+    },
+    {
+      q: "Which puzzle can one neuron not solve?",
+      options: ["XOR", "AND", "OR", "NOT of one input"],
+      answer: 0,
+      why: "XOR needs two lines, and one neuron has only one.",
+    },
+    {
+      q: "What does the bias change?",
+      options: [
+        "The number of inputs",
+        "The values of the inputs",
+        "The type of activation",
+        "How large the weighted inputs must be before the neuron switches on",
+      ],
+      answer: 3,
+      why: "It shifts the sum up or down before the activation.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Weighted sum" level="easy">
+
+Return each input times its weight, all added together, plus the bias.
+
+<Py>Name it `weighted_sum(inputs, weights, bias)`.</Py>
+<Js>Name it `weightedSum(inputs, weights, bias)`.</Js>
+
+<Starter>
+
+```python
+def weighted_sum(inputs, weights, bias):
+    pass
+```
+
+```js
+function weightedSum(inputs, weights, bias) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for x, w, b, want in [([2, 3], [4, -1], 1, 6), ([1, 1, 1], [1, 2, 3], 0, 6), ([], [], 5, 5), ([0.5], [4], -2, 0), ([3, 0], [-2, 9], -1, -7)]:
+    got = weighted_sum(list(x), list(w), b)
+    assert got is not None and abs(got - want) < 1e-9, f"weighted_sum({x}, {w}, {b}) returned {got}, expected {want}"
+```
+
+```js
+for (const [x, w, b, want] of [[[2, 3], [4, -1], 1, 6], [[1, 1, 1], [1, 2, 3], 0, 6], [[], [], 5, 5], [[0.5], [4], -2, 0], [[3, 0], [-2, 9], -1, -7]]) {
+  const got = weightedSum([...x], [...w], b);
+  assert(Math.abs(got - want) < 1e-9, `weightedSum(${JSON.stringify(x)}, ${JSON.stringify(w)}, ${b}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Start the total at the bias, then add one product at a time.</Hint>
+
+<Solution>
+
+```python
+def weighted_sum(inputs, weights, bias):
+    return sum(x * w for x, w in zip(inputs, weights)) + bias
+```
+
+```js
+function weightedSum(inputs, weights, bias) {
+  return inputs.reduce((total, x, i) => total + x * weights[i], bias);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="A sigmoid neuron" level="medium">
+
+Return the weighted sum plus bias, passed through the sigmoid `1 ÷ (1 + e^(−sum))`.
+
+<Py>Name it `neuron(inputs, weights, bias)`.</Py>
+<Js>Name it `neuron(inputs, weights, bias)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def neuron(inputs, weights, bias):
+    pass
+```
+
+```js
+function neuron(inputs, weights, bias) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import math
+
+for x, w, b, total in [([0, 0], [1, 1], 0, 0), ([2, 3], [4, -1], 1, 6), ([1], [-3], 0, -3), ([2, 2], [0.5, 0.5], -1, 1)]:
+    want = 1 / (1 + math.exp(-total))
+    got = neuron(list(x), list(w), b)
+    assert got is not None and abs(got - want) < 1e-9, f"neuron({x}, {w}, {b}) returned {got}, expected {want:.4f}"
+```
+
+```js
+for (const [x, w, b, total] of [[[0, 0], [1, 1], 0, 0], [[2, 3], [4, -1], 1, 6], [[1], [-3], 0, -3], [[2, 2], [0.5, 0.5], -1, 1]]) {
+  const want = 1 / (1 + Math.exp(-total));
+  const got = neuron([...x], [...w], b);
+  assert(Math.abs(got - want) < 1e-9, `neuron(${JSON.stringify(x)}, ${JSON.stringify(w)}, ${b}) returned ${got}, expected ${want.toFixed(4)}`);
+}
+```
+
+</Tests>
+
+<Hint>First compute the sum as in the task above, then apply the sigmoid to it.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def neuron(inputs, weights, bias):
+    total = sum(x * w for x, w in zip(inputs, weights)) + bias
+    return 1 / (1 + math.exp(-total))
+```
+
+```js
+function neuron(inputs, weights, bias) {
+  const total = inputs.reduce((t, x, i) => t + x * weights[i], bias);
+  return 1 / (1 + Math.exp(-total));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Let the neuron learn" level="hard">
+
+Train a step neuron with the **perceptron rule**. `rows` is a list of `[inputs, target]`. Start with all weights and the bias at `0`. In each epoch, go through the rows in order:
+
+1. `output` is 1 if the weighted sum plus bias is above 0, otherwise 0.
+2. `error = target − output`
+3. Add `error × input` to each weight, and `error` to the bias.
+
+Return `[weights, bias]` after `epochs` rounds.
+
+<Py>Name it `train(rows, epochs)`.</Py>
+<Js>Name it `train(rows, epochs)`.</Js>
+
+<Starter>
+
+```python
+def train(rows, epochs):
+    pass
+```
+
+```js
+function train(rows, epochs) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+OR = [[[0, 0], 0], [[0, 1], 1], [[1, 0], 1], [[1, 1], 1]]
+got = train(OR, 1)
+assert got is not None and list(got[0]) == [0, 1] and got[1] == 1, f"after 1 epoch of OR expected [[0, 1], 1], got {got}"
+
+AND = [[[0, 0], 0], [[0, 1], 0], [[1, 0], 0], [[1, 1], 1]]
+MAJORITY = [[[a, b, c], 1 if a + b + c >= 2 else 0] for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+for name, rows in [("OR", OR), ("AND", AND), ("majority of three", MAJORITY)]:
+    weights, bias = train(rows, 30)
+    for x, target in rows:
+        output = 1 if sum(a * w for a, w in zip(x, weights)) + bias > 0 else 0
+        assert output == target, f"{name}: input {x} gives {output}, expected {target}"
+```
+
+```js
+const OR = [[[0, 0], 0], [[0, 1], 1], [[1, 0], 1], [[1, 1], 1]];
+const got = train(OR, 1);
+assert(JSON.stringify(got) === "[[0,1],1]", `after 1 epoch of OR expected [[0,1],1], got ${JSON.stringify(got)}`);
+
+const AND = [[[0, 0], 0], [[0, 1], 0], [[1, 0], 0], [[1, 1], 1]];
+const MAJORITY = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
+  const x = [(n >> 2) & 1, (n >> 1) & 1, n & 1];
+  return [x, x[0] + x[1] + x[2] >= 2 ? 1 : 0];
+});
+for (const [name, rows] of [["OR", OR], ["AND", AND], ["majority of three", MAJORITY]]) {
+  const [weights, bias] = train(rows, 30);
+  for (const [x, target] of rows) {
+    const output = x.reduce((s, v, i) => s + v * weights[i], bias) > 0 ? 1 : 0;
+    assert(output === target, `${name}: input ${JSON.stringify(x)} gives ${output}, expected ${target}`);
+  }
+}
+```
+
+</Tests>
+
+<Hint>The number of weights equals the number of inputs in the first row.</Hint>
+
+<Hint>Update the weights and bias after **every row**, not once per epoch.</Hint>
+
+<Solution>
+
+```python
+def train(rows, epochs):
+    weights = [0] * len(rows[0][0])
+    bias = 0
+    for _ in range(epochs):
+        for x, target in rows:
+            output = 1 if sum(a * w for a, w in zip(x, weights)) + bias > 0 else 0
+            error = target - output
+            weights = [w + error * a for w, a in zip(weights, x)]
+            bias += error
+    return [weights, bias]
+```
+
+```js
+function train(rows, epochs) {
+  let weights = rows[0][0].map(() => 0);
+  let bias = 0;
+  for (let epoch = 0; epoch < epochs; epoch++) {
+    for (const [x, target] of rows) {
+      const output = x.reduce((s, v, i) => s + v * weights[i], bias) > 0 ? 1 : 0;
+      const error = target - output;
+      weights = weights.map((w, i) => w + error * x[i]);
+      bias += error;
+    }
+  }
+  return [weights, bias];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A neuron is a **weighted sum plus bias**, then an **activation**.
+- Learning means finding good weights.
+- One neuron separates classes with **one straight line**, so it can't solve XOR.
+
+</Callout>

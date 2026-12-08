@@ -1,0 +1,389 @@
+Will a student pass? Is this email spam? The answer is not a number on a scale but **yes or no**. That is **classification**. Logistic regression takes the straight line you already know and bends its output into a **probability** between 0 and 1.
+
+<KeyTerms
+  terms={[
+    { term: "Classification", def: "Predicting a category, such as spam or not spam." },
+    { term: "Class", def: "One of the possible answers. With two classes we call them 1 (yes) and 0 (no)." },
+    { term: "Sigmoid", def: "An S-shaped function that squeezes any number into the range 0 to 1." },
+    { term: "Threshold", def: "The probability at which you say yes. Usually 0.5, but you can choose." },
+    { term: "Log loss", def: "The loss for probabilities. Being confidently wrong costs a lot." },
+  ]}
+/>
+
+## From a score to a probability
+
+First compute a score, exactly like linear regression: `z = w × x + b`. The score can be any number, so pass it through the **sigmoid**:
+
+<div className="not-prose my-4 rounded-xl border border-border bg-surface px-4 py-3 text-center font-mono text-sm">
+  probability = 1 ÷ (1 + e^(−z))
+</div>
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <svg viewBox="0 0 320 200" className="mx-auto block w-full max-w-md" role="img" aria-label="The sigmoid curve: near 0 for very negative scores, exactly 0.5 at score 0, near 1 for very positive scores.">
+    <g style={{ stroke: "var(--border)" }} strokeWidth="1">
+      <line x1="40" y1="160" x2="300" y2="160" />
+      <line x1="170" y1="160" x2="170" y2="20" />
+      <line x1="40" y1="30" x2="300" y2="30" strokeDasharray="4 4" />
+      <line x1="40" y1="95" x2="300" y2="95" strokeDasharray="4 4" />
+    </g>
+    <path d="M 40 159 C 130 157, 145 130, 170 95 C 195 60, 210 33, 300 31" fill="none" strokeWidth="2.5" style={{ stroke: "var(--accent)" }} />
+    <circle cx="170" cy="95" r="4.5" style={{ fill: "var(--accent)" }} />
+    <g style={{ fill: "var(--muted)" }} fontSize="10" fontFamily="var(--font-mono)">
+      <text x="34" y="33" textAnchor="end">1</text>
+      <text x="34" y="98" textAnchor="end">0.5</text>
+      <text x="34" y="163" textAnchor="end">0</text>
+      <text x="170" y="176" textAnchor="middle">0</text>
+      <text x="300" y="192" textAnchor="end">score z →</text>
+      <text x="176" y="18">↑ probability</text>
+    </g>
+  </svg>
+</figure>
+
+- Score **0** → probability **0.5**: the model can't decide.
+- Large positive score → close to **1**.
+- Large negative score → close to **0**.
+
+<Run title="The sigmoid">
+
+```python
+import math
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+for z in [-4, -2, 0, 2, 4]:
+    print(f"score {z:>2}  ->  probability {sigmoid(z):.3f}")
+```
+
+```js
+const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+
+for (const z of [-4, -2, 0, 2, 4]) {
+  console.log(`score ${String(z).padStart(2)}  ->  probability ${sigmoid(z).toFixed(3)}`);
+}
+```
+
+</Run>
+
+## Learning the weights
+
+For probabilities we use **log loss** instead of MSE. For one example it is `−log(p)` if the answer is 1, and `−log(1 − p)` if it is 0. Saying "99% sure" and being wrong costs far more than saying "60% sure".
+
+The nice surprise: the slopes look just like linear regression, with `error = probability − actual`:
+
+```text
+slope for w = average of (error × x)
+slope for b = average of (error)
+```
+
+<Run title="Train: will they pass?">
+
+```python
+import math
+
+hours  = [1, 2, 3, 4, 5, 6, 7, 8]
+passed = [0, 0, 0, 1, 0, 1, 1, 1]
+
+def sigmoid(z):
+    return 1 / (1 + math.exp(-z))
+
+w, b = 0.0, 0.0
+n = len(hours)
+for step in range(5000):
+    errors = [sigmoid(w * x + b) - y for x, y in zip(hours, passed)]
+    w -= 0.1 * sum(e * x for e, x in zip(errors, hours)) / n
+    b -= 0.1 * sum(errors) / n
+
+for x in [2, 4, 5, 7]:
+    print(f"{x} hours  ->  {sigmoid(w * x + b):.0%} chance of passing")
+print(f"50% point: {-b / w:.1f} hours")
+```
+
+```js
+const hours = [1, 2, 3, 4, 5, 6, 7, 8];
+const passed = [0, 0, 0, 1, 0, 1, 1, 1];
+const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+
+let w = 0;
+let b = 0;
+const n = hours.length;
+for (let step = 0; step < 5000; step++) {
+  const errors = hours.map((x, i) => sigmoid(w * x + b) - passed[i]);
+  w -= (0.1 * errors.reduce((s, e, i) => s + e * hours[i], 0)) / n;
+  b -= (0.1 * errors.reduce((s, e) => s + e, 0)) / n;
+}
+
+for (const x of [2, 4, 5, 7]) {
+  console.log(`${x} hours  ->  ${Math.round(sigmoid(w * x + b) * 100)}% chance of passing`);
+}
+console.log(`50% point: ${(-b / w).toFixed(1)} hours`);
+```
+
+</Run>
+
+The point where the probability is 0.5 is the **decision boundary**: on one side the model says yes, on the other no.
+
+<Callout type="tip" title="Choosing the threshold">
+0.5 is only a default. A hospital screening for a disease might say yes at 0.2, because missing a sick person is worse than an extra check.
+</Callout>
+
+<Callout type="note" title="The name is confusing">
+Logistic **regression** is used for **classification**. The "regression" is the line inside it.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is sigmoid(0)?",
+      options: ["`0`", "`0.5`", "`1`", "`2`"],
+      answer: 1,
+      why: "1 ÷ (1 + e⁰) = 1 ÷ 2 = 0.5.",
+    },
+    {
+      q: "The model gives 0.8 and the threshold is 0.9. What is the answer?",
+      options: ["Yes", "Cannot say", "No", "0.8"],
+      answer: 2,
+      why: "0.8 is below the threshold of 0.9, so the answer is no.",
+    },
+    {
+      q: "The true answer is 0. Which prediction costs the most log loss?",
+      options: ["`0.99`", "`0.6`", "`0.3`", "`0.01`"],
+      answer: 0,
+      why: "It is almost certain of yes, and wrong. Confident mistakes are punished hardest.",
+    },
+    {
+      q: "Raising the threshold from 0.5 to 0.8 will make the model say yes...",
+      options: ["more often", "the same number of times", "every time", "less often"],
+      answer: 3,
+      why: "Fewer probabilities are above 0.8 than above 0.5.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Sigmoid and decision" level="easy">
+
+Return `1` if the sigmoid of the score `z` is **at least** `threshold`, otherwise `0`.
+
+<Py>Name it `decide(z, threshold)`.</Py>
+<Js>Name it `decide(z, threshold)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def decide(z, threshold):
+    pass
+```
+
+```js
+function decide(z, threshold) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for z, t, want in [(0, 0.5, 1), (-0.1, 0.5, 0), (2, 0.9, 0), (3, 0.9, 1), (-5, 0.001, 1)]:
+    got = decide(z, t)
+    assert got == want, f"decide({z}, {t}) returned {got}, expected {want}"
+```
+
+```js
+for (const [z, t, want] of [[0, 0.5, 1], [-0.1, 0.5, 0], [2, 0.9, 0], [3, 0.9, 1], [-5, 0.001, 1]]) {
+  const got = decide(z, t);
+  assert(got === want, `decide(${z}, ${t}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>The sigmoid is <Py>`1 / (1 + math.exp(-z))`</Py><Js>`1 / (1 + Math.exp(-z))`</Js>. Then compare with the threshold.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def decide(z, threshold):
+    return 1 if 1 / (1 + math.exp(-z)) >= threshold else 0
+```
+
+```js
+function decide(z, threshold) {
+  return 1 / (1 + Math.exp(-z)) >= threshold ? 1 : 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Log loss" level="medium">
+
+`probs` are predicted probabilities (always strictly between 0 and 1) and `answers` are 0 or 1. Return the **average** log loss, using the natural logarithm.
+
+<Py>Name it `log_loss(probs, answers)`.</Py>
+<Js>Name it `logLoss(probs, answers)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def log_loss(probs, answers):
+    pass
+```
+
+```js
+function logLoss(probs, answers) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import math
+
+for p, y, want in [([0.5], [1], math.log(2)), ([0.5], [0], math.log(2)), ([0.9], [1], -math.log(0.9)), ([0.9], [0], -math.log(0.1)), ([0.8, 0.2], [1, 0], -math.log(0.8))]:
+    got = log_loss(list(p), list(y))
+    assert got is not None and abs(got - want) < 1e-9, f"log_loss({p}, {y}) returned {got}, expected {want:.4f}"
+```
+
+```js
+for (const [p, y, want] of [[[0.5], [1], Math.log(2)], [[0.5], [0], Math.log(2)], [[0.9], [1], -Math.log(0.9)], [[0.9], [0], -Math.log(0.1)], [[0.8, 0.2], [1, 0], -Math.log(0.8)]]) {
+  const got = logLoss([...p], [...y]);
+  assert(Math.abs(got - want) < 1e-9, `logLoss(${JSON.stringify(p)}, ${JSON.stringify(y)}) returned ${got}, expected ${want.toFixed(4)}`);
+}
+```
+
+</Tests>
+
+<Hint>For each item pick the probability the model gave to the **true** answer: `p` if the answer is 1, `1 − p` if it is 0.</Hint>
+
+<Hint>The loss of one item is minus the log of that number. Average them.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def log_loss(probs, answers):
+    total = sum(-math.log(p if y == 1 else 1 - p) for p, y in zip(probs, answers))
+    return total / len(probs)
+```
+
+```js
+function logLoss(probs, answers) {
+  const total = probs.reduce((s, p, i) => s - Math.log(answers[i] === 1 ? p : 1 - p), 0);
+  return total / probs.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Train a classifier" level="hard">
+
+Start with `w = 0`, `b = 0`, take `steps` gradient steps and return `[w, b]`. Work out both slopes before changing either value.
+
+<Py>Name it `train(xs, ys, rate, steps)`.</Py>
+<Js>Name it `train(xs, ys, rate, steps)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def train(xs, ys, rate, steps):
+    pass
+```
+
+```js
+function train(xs, ys, rate, steps) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = train([2], [1], 1.0, 0)
+assert got is not None and list(got) == [0, 0], f"with 0 steps return [0, 0], got {got}"
+got = train([2], [1], 1.0, 1)
+assert abs(got[0] - 1.0) < 1e-9 and abs(got[1] - 0.5) < 1e-9, f"one step on one point should give [1, 0.5], got {list(got)}"
+w, b = train([-3, -2, -1, 1, 2, 3], [0, 0, 0, 1, 1, 1], 0.5, 500)
+assert w > 2 and abs(b) < 0.01, f"the data splits at 0, so w should be clearly positive and b near 0, got [{w}, {b}]"
+```
+
+```js
+let got = train([2], [1], 1, 0);
+assert(JSON.stringify(got) === "[0,0]", `with 0 steps return [0, 0], got ${JSON.stringify(got)}`);
+got = train([2], [1], 1, 1);
+assert(Math.abs(got[0] - 1) < 1e-9 && Math.abs(got[1] - 0.5) < 1e-9, `one step on one point should give [1, 0.5], got ${JSON.stringify(got)}`);
+const [w, b] = train([-3, -2, -1, 1, 2, 3], [0, 0, 0, 1, 1, 1], 0.5, 500);
+assert(w > 2 && Math.abs(b) < 0.01, `the data splits at 0, so w should be clearly positive and b near 0, got [${w}, ${b}]`);
+```
+
+</Tests>
+
+<Hint>`error` is the sigmoid of `w × x + b`, minus the true answer.</Hint>
+
+<Hint>It is your linear regression loop with two changes: apply the sigmoid, and leave out the factor 2.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def train(xs, ys, rate, steps):
+    w, b = 0, 0
+    n = len(xs)
+    for _ in range(steps):
+        errors = [1 / (1 + math.exp(-(w * x + b))) - y for x, y in zip(xs, ys)]
+        slope_w = sum(e * x for e, x in zip(errors, xs)) / n
+        slope_b = sum(errors) / n
+        w -= rate * slope_w
+        b -= rate * slope_b
+    return [w, b]
+```
+
+```js
+function train(xs, ys, rate, steps) {
+  let w = 0;
+  let b = 0;
+  const n = xs.length;
+  for (let step = 0; step < steps; step++) {
+    const errors = xs.map((x, i) => 1 / (1 + Math.exp(-(w * x + b))) - ys[i]);
+    const slopeW = errors.reduce((s, e, i) => s + e * xs[i], 0) / n;
+    const slopeB = errors.reduce((s, e) => s + e, 0) / n;
+    w -= rate * slopeW;
+    b -= rate * slopeB;
+  }
+  return [w, b];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Classification** predicts a category.
+- Logistic regression: a score `w × x + b`, then the **sigmoid** turns it into a probability.
+- A **threshold** turns the probability into yes or no.
+- It is trained with **log loss** and gradient descent.
+
+</Callout>

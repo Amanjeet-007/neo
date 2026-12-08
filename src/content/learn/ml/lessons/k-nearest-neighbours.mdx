@@ -1,0 +1,375 @@
+You priced flats by averaging their nearest neighbours. The same idea classifies: to decide what something is, **ask the k most similar examples and take a vote**. There is no training step and there are no weights.
+
+<KeyTerms
+  terms={[
+    { term: "Neighbour", def: "A known example that is close to the new one." },
+    { term: "k", def: "How many neighbours get a vote." },
+    { term: "Majority vote", def: "The class that most of the k neighbours have." },
+    { term: "Distance", def: "How different two examples are, measured between their feature vectors." },
+    { term: "Noise", def: "Examples that are unusual or simply labelled wrong." },
+  ]}
+/>
+
+## Vote, don't average
+
+Here each fruit has two features: weight (scaled 0 to 10) and how red it is (0 to 10).
+
+<Run title="Which fruit is it?">
+
+```python
+import math
+from collections import Counter
+
+fruit = [  # weight, redness, name
+    (2, 9, "cherry"), (1, 8, "cherry"), (2, 7, "cherry"),
+    (7, 8, "apple"), (6, 9, "apple"), (7, 7, "apple"),
+    (6, 2, "orange"), (7, 3, "orange"), (8, 2, "orange"),
+]
+
+def classify(weight, redness, k):
+    nearest = sorted(fruit, key=lambda f: math.dist((f[0], f[1]), (weight, redness)))[:k]
+    votes = Counter(name for _, _, name in nearest)
+    return votes.most_common(1)[0][0], dict(votes)
+
+for k in [1, 3, 5]:
+    answer, votes = classify(6, 6, k)
+    print(f"k={k}: {answer:<6} votes {votes}")
+```
+
+```js
+const fruit = [ // weight, redness, name
+  [2, 9, "cherry"], [1, 8, "cherry"], [2, 7, "cherry"],
+  [7, 8, "apple"], [6, 9, "apple"], [7, 7, "apple"],
+  [6, 2, "orange"], [7, 3, "orange"], [8, 2, "orange"],
+];
+
+function classify(weight, redness, k) {
+  const distance = (f) => Math.hypot(f[0] - weight, f[1] - redness);
+  const nearest = [...fruit].sort((a, b) => distance(a) - distance(b)).slice(0, k);
+  const votes = {};
+  for (const [, , name] of nearest) votes[name] = (votes[name] ?? 0) + 1;
+  const answer = Object.keys(votes).reduce((best, name) => (votes[name] > votes[best] ? name : best));
+  return [answer, votes];
+}
+
+for (const k of [1, 3, 5]) {
+  const [answer, votes] = classify(6, 6, k);
+  console.log(`k=${k}: ${answer.padEnd(6)} votes`, votes);
+}
+```
+
+</Run>
+
+## Choosing k
+
+- **k = 1** copies the single closest example. One mislabelled point fools it: this is **overfitting**.
+- A **very large k** lets far away points vote, and the answer drifts to the most common class.
+- Pick k by testing on data the model has not used. An **odd** k avoids ties between two classes.
+
+<Run title="Try several values of k">
+
+```python
+# one feature: temperature. 1 = people bought ice cream
+train = [(12, 0), (14, 0), (16, 0), (18, 0), (19, 1), (21, 0), (24, 1), (26, 1), (28, 1), (31, 1), (33, 1)]
+test = [(13, 0), (17, 0), (19.4, 0), (20.6, 0), (25, 1), (29, 1)]
+
+def predict(x, k):
+    nearest = sorted(train, key=lambda item: abs(item[0] - x))[:k]
+    return 1 if sum(label for _, label in nearest) > k / 2 else 0
+
+for k in [1, 3, 5, 11]:
+    right = sum(predict(x, k) == label for x, label in test)
+    print(f"k={k:>2}: {right} of {len(test)} correct")
+```
+
+```js
+// one feature: temperature. 1 = people bought ice cream
+const train = [[12, 0], [14, 0], [16, 0], [18, 0], [19, 1], [21, 0], [24, 1], [26, 1], [28, 1], [31, 1], [33, 1]];
+const test = [[13, 0], [17, 0], [19.4, 0], [20.6, 0], [25, 1], [29, 1]];
+
+function predict(x, k) {
+  const nearest = [...train].sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x)).slice(0, k);
+  return nearest.reduce((s, [, label]) => s + label, 0) > k / 2 ? 1 : 0;
+}
+
+for (const k of [1, 3, 5, 11]) {
+  const right = test.filter(([x, label]) => predict(x, k) === label).length;
+  console.log(`k=${String(k).padStart(2)}: ${right} of ${test.length} correct`);
+}
+```
+
+</Run>
+
+The one odd sale at 19 degrees misleads `k = 1`, while three or five neighbours outvote it. With `k = 11` every point votes, so the answer is the same for any temperature.
+
+<Callout type="warning" title="Scale your features">
+Distance adds up all features. A salary in rupees would drown out an age in years. Bring features to a similar range first, as you did in the rent project.
+</Callout>
+
+<Callout type="note" title="Slow when the data is big">
+kNN stores every example and compares the new one with all of them. Training is free, but each prediction gets slower as data grows.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "The 5 nearest neighbours are: spam, spam, ham, spam, ham. What is the answer?",
+      options: ["ham", "spam", "a tie", "unknown"],
+      answer: 1,
+      why: "3 votes for spam against 2 for ham.",
+    },
+    {
+      q: "What does kNN do during training?",
+      options: ["Gradient descent", "Fits a line", "Only stores the examples", "Builds a tree"],
+      answer: 2,
+      why: "All the work happens at prediction time.",
+    },
+    {
+      q: "Which k is most likely to overfit?",
+      options: ["`1`", "`7`", "`15`", "`25`"],
+      answer: 0,
+      why: "With k = 1 every noisy point gets its own island of wrong answers.",
+    },
+    {
+      q: "Why is an odd k handy with two classes?",
+      options: ["It is faster", "It avoids scaling", "It uses fewer examples", "The vote cannot tie"],
+      answer: 3,
+      why: "An odd number of votes cannot split equally between two classes.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Majority vote" level="easy">
+
+Return the label that appears most often. If several tie, return the one that appears **first** in the list. The list is not empty.
+
+<Py>Name it `majority(labels)`.</Py>
+<Js>Name it `majority(labels)`.</Js>
+
+<Starter>
+
+```python
+def majority(labels):
+    pass
+```
+
+```js
+function majority(labels) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for labels, want in [(["a", "b", "a"], "a"), (["x"], "x"), (["b", "a", "a", "b"], "b"), (["no", "yes", "yes"], "yes")]:
+    got = majority(list(labels))
+    assert got == want, f"majority({labels}) returned {got!r}, expected {want!r}"
+```
+
+```js
+for (const [labels, want] of [[["a", "b", "a"], "a"], [["x"], "x"], [["b", "a", "a", "b"], "b"], [["no", "yes", "yes"], "yes"]]) {
+  const got = majority([...labels]);
+  assert(got === want, `majority(${JSON.stringify(labels)}) returned ${JSON.stringify(got)}, expected "${want}"`);
+}
+```
+
+</Tests>
+
+<Hint>Count how often each label appears.</Hint>
+
+<Hint>Then walk through the **original list** and keep the label with the highest count, replacing it only when a count is strictly bigger.</Hint>
+
+<Solution>
+
+```python
+def majority(labels):
+    return max(labels, key=labels.count)
+```
+
+```js
+function majority(labels) {
+  const count = (v) => labels.filter((x) => x === v).length;
+  let best = labels[0];
+  for (const label of labels) {
+    if (count(label) > count(best)) best = label;
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Classify a point" level="medium">
+
+`X` is a list of vectors and `y` their labels. Return the majority label among the `k` vectors closest to `point`. Equal distances keep their list order, and a tied vote goes to the label of the closer neighbour.
+
+<Py>Name it `knn_classify(X, y, point, k)`.</Py>
+<Js>Name it `knnClassify(X, y, point, k)`.</Js>
+
+<Starter>
+
+```python
+import math
+
+def knn_classify(X, y, point, k):
+    pass
+```
+
+```js
+function knnClassify(X, y, point, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+X = [[0, 0], [1, 0], [5, 5], [6, 5], [5, 6]]
+y = ["a", "a", "b", "b", "b"]
+for point, k, want in [([0, 1], 1, "a"), ([5, 4], 3, "b"), ([1, 1], 3, "a"), ([0, 0], 5, "b"), ([0, 0], 4, "a")]:
+    got = knn_classify(X, y, point, k)
+    assert got == want, f"knn_classify(X, y, {point}, {k}) returned {got!r}, expected {want!r}"
+```
+
+```js
+const X = [[0, 0], [1, 0], [5, 5], [6, 5], [5, 6]];
+const y = ["a", "a", "b", "b", "b"];
+for (const [point, k, want] of [[[0, 1], 1, "a"], [[5, 4], 3, "b"], [[1, 1], 3, "a"], [[0, 0], 5, "b"], [[0, 0], 4, "a"]]) {
+  const got = knnClassify(X, y, point, k);
+  assert(got === want, `knnClassify(X, y, ${JSON.stringify(point)}, ${k}) returned ${JSON.stringify(got)}, expected "${want}"`);
+}
+```
+
+</Tests>
+
+<Hint>Sort the positions `0, 1, 2, …` by their distance to `point`, and keep the first `k`.</Hint>
+
+<Hint>Collect their labels in that order, closest first. Your majority function, which prefers the first label on a tie, then does the rest.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def knn_classify(X, y, point, k):
+    order = sorted(range(len(X)), key=lambda i: math.dist(X[i], point))
+    labels = [y[i] for i in order[:k]]
+    return max(labels, key=labels.count)
+```
+
+```js
+function knnClassify(X, y, point, k) {
+  const distance = (v) => Math.sqrt(v.reduce((s, x, i) => s + (x - point[i]) ** 2, 0));
+  const labels = X.map((v, i) => i)
+    .sort((a, b) => distance(X[a]) - distance(X[b]))
+    .slice(0, k)
+    .map((i) => y[i]);
+  const count = (v) => labels.filter((x) => x === v).length;
+  let best = labels[0];
+  for (const label of labels) {
+    if (count(label) > count(best)) best = label;
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Find the best k" level="hard">
+
+Data has **one feature**: each item is `[x, label]`. For every k in `ks`, count how many test items are predicted correctly from the training items. Return the k with the most correct; on a tie, the one that comes first in `ks`.
+
+<Py>Name it `best_k(train, test, ks)`.</Py>
+<Js>Name it `bestK(train, test, ks)`.</Js>
+
+<Starter>
+
+```python
+def best_k(train, test, ks):
+    pass
+```
+
+```js
+function bestK(train, test, ks) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+train = [[1, "no"], [2, "no"], [3, "no"], [4, "yes"], [5, "no"], [7, "yes"], [8, "yes"], [9, "yes"]]
+test = [[1.5, "no"], [4.1, "no"], [8.5, "yes"]]
+got = best_k(train, test, [1, 3, 5])
+assert got == 3, f"k = 3 is the first to get all three right, but you returned {got}"
+got = best_k(train, [[8.5, "yes"]], [5, 1])
+assert got == 5, f"both get it right, so return the first k in ks (5), got {got}"
+got = best_k(train, [[4.0, "yes"]], [3, 1])
+assert got == 1, f"only k = 1 predicts 'yes' at 4, got {got}"
+```
+
+```js
+const train = [[1, "no"], [2, "no"], [3, "no"], [4, "yes"], [5, "no"], [7, "yes"], [8, "yes"], [9, "yes"]];
+const test = [[1.5, "no"], [4.1, "no"], [8.5, "yes"]];
+let got = bestK(train, test, [1, 3, 5]);
+assert(got === 3, `k = 3 is the first to get all three right, but you returned ${got}`);
+got = bestK(train, [[8.5, "yes"]], [5, 1]);
+assert(got === 5, `both get it right, so return the first k in ks (5), got ${got}`);
+got = bestK(train, [[4.0, "yes"]], [3, 1]);
+assert(got === 1, `only k = 1 predicts "yes" at 4, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Write a helper that predicts one `x` for a given k: sort the training items by <Py>`abs(item[0] - x)`</Py><Js>`Math.abs(item[0] - x)`</Js>, take k, vote.</Hint>
+
+<Hint>For each k, count the correct test items. Replace your best only when the count is strictly higher.</Hint>
+
+<Solution>
+
+```python
+def best_k(train, test, ks):
+    def predict(x, k):
+        labels = [label for _, label in sorted(train, key=lambda item: abs(item[0] - x))[:k]]
+        return max(labels, key=labels.count)
+
+    return max(ks, key=lambda k: sum(predict(x, k) == label for x, label in test))
+```
+
+```js
+function bestK(train, test, ks) {
+  const predict = (x, k) => {
+    const labels = [...train].sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x)).slice(0, k).map((item) => item[1]);
+    const count = (v) => labels.filter((l) => l === v).length;
+    return labels.reduce((best, label) => (count(label) > count(best) ? label : best));
+  };
+  const score = (k) => test.filter(([x, label]) => predict(x, k) === label).length;
+  return ks.reduce((best, k) => (score(k) > score(best) ? k : best));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **kNN** classifies by a majority vote of the k closest examples.
+- Small k follows noise; very large k ignores the details.
+- Choose k on data the model hasn't used, and **scale** the features.
+- No training, but predictions slow down as data grows.
+
+</Callout>

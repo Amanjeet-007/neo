@@ -1,0 +1,416 @@
+A language model has never read your shop's return policy or your class notes. Ask about them and it may invent an answer. **Retrieval-augmented generation (RAG)** first **finds** the relevant text, then hands it to the model along with the question.
+
+<Callout type="note">
+This lesson builds the finding and prompt-building parts for real. It does **not call a language model**, so no answer is generated.
+</Callout>
+
+<KeyTerms
+  terms={[
+    { term: "Retrieval", def: "Searching your documents for the passages that help with a question." },
+    { term: "Chunk", def: "A small piece of a document, stored and searched on its own." },
+    { term: "RAG", def: "Retrieve passages, put them in the prompt, then let the model answer." },
+    { term: "Grounding", def: "Making the answer rest on the supplied text, not on the model's memory." },
+  ]}
+/>
+
+## The steps
+
+```text
+documents -> cut into chunks
+question  -> find the best chunks -> put them in the prompt -> the model answers
+```
+
+## Find the right passage
+
+The simplest search counts shared words, ignoring very common ones.
+
+<Run title="Search a shop's rules">
+
+```python
+import re
+
+documents = [
+    "Returns are accepted within 7 days with a receipt.",
+    "Delivery is free for orders above 500 rupees.",
+    "The shop opens at 9 am and closes at 9 pm.",
+    "Gift cards are valid for one year and cannot be returned.",
+]
+common = {"a", "an", "the", "is", "are", "for", "at", "and", "with", "i", "can", "of", "to"}
+
+def words(text):
+    return set(re.findall(r"[a-z0-9]+", text.lower())) - common
+
+for question in ["Is delivery free for small orders?", "Can I return a gift card?"]:
+    print(question)
+    for number, document in enumerate(documents, 1):
+        shared = sorted(words(question) & words(document))
+        if shared:
+            print(f"  passage {number}: {len(shared)} shared ({', '.join(shared)})")
+```
+
+```js
+const documents = [
+  "Returns are accepted within 7 days with a receipt.",
+  "Delivery is free for orders above 500 rupees.",
+  "The shop opens at 9 am and closes at 9 pm.",
+  "Gift cards are valid for one year and cannot be returned.",
+];
+const common = new Set(["a", "an", "the", "is", "are", "for", "at", "and", "with", "i", "can", "of", "to"]);
+const words = (text) => new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => !common.has(w)));
+
+for (const question of ["Is delivery free for small orders?", "Can I return a gift card?"]) {
+  console.log(question);
+  documents.forEach((document, i) => {
+    const inDocument = words(document);
+    const shared = [...words(question)].filter((w) => inDocument.has(w)).sort();
+    if (shared.length) console.log(`  passage ${i + 1}: ${shared.length} shared (${shared.join(", ")})`);
+  });
+}
+```
+
+</Run>
+
+The first question works well. In the second, *return* did not match *returned* or *Returns*, and *card* did not match *cards*. Real systems search with **embeddings**, which can match meaning and not only spelling, often together with word search.
+
+## Build the prompt
+
+<Run title="Ground the answer">
+
+```python
+question = "Can I return a gift card?"
+found = [  # what the search step returned
+    "Gift cards are valid for one year and cannot be returned.",
+    "Returns are accepted within 7 days with a receipt.",
+]
+
+sources = "\n".join(f"[{n}] {text}" for n, text in enumerate(found, 1))
+prompt = f"""Answer using only the sources below, and give the source number.
+If the sources do not contain the answer, say "I don't know".
+
+Sources:
+{sources}
+
+Question: {question}"""
+
+print(prompt)
+```
+
+```js
+const question = "Can I return a gift card?";
+const found = [ // what the search step returned
+  "Gift cards are valid for one year and cannot be returned.",
+  "Returns are accepted within 7 days with a receipt.",
+];
+
+const sources = found.map((text, i) => `[${i + 1}] ${text}`).join("\n");
+const prompt = `Answer using only the sources below, and give the source number.
+If the sources do not contain the answer, say "I don't know".
+
+Sources:
+${sources}
+
+Question: ${question}`;
+
+console.log(prompt);
+```
+
+</Run>
+
+Source numbers let a reader **check** the answer. Permission to say "I don't know" makes inventing one less likely, though it does not rule it out.
+
+## When RAG goes wrong
+
+| Problem | What happens | Try |
+|---|---|---|
+| Wrong passage retrieved | A confident answer to the wrong question | Better search; test retrieval on its own |
+| Chunks too small | The needed context is cut off | Larger chunks, with some overlap |
+| Chunks too large | The useful line is buried | Smaller chunks |
+| Out-of-date documents | An old rule is quoted as current | Update the index when documents change |
+
+<Callout type="warning" title="Private documents">
+Search must only return what **this user** is allowed to see. A model will happily repeat anything placed in its prompt.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does retrieval add?",
+      options: [
+        "It retrains the model on your files",
+        "Relevant text from your documents into the prompt",
+        "More layers to the network",
+        "A guarantee of correct answers",
+      ],
+      answer: 1,
+      why: "The model itself is unchanged; it gets better material to work from.",
+    },
+    {
+      q: "The answer is wrong. What should you check first?",
+      options: [
+        "The colour of the interface",
+        "The temperature only",
+        "Whether the right passage was retrieved",
+        "The length of the question",
+      ],
+      answer: 2,
+      why: "If the passage was missing, no prompt wording can fix the answer.",
+    },
+    {
+      q: "Why overlap neighbouring chunks?",
+      options: [
+        "So a sentence cut at the edge is still whole somewhere",
+        "To save storage",
+        "To make search slower",
+        "Because models require it",
+      ],
+      answer: 0,
+      why: "Information near a boundary appears complete in one of the two chunks.",
+    },
+    {
+      q: "Search finds 'refund' passages for the question 'money back'. What kind of search can do that?",
+      options: ["Exact word matching", "Alphabetical sorting", "Binary search", "Embedding search"],
+      answer: 3,
+      why: "No words are shared, but the meanings are close.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Count shared words" level="easy">
+
+Both arguments are lists of words. Return how many **different** words appear in both.
+
+<Py>Name it `overlap(question, passage)`.</Py>
+<Js>Name it `overlap(question, passage)`.</Js>
+
+<Starter>
+
+```python
+def overlap(question, passage):
+    pass
+```
+
+```js
+function overlap(question, passage) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for q, p, want in [(["a", "b", "c"], ["c", "a", "d"], 2), (["x", "x"], ["x", "x", "x"], 1), ([], ["a"], 0), (["a"], [], 0), (["red", "bus"], ["blue", "car"], 0)]:
+    got = overlap(list(q), list(p))
+    assert got == want, f"overlap({q}, {p}) returned {got}, expected {want}"
+```
+
+```js
+for (const [q, p, want] of [[["a", "b", "c"], ["c", "a", "d"], 2], [["x", "x"], ["x", "x", "x"], 1], [[], ["a"], 0], [["a"], [], 0], [["red", "bus"], ["blue", "car"], 0]]) {
+  const got = overlap([...q], [...p]);
+  assert(got === want, `overlap(${JSON.stringify(q)}, ${JSON.stringify(p)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Sets remove repeats for you.</Hint>
+
+<Solution>
+
+```python
+def overlap(question, passage):
+    return len(set(question) & set(passage))
+```
+
+```js
+function overlap(question, passage) {
+  const inPassage = new Set(passage);
+  return [...new Set(question)].filter((w) => inPassage.has(w)).length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Cut into chunks" level="medium">
+
+Cut `words` into chunks of `size` words. Each chunk starts `size − over` words after the one before, so neighbours share `over` words. Stop once a chunk reaches the last word. `over` is smaller than `size`.
+
+<Py>Name it `chunk(words, size, over)`.</Py>
+<Js>Name it `chunk(words, size, over)`.</Js>
+
+<Starter>
+
+```python
+def chunk(words, size, over):
+    pass
+```
+
+```js
+function chunk(words, size, over) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+ten = list(range(1, 11))
+for words, size, over, want in [
+    (ten, 4, 1, [[1, 2, 3, 4], [4, 5, 6, 7], [7, 8, 9, 10]]),
+    (ten, 5, 0, [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10]]),
+    ([1, 2, 3, 4, 5], 3, 2, [[1, 2, 3], [2, 3, 4], [3, 4, 5]]),
+    ([1, 2, 3, 4, 5], 4, 0, [[1, 2, 3, 4], [5]]),
+    ([1, 2], 5, 1, [[1, 2]]),
+    ([], 3, 1, []),
+]:
+    got = chunk(list(words), size, over)
+    assert got == want, f"chunk({words}, {size}, {over}) returned {got}, expected {want}"
+```
+
+```js
+const ten = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+for (const [words, size, over, want] of [
+  [ten, 4, 1, [[1, 2, 3, 4], [4, 5, 6, 7], [7, 8, 9, 10]]],
+  [ten, 5, 0, [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10]]],
+  [[1, 2, 3, 4, 5], 3, 2, [[1, 2, 3], [2, 3, 4], [3, 4, 5]]],
+  [[1, 2, 3, 4, 5], 4, 0, [[1, 2, 3, 4], [5]]],
+  [[1, 2], 5, 1, [[1, 2]]],
+  [[], 3, 1, []],
+]) {
+  const got = chunk([...words], size, over);
+  assert(JSON.stringify(got) === JSON.stringify(want), `chunk(${JSON.stringify(words)}, ${size}, ${over}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Move a start position forward by `size − over` each time.</Hint>
+
+<Hint>After adding a chunk, stop if `start + size` has reached the number of words.</Hint>
+
+<Solution>
+
+```python
+def chunk(words, size, over):
+    chunks = []
+    start = 0
+    while start < len(words):
+        chunks.append(words[start : start + size])
+        if start + size >= len(words):
+            break
+        start += size - over
+    return chunks
+```
+
+```js
+function chunk(words, size, over) {
+  const chunks = [];
+  for (let start = 0; start < words.length; start += size - over) {
+    chunks.push(words.slice(start, start + size));
+    if (start + size >= words.length) break;
+  }
+  return chunks;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Retrieve the best" level="hard">
+
+`passages` is a list of word lists. Score each by the number of different words it shares with `question`. Return the **positions** of the best `k`, highest score first, smaller position first on a tie. Leave out passages that share nothing.
+
+<Py>Name it `retrieve(question, passages, k)`.</Py>
+<Js>Name it `retrieve(question, passages, k)`.</Js>
+
+<Starter>
+
+```python
+def retrieve(question, passages, k):
+    pass
+```
+
+```js
+function retrieve(question, passages, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+passages = [["opening", "hours"], ["free", "delivery"], ["delivery", "free", "orders"], ["gift", "cards"]]
+for question, k, want in [
+    (["free", "delivery", "orders"], 2, [2, 1]),
+    (["free", "delivery"], 5, [1, 2]),
+    (["gift"], 1, [3]),
+    (["parking"], 3, []),
+    (["hours", "gift"], 2, [0, 3]),
+]:
+    got = retrieve(list(question), [list(p) for p in passages], k)
+    assert got == want, f"retrieve({question}, passages, {k}) returned {got}, expected {want}"
+```
+
+```js
+const passages = [["opening", "hours"], ["free", "delivery"], ["delivery", "free", "orders"], ["gift", "cards"]];
+for (const [question, k, want] of [
+  [["free", "delivery", "orders"], 2, [2, 1]],
+  [["free", "delivery"], 5, [1, 2]],
+  [["gift"], 1, [3]],
+  [["parking"], 3, []],
+  [["hours", "gift"], 2, [0, 3]],
+]) {
+  const got = retrieve([...question], passages.map((p) => [...p]), k);
+  assert(JSON.stringify(got) === JSON.stringify(want), `retrieve(${JSON.stringify(question)}, passages, ${k}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Work out a score for every position first.</Hint>
+
+<Hint>Remove the positions with score 0, sort by score from high to low and then by position, and keep the first `k`.</Hint>
+
+<Solution>
+
+```python
+def retrieve(question, passages, k):
+    scores = [len(set(question) & set(p)) for p in passages]
+    found = [i for i in range(len(passages)) if scores[i] > 0]
+    return sorted(found, key=lambda i: (-scores[i], i))[:k]
+```
+
+```js
+function retrieve(question, passages, k) {
+  const asked = [...new Set(question)];
+  const scores = passages.map((p) => asked.filter((w) => p.includes(w)).length);
+  return scores
+    .map((_, i) => i)
+    .filter((i) => scores[i] > 0)
+    .sort((a, b) => scores[b] - scores[a] || a - b)
+    .slice(0, k);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- RAG = **retrieve** relevant text, then **generate** from it.
+- Retrieval quality decides answer quality.
+- Ask for **source numbers**, allow "I don't know", and still check.
+- Only retrieve what the user may see.
+
+</Callout>

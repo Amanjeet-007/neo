@@ -1,0 +1,360 @@
+Your phone sorts messages into spam and not spam. You will build a small version: turn each message into numbers, train **logistic regression** on them, and check honestly where it goes wrong.
+
+Press **Run** to see the finished project. Then build it in three steps.
+
+<Run title="The finished classifier">
+
+```python
+import math
+import re
+
+spam = [
+    "win a free prize now", "free entry claim your cash", "claim your free reward now",
+    "urgent you won cash call now", "cheap loan apply now", "win cash prize today",
+    "you have won a free phone", "exclusive offer claim now", "urgent offer free cash",
+]
+ham = [  # "ham" means a normal message
+    "lunch at one today", "are you coming home", "meeting moved to monday",
+    "can you send the notes", "happy birthday see you tonight", "the report is ready for review",
+    "see you at the station", "did you finish the homework", "mum asked you to call",
+]
+test = [  # message, 1 = spam
+    ("claim your free cash prize", 1), ("you won a cheap phone", 1), ("limited deal click here", 1),
+    ("see you at lunch", 0), ("send me the report today", 0), ("call me when you are free", 0),
+]
+
+def words(text):
+    return re.findall(r"[a-z]+", text.lower())
+
+train = [(m, 1) for m in spam] + [(m, 0) for m in ham]
+every = [w for m, _ in train for w in set(words(m))]
+vocab = sorted({w for w in every if every.count(w) >= 2})
+
+def features(text):
+    present = set(words(text))
+    return [int(w in present) for w in vocab]
+
+def probability(row, w, b):
+    return 1 / (1 + math.exp(-(sum(x * wj for x, wj in zip(row, w)) + b)))
+
+X = [features(m) for m, _ in train]
+y = [label for _, label in train]
+w, b, n = [0.0] * len(vocab), 0.0, len(X)
+for step in range(500):
+    errors = [probability(row, w, b) - t for row, t in zip(X, y)]
+    w = [wj - 0.5 * sum(e * row[j] for e, row in zip(errors, X)) / n for j, wj in enumerate(w)]
+    b -= 0.5 * sum(errors) / n
+
+ranked = sorted(zip(vocab, w), key=lambda item: item[1])
+print("vocabulary:", len(vocab), "words")
+print("most spammy:", ", ".join(word for word, _ in ranked[::-1][:4]))
+print()
+for message, label in test:
+    p = probability(features(message), w, b)
+    mark = "ok   " if int(p >= 0.5) == label else "WRONG"
+    print(f"{mark} {p:>4.0%} spam  {message}")
+```
+
+```js
+const spam = [
+  "win a free prize now", "free entry claim your cash", "claim your free reward now",
+  "urgent you won cash call now", "cheap loan apply now", "win cash prize today",
+  "you have won a free phone", "exclusive offer claim now", "urgent offer free cash",
+];
+const ham = [ // "ham" means a normal message
+  "lunch at one today", "are you coming home", "meeting moved to monday",
+  "can you send the notes", "happy birthday see you tonight", "the report is ready for review",
+  "see you at the station", "did you finish the homework", "mum asked you to call",
+];
+const test = [ // message, 1 = spam
+  ["claim your free cash prize", 1], ["you won a cheap phone", 1], ["limited deal click here", 1],
+  ["see you at lunch", 0], ["send me the report today", 0], ["call me when you are free", 0],
+];
+
+const words = (text) => text.toLowerCase().match(/[a-z]+/g) ?? [];
+
+const train = [...spam.map((m) => [m, 1]), ...ham.map((m) => [m, 0])];
+const every = train.flatMap(([m]) => [...new Set(words(m))]);
+const vocab = [...new Set(every.filter((w) => every.indexOf(w) !== every.lastIndexOf(w)))].sort();
+
+const features = (text) => {
+  const present = new Set(words(text));
+  return vocab.map((w) => Number(present.has(w)));
+};
+const probability = (row, w, b) => 1 / (1 + Math.exp(-row.reduce((s, x, j) => s + x * w[j], b)));
+
+const X = train.map(([m]) => features(m));
+const y = train.map(([, label]) => label);
+let w = vocab.map(() => 0);
+let b = 0;
+const n = X.length;
+for (let step = 0; step < 500; step++) {
+  const errors = X.map((row, i) => probability(row, w, b) - y[i]);
+  w = w.map((wj, j) => wj - (0.5 * errors.reduce((s, e, i) => s + e * X[i][j], 0)) / n);
+  b -= (0.5 * errors.reduce((s, e) => s + e, 0)) / n;
+}
+
+const ranked = vocab.map((word, j) => [word, w[j]]).sort((a, c) => c[1] - a[1]);
+console.log("vocabulary:", vocab.length, "words");
+console.log("most spammy:", ranked.slice(0, 4).map(([word]) => word).join(", "));
+console.log("");
+for (const [message, label] of test) {
+  const p = probability(features(message), w, b);
+  const mark = Number(p >= 0.5) === label ? "ok   " : "WRONG";
+  console.log(`${mark} ${String(Math.round(p * 100)).padStart(3)}% spam  ${message}`);
+}
+```
+
+</Run>
+
+## Look at the mistakes
+
+Read the `WRONG` line. The message uses words the model **never saw** in training, so they count for nothing. No model can use what it has not learned: it needs more and fresher examples.
+
+This is also why real spam filters keep learning: spammers change their words.
+
+<Callout type="warning" title="Not all mistakes cost the same">
+Spam in your inbox is annoying. A real message hidden in the spam folder can mean a missed job offer. Filters often use a threshold **above** 0.5 for this reason.
+</Callout>
+
+## Step 1: split into words
+
+<Task title="Step 1: Tokenise" level="easy" id="step-1">
+
+Return the words of a message in order, in lower case. A word is a run of the letters a to z; everything else separates words.
+
+<Py>Name it `words(text)`.</Py>
+<Js>Name it `words(text)`.</Js>
+
+<Starter>
+
+```python
+import re
+
+def words(text):
+    pass
+```
+
+```js
+function words(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, want in [("Win a FREE prize!", ["win", "a", "free", "prize"]), ("call 99999 now...", ["call", "now"]), ("", []), ("don't", ["don", "t"])]:
+    got = words(text)
+    assert got == want, f"words({text!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [text, want] of [["Win a FREE prize!", ["win", "a", "free", "prize"]], ["call 99999 now...", ["call", "now"]], ["", []], ["don't", ["don", "t"]]]) {
+  const got = words(text);
+  assert(JSON.stringify(got) === JSON.stringify(want), `words(${JSON.stringify(text)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Turn the text into lower case first.</Hint>
+
+<Hint><Py>`re.findall(r"[a-z]+", ...)` returns every run of letters.</Py><Js>`.match(/[a-z]+/g)` returns every run of letters, or `null` when there are none.</Js></Hint>
+
+<Solution>
+
+```python
+import re
+
+def words(text):
+    return re.findall(r"[a-z]+", text.lower())
+```
+
+```js
+function words(text) {
+  return text.toLowerCase().match(/[a-z]+/g) ?? [];
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 2: words into numbers
+
+<Task title="Step 2: Build the features" level="medium" id="step-2">
+
+Given a message and a list of `vocab` words, return one number per vocab word: `1` if the message contains that **whole word** (ignoring case), otherwise `0`.
+
+<Py>Name it `features(text, vocab)`.</Py>
+<Js>Name it `features(text, vocab)`.</Js>
+
+<Starter>
+
+```python
+import re
+
+def features(text, vocab):
+    pass
+```
+
+```js
+function features(text, vocab) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+vocab = ["cash", "free", "lunch", "now"]
+for text, want in [("FREE cash now", [1, 1, 0, 1]), ("lunch?", [0, 0, 1, 0]), ("freedom is not free", [0, 1, 0, 0]), ("cashier knows", [0, 0, 0, 0]), ("", [0, 0, 0, 0]), ("free free free", [0, 1, 0, 0])]:
+    got = features(text, vocab)
+    assert got == want, f"features({text!r}, vocab) returned {got}, expected {want}"
+```
+
+```js
+const vocab = ["cash", "free", "lunch", "now"];
+for (const [text, want] of [["FREE cash now", [1, 1, 0, 1]], ["lunch?", [0, 0, 1, 0]], ["freedom is not free", [0, 1, 0, 0]], ["cashier knows", [0, 0, 0, 0]], ["", [0, 0, 0, 0]], ["free free free", [0, 1, 0, 0]]]) {
+  const got = features(text, vocab);
+  assert(JSON.stringify(got) === JSON.stringify(want), `features(${JSON.stringify(text)}, vocab) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Split the message into words first, as in step 1. Searching inside the raw text would find "free" in "freedom".</Hint>
+
+<Hint>For each vocab word, check whether it is in your list of words.</Hint>
+
+<Solution>
+
+```python
+import re
+
+def features(text, vocab):
+    present = set(re.findall(r"[a-z]+", text.lower()))
+    return [1 if word in present else 0 for word in vocab]
+```
+
+```js
+function features(text, vocab) {
+  const present = new Set(text.toLowerCase().match(/[a-z]+/g) ?? []);
+  return vocab.map((word) => (present.has(word) ? 1 : 0));
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 3: count the two kinds of mistake
+
+<Task title="Step 3: Score the filter" level="hard" id="step-3">
+
+You get spam probabilities, the true labels (1 = spam) and a threshold. A message is called spam when its probability is **at least** the threshold. Return `[correct, spam_missed, real_blocked]`:
+
+- `correct`: how many answers are right
+- `spam_missed`: spam that got through
+- `real_blocked`: normal messages marked as spam
+
+<Py>Name it `score(probs, labels, threshold)`.</Py>
+<Js>Name it `score(probs, labels, threshold)`.</Js>
+
+<Starter>
+
+```python
+def score(probs, labels, threshold):
+    pass
+```
+
+```js
+function score(probs, labels, threshold) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+probs, labels = [0.9, 0.6, 0.4, 0.1], [1, 0, 1, 0]
+for t, want in [(0.5, [2, 1, 1]), (0.8, [3, 1, 0]), (0.2, [3, 0, 1]), (0.9, [3, 1, 0]), (0.0, [2, 0, 2])]:
+    got = score(list(probs), list(labels), t)
+    assert got is not None and list(got) == want, f"score(probs, labels, {t}) returned {got}, expected {want}"
+got = score([], [], 0.5)
+assert list(got) == [0, 0, 0], f"no messages should give [0, 0, 0], got {got}"
+```
+
+```js
+const probs = [0.9, 0.6, 0.4, 0.1];
+const labels = [1, 0, 1, 0];
+for (const [t, want] of [[0.5, [2, 1, 1]], [0.8, [3, 1, 0]], [0.2, [3, 0, 1]], [0.9, [3, 1, 0]], [0, [2, 0, 2]]]) {
+  const got = score([...probs], [...labels], t);
+  assert(JSON.stringify(got) === JSON.stringify(want), `score(probs, labels, ${t}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const got = score([], [], 0.5);
+assert(JSON.stringify(got) === "[0,0,0]", `no messages should give [0,0,0], got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>For each message, first decide: spam if `probability >= threshold`.</Hint>
+
+<Hint>Compare with the label. Right answers add to `correct`; otherwise the label tells you which kind of mistake it was.</Hint>
+
+<Solution>
+
+```python
+def score(probs, labels, threshold):
+    correct = missed = blocked = 0
+    for p, label in zip(probs, labels):
+        guess = 1 if p >= threshold else 0
+        if guess == label:
+            correct += 1
+        elif label == 1:
+            missed += 1
+        else:
+            blocked += 1
+    return [correct, missed, blocked]
+```
+
+```js
+function score(probs, labels, threshold) {
+  let correct = 0;
+  let missed = 0;
+  let blocked = 0;
+  probs.forEach((p, i) => {
+    const guess = p >= threshold ? 1 : 0;
+    if (guess === labels[i]) correct++;
+    else if (labels[i] === 1) missed++;
+    else blocked++;
+  });
+  return [correct, missed, blocked];
+}
+```
+
+</Solution>
+
+</Task>
+
+## Take it further
+
+- Add a few messages of your own to the test list. Which ones fool it?
+- Add the word "limited" to two spam training messages. Does the wrong answer change?
+- Change the threshold to 0.8. Which kind of mistake goes down, and which goes up?
+
+<Callout type="recap">
+
+- Text becomes numbers: here, **one yes/no feature per word**.
+- Logistic regression learns which words push towards spam.
+- Words never seen in training tell the model **nothing**.
+- Count **both** kinds of mistake, and choose the threshold by which one hurts more.
+
+</Callout>

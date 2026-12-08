@@ -1,0 +1,312 @@
+A factory wants to know which machines are **about to fail**, from their temperature and vibration. You have three candidate models. Your job is to pick one and **defend the choice with numbers**.
+
+Press **Run** to see the finished comparison. Then build the tools yourself in three steps.
+
+<Run title="Three models, one fair test">
+
+```python
+import math
+
+machines = [  # temperature, vibration, failed (1 = yes)
+    (60, 3, 0), (78, 7, 1), (65, 2, 0), (58, 4, 0), (72, 3, 0), (63, 3, 0),
+    (82, 8, 1), (69, 4, 0), (55, 2, 0), (78, 3, 0), (61, 5, 0), (66, 8, 1),
+    (64, 3, 1), (67, 3, 0), (59, 2, 0), (71, 4, 0), (64, 4, 0), (85, 6, 1),
+    (57, 3, 0), (73, 2, 0), (62, 2, 0), (76, 7, 0), (74, 9, 1), (56, 4, 0),
+]
+
+def never_fails(train, temp, vib):
+    return 0
+
+def hot_rule(train, temp, vib):
+    return int(temp > 70)
+
+def neighbours(train, temp, vib):
+    def distance(m):
+        return math.hypot((m[0] - temp) / 30, (m[1] - vib) / 7)  # scale both features
+    votes = sum(m[2] for m in sorted(train, key=distance)[:3])
+    return int(votes >= 2)
+
+for name, model in [("never fails", never_fails), ("hot rule", hot_rule), ("3 neighbours", neighbours)]:
+    tp = fp = fn = tn = 0
+    for fold in range(4):  # 4-fold cross-validation
+        train = [m for i, m in enumerate(machines) if i % 4 != fold]
+        for temp, vib, failed in [m for i, m in enumerate(machines) if i % 4 == fold]:
+            said = model(train, temp, vib)
+            tp += said and failed
+            fp += said and not failed
+            fn += not said and failed
+            tn += not said and not failed
+    precision = tp / (tp + fp) if tp + fp else 0
+    recall = tp / (tp + fn)
+    print(f"{name:<13} accuracy {(tp + tn) / len(machines):.0%}  precision {precision:.0%}  recall {recall:.0%}")
+```
+
+```js
+const machines = [ // temperature, vibration, failed (1 = yes)
+  [60, 3, 0], [78, 7, 1], [65, 2, 0], [58, 4, 0], [72, 3, 0], [63, 3, 0],
+  [82, 8, 1], [69, 4, 0], [55, 2, 0], [78, 3, 0], [61, 5, 0], [66, 8, 1],
+  [64, 3, 1], [67, 3, 0], [59, 2, 0], [71, 4, 0], [64, 4, 0], [85, 6, 1],
+  [57, 3, 0], [73, 2, 0], [62, 2, 0], [76, 7, 0], [74, 9, 1], [56, 4, 0],
+];
+
+const neverFails = () => 0;
+const hotRule = (train, temp) => Number(temp > 70);
+const neighbours = (train, temp, vib) => {
+  const distance = (m) => Math.hypot((m[0] - temp) / 30, (m[1] - vib) / 7); // scale both features
+  const votes = [...train].sort((a, b) => distance(a) - distance(b)).slice(0, 3).reduce((s, m) => s + m[2], 0);
+  return Number(votes >= 2);
+};
+
+const percent = (v) => `${Math.round(v * 100)}%`;
+for (const [name, model] of [["never fails", neverFails], ["hot rule", hotRule], ["3 neighbours", neighbours]]) {
+  let tp = 0;
+  let fp = 0;
+  let fn = 0;
+  let tn = 0;
+  for (let fold = 0; fold < 4; fold++) { // 4-fold cross-validation
+    const train = machines.filter((_, i) => i % 4 !== fold);
+    for (const [temp, vib, failed] of machines.filter((_, i) => i % 4 === fold)) {
+      const said = model(train, temp, vib);
+      if (said && failed) tp++;
+      else if (said) fp++;
+      else if (failed) fn++;
+      else tn++;
+    }
+  }
+  const precision = tp + fp ? tp / (tp + fp) : 0;
+  console.log(`${name.padEnd(13)} accuracy ${percent((tp + tn) / machines.length)}  precision ${percent(precision)}  recall ${percent(tp / (tp + fn))}`);
+}
+```
+
+</Run>
+
+## Read the table before choosing
+
+- **never fails** is 75% accurate and finds **nothing**. This is why accuracy alone is not enough.
+- **hot rule** is easy to explain, and has *lower* accuracy than doing nothing. Yet it finds 4 of the 6 failures, with 5 false alarms.
+- **3 neighbours** uses both features. It finds 5 of the 6, with 1 false alarm. It is the best here, and still not perfect.
+
+A surprise breakdown stops the whole line, so a **miss** costs far more than an unnecessary check. That makes **recall** the first thing to look at, then precision.
+
+## Step 1: score one model
+
+<Task title="Step 1: Three scores" level="easy" id="step-1">
+
+Labels are 1 or 0. Return `[accuracy, precision, recall]`. Precision or recall is `0` when it would divide by zero. The lists are not empty.
+
+<Py>Name it `scores(actual, predicted)`.</Py>
+<Js>Name it `scores(actual, predicted)`.</Js>
+
+<Starter>
+
+```python
+def scores(actual, predicted):
+    pass
+```
+
+```js
+function scores(actual, predicted) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, p, want in [([1, 1, 0, 0], [1, 0, 1, 0], [0.5, 0.5, 0.5]), ([1, 0, 0, 0], [0, 0, 0, 0], [0.75, 0, 0]), ([1, 1], [1, 1], [1, 1, 1]), ([0, 0], [1, 0], [0.5, 0, 0])]:
+    got = scores(list(a), list(p))
+    assert got is not None and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"scores({a}, {p}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, p, want] of [[[1, 1, 0, 0], [1, 0, 1, 0], [0.5, 0.5, 0.5]], [[1, 0, 0, 0], [0, 0, 0, 0], [0.75, 0, 0]], [[1, 1], [1, 1], [1, 1, 1]], [[0, 0], [1, 0], [0.5, 0, 0]]]) {
+  const got = scores([...a], [...p]);
+  assert(Array.isArray(got) && got.every((g, i) => Math.abs(g - want[i]) < 1e-9), `scores(${JSON.stringify(a)}, ${JSON.stringify(p)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Count TP, FP and FN first. Accuracy is the share of equal pairs.</Hint>
+
+<Solution>
+
+```python
+def scores(actual, predicted):
+    pairs = list(zip(actual, predicted))
+    tp, fp, fn = pairs.count((1, 1)), pairs.count((0, 1)), pairs.count((1, 0))
+    accuracy = sum(a == p for a, p in pairs) / len(pairs)
+    return [accuracy, tp / (tp + fp) if tp + fp else 0, tp / (tp + fn) if tp + fn else 0]
+```
+
+```js
+function scores(actual, predicted) {
+  const count = (a, p) => actual.filter((v, i) => v === a && predicted[i] === p).length;
+  const tp = count(1, 1);
+  const fp = count(0, 1);
+  const fn = count(1, 0);
+  const accuracy = actual.filter((a, i) => a === predicted[i]).length / actual.length;
+  return [accuracy, tp + fp ? tp / (tp + fp) : 0, tp + fn ? tp / (tp + fn) : 0];
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 2: a fair prediction for every row
+
+<Task title="Step 2: Cross-validated predictions" level="hard" id="step-2">
+
+Return one prediction for **every** item, each made without having seen that item. Item `i` is in fold `i % k`. For each item call `predict(train, item)`, where `train` holds the items of all **other folds**. The result must be in the original order.
+
+<Py>Name it `cross_predict(items, k, predict)`.</Py>
+<Js>Name it `crossPredict(items, k, predict)`.</Js>
+
+<Starter>
+
+```python
+def cross_predict(items, k, predict):
+    pass
+```
+
+```js
+function crossPredict(items, k, predict) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = cross_predict([10, 20, 30, 40, 50], 2, lambda train, item: sum(train))
+assert got == [60, 90, 60, 90, 60], f"items 0, 2, 4 train on [20, 40]; items 1, 3 train on [10, 30, 50]. Got {got}"
+got = cross_predict(["a", "b", "c"], 3, lambda train, item: item in train)
+assert got == [False, False, False], f"an item must never be in its own training list, got {got}"
+```
+
+```js
+let got = crossPredict([10, 20, 30, 40, 50], 2, (train) => train.reduce((s, x) => s + x, 0));
+assert(JSON.stringify(got) === "[60,90,60,90,60]", `items 0, 2, 4 train on [20, 40]; items 1, 3 train on [10, 30, 50]. Got ${JSON.stringify(got)}`);
+got = crossPredict(["a", "b", "c"], 3, (train, item) => train.includes(item));
+assert(JSON.stringify(got) === "[false,false,false]", `an item must never be in its own training list, got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>For the item at position `i`, the training list is every item whose position `j` has `j % k` different from `i % k`.</Hint>
+
+<Hint>Walk through the items in order and collect the predictions. Then the order takes care of itself.</Hint>
+
+<Solution>
+
+```python
+def cross_predict(items, k, predict):
+    result = []
+    for i, item in enumerate(items):
+        train = [other for j, other in enumerate(items) if j % k != i % k]
+        result.append(predict(train, item))
+    return result
+```
+
+```js
+function crossPredict(items, k, predict) {
+  return items.map((item, i) => predict(items.filter((_, j) => j % k !== i % k), item));
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 3: make the decision
+
+<Task title="Step 3: Choose the model" level="medium" id="step-3">
+
+`results` is a list of `[name, precision, recall]`. Among the models whose recall is **at least** `min_recall`, return the name with the highest precision. On a tie keep the first. If none qualifies, return <Py>`None`</Py><Js>`null`</Js>.
+
+<Py>Name it `choose(results, min_recall)`.</Py>
+<Js>Name it `choose(results, minRecall)`.</Js>
+
+<Starter>
+
+```python
+def choose(results, min_recall):
+    pass
+```
+
+```js
+function choose(results, minRecall) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+results = [["lazy", 0, 0], ["rule", 0.6, 0.7], ["knn", 0.8, 0.9], ["eager", 0.3, 1.0]]
+for r, want in [(0.8, "knn"), (0.95, "eager"), (0.0, "knn")]:
+    got = choose(results, r)
+    assert got == want, f"with min_recall {r} expected {want!r}, got {got!r}"
+assert choose(results, 1.1) is None, "when no model qualifies, return None"
+got = choose([["a", 0.5, 1], ["b", 0.5, 1]], 0.9)
+assert got == "a", f"on a tie keep the first, got {got!r}"
+```
+
+```js
+const results = [["lazy", 0, 0], ["rule", 0.6, 0.7], ["knn", 0.8, 0.9], ["eager", 0.3, 1.0]];
+for (const [r, want] of [[0.8, "knn"], [0.95, "eager"], [0, "knn"]]) {
+  const got = choose(results, r);
+  assert(got === want, `with minRecall ${r} expected "${want}", got ${JSON.stringify(got)}`);
+}
+assert(choose(results, 1.1) === null, "when no model qualifies, return null");
+const got = choose([["a", 0.5, 1], ["b", 0.5, 1]], 0.9);
+assert(got === "a", `on a tie keep the first, got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>First keep only the models that meet the recall requirement.</Hint>
+
+<Hint>Then look for the highest precision, replacing your choice only when it is strictly higher.</Hint>
+
+<Solution>
+
+```python
+def choose(results, min_recall):
+    good = [r for r in results if r[2] >= min_recall]
+    return max(good, key=lambda r: r[1])[0] if good else None
+```
+
+```js
+function choose(results, minRecall) {
+  let best = null;
+  for (const row of results) {
+    if (row[2] >= minRecall && (best === null || row[1] > best[1])) best = row;
+  }
+  return best ? best[0] : null;
+}
+```
+
+</Solution>
+
+</Task>
+
+## Defend your choice
+
+Write two or three sentences, as if to the factory manager. Say which model you pick, which mistake it still makes, how often, and what data would make you more confident. Twenty-four machines is **very little** data, so say that too.
+
+<Callout type="recap">
+
+- Compare models on the **same folds**.
+- Look at precision and recall, not accuracy alone.
+- Let the **cost of each mistake** decide which score comes first.
+- State what your numbers cannot promise.
+
+</Callout>
