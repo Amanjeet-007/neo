@@ -1,0 +1,378 @@
+export const meetingSteps = (() => {
+  const meetings = [[1, 4], [3, 5], [0, 6], [5, 7], [8, 9], [5, 9]];
+  const array = meetings.map(([s, e]) => `${s}-${e}`);
+  const steps = [{ array, vars: { "free from": 0 }, note: "One room, many meetings, sorted by the time they END. Pick as many as you can." }];
+  const taken = [];
+  const skipped = [];
+  let free = 0;
+  meetings.forEach(([start, end], i) => {
+    const fits = start >= free;
+    if (fits) {
+      taken.push(i);
+      free = end;
+    } else {
+      skipped.push(i);
+    }
+    steps.push({
+      array,
+      pointers: { i },
+      found: [...taken],
+      dim: [...skipped],
+      vars: { "free from": free },
+      note: fits ? `${start} to ${end} starts when the room is free. Take it: the room is busy until ${end}.` : `${start} to ${end} starts before ${free}. It clashes, so skip it.`,
+    });
+  });
+  steps.push({ array, found: [...taken], dim: [...skipped], vars: { meetings: taken.length }, note: `${taken.length} meetings. Ending early always leaves the most room for the rest.` });
+  return steps;
+})();
+
+When you give change, you hand over the biggest note that fits, then the next biggest. You never reconsider. A **greedy** method makes the choice that looks best **right now**. It is short and fast, and sometimes completely wrong. The skill is knowing which.
+
+<KeyTerms
+  terms={[
+    { term: "Greedy method", def: "Build an answer by repeatedly taking the best-looking choice, never going back." },
+    { term: "Counterexample", def: "One input where a method gives the wrong answer. A single one is enough to reject it." },
+    { term: "Exchange argument", def: "Showing that any best answer can be changed to include your choice without getting worse." },
+  ]}
+/>
+
+## Which choice is "best"?
+
+You want as many meetings as possible in one room. Take the earliest start? The shortest? The one that ends first? Only one of these is right.
+
+<Run title="Three greedy ideas">
+
+```python
+def choose(meetings, key):
+    taken = []
+    for start, end in sorted(meetings, key=key):
+        if all(end <= s or start >= e for s, e in taken):
+            taken.append((start, end))
+    return len(taken)
+
+ideas = {
+    "earliest start": lambda m: m[0],
+    "shortest": lambda m: m[1] - m[0],
+    "ends first": lambda m: m[1],
+}
+
+for meetings in [[(0, 10), (1, 3), (4, 6), (7, 9)], [(0, 5), (4, 7), (6, 11)]]:
+    print(meetings)
+    for name, key in ideas.items():
+        print(f"  {name:<15} {choose(meetings, key)}")
+```
+
+```js
+function choose(meetings, key) {
+  const taken = [];
+  for (const [start, end] of [...meetings].sort((a, b) => key(a) - key(b))) {
+    if (taken.every(([s, e]) => end <= s || start >= e)) taken.push([start, end]);
+  }
+  return taken.length;
+}
+
+const ideas = [
+  ["earliest start", (m) => m[0]],
+  ["shortest", (m) => m[1] - m[0]],
+  ["ends first", (m) => m[1]],
+];
+
+for (const meetings of [[[0, 10], [1, 3], [4, 6], [7, 9]], [[0, 5], [4, 7], [6, 11]]]) {
+  console.log(JSON.stringify(meetings));
+  for (const [name, key] of ideas) console.log(`  ${name.padEnd(15)} ${choose(meetings, key)}`);
+}
+```
+
+</Run>
+
+"Earliest start" fails on the first list and "shortest" fails on the second. **Ends first** gets both.
+
+<ArrayTrace title="Take the meeting that ends first" steps={meetingSteps} />
+
+## Why it is safe
+
+Take any best schedule. Swap its first meeting for the one that ends earliest. The room becomes free **no later** than before, so everything after still fits. The greedy choice never costs you anything. That is an **exchange argument**.
+
+## When it fails
+
+With coins of 1, 3 and 4, making 6 greedily gives `4 + 1 + 1`: three coins, although `3 + 3` uses two. The big coin left an awkward remainder. When a choice now can spoil the choices later, you need **dynamic programming**, the next module.
+
+<Callout type="tip" title="Before you trust a greedy idea">
+Spend two minutes trying to **break** it with tiny inputs. If you can't, look for the reason it is safe.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What makes a method greedy?",
+      options: [
+        "It uses a lot of memory",
+        "It takes the best-looking choice and never goes back",
+        "It tries every combination",
+        "It always uses recursion",
+      ],
+      answer: 1,
+      why: "No choice is ever undone, which is why it is fast, and why it can be wrong.",
+    },
+    {
+      q: "How do you show a greedy idea is wrong?",
+      options: ["Run it twice", "Make it faster", "Find one input where it gives a worse answer", "Count its lines"],
+      answer: 2,
+      why: "One counterexample is enough.",
+    },
+    {
+      q: "To fit the most meetings in one room, which do you take first?",
+      options: ["The one that ends first", "The longest", "The one that starts last", "Any of them"],
+      answer: 0,
+      why: "It leaves the most time for everything else.",
+    },
+    {
+      q: "Coins are 1, 5 and 11, and you need 15. What does greedy use?",
+      options: ["`3` coins", "`15` coins", "`2` coins", "`5` coins, although 3 is possible"],
+      answer: 3,
+      why: "Greedy takes 11 then four 1s. Three 5s is better.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Hand out the biscuits" level="easy">
+
+`needs[i]` is the smallest biscuit size that will satisfy child `i`, and `sizes` lists the biscuits. Each child gets at most one biscuit and each biscuit goes to one child. Return the most children you can satisfy.
+
+<Py>Name it `satisfied(needs, sizes)`.</Py>
+<Js>Name it `satisfied(needs, sizes)`.</Js>
+
+<Starter>
+
+```python
+def satisfied(needs, sizes):
+    pass
+```
+
+```js
+function satisfied(needs, sizes) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for needs, sizes, want in [([1, 2, 3], [1, 1], 1), ([1, 2], [1, 2, 3], 2), ([], [1], 0), ([5], [], 0), ([10, 9, 8, 7], [5, 6, 7, 8], 2), ([2, 1, 3], [3, 1, 2], 3), ([4, 1], [2, 4], 2)]:
+    got = satisfied(list(needs), list(sizes))
+    assert got == want, f"satisfied({needs}, {sizes}) returned {got}, expected {want}"
+```
+
+```js
+for (const [needs, sizes, want] of [[[1, 2, 3], [1, 1], 1], [[1, 2], [1, 2, 3], 2], [[], [1], 0], [[5], [], 0], [[10, 9, 8, 7], [5, 6, 7, 8], 2], [[2, 1, 3], [3, 1, 2], 3], [[4, 1], [2, 4], 2]]) {
+  const got = satisfied([...needs], [...sizes]);
+  assert(got === want, `satisfied(${JSON.stringify(needs)}, ${JSON.stringify(sizes)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>A big biscuit wasted on an easy child may be missed later. Which child should the smallest biscuit try to satisfy?</Hint>
+
+<Hint>Sort both. Walk through the biscuits, and move to the next child only when one is satisfied.</Hint>
+
+<Solution>
+
+```python
+def satisfied(needs, sizes):
+    needs = sorted(needs)
+    child = 0
+    for size in sorted(sizes):
+        if child < len(needs) and size >= needs[child]:
+            child += 1
+    return child
+```
+
+```js
+function satisfied(needs, sizes) {
+  const wanted = [...needs].sort((a, b) => a - b);
+  let child = 0;
+  for (const size of [...sizes].sort((a, b) => a - b)) {
+    if (child < wanted.length && size >= wanted[child]) child++;
+  }
+  return child;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Most meetings in one room" level="medium">
+
+`meetings` is a list of `[start, end]` with `start < end`, in any order. Return the most you can hold with no overlap. A meeting may start exactly when another ends.
+
+<Py>Name it `most_meetings(meetings)`.</Py>
+<Js>Name it `mostMeetings(meetings)`.</Js>
+
+<Starter>
+
+```python
+def most_meetings(meetings):
+    pass
+```
+
+```js
+function mostMeetings(meetings) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for meetings, want in [([[1, 4], [3, 5], [0, 6], [5, 7], [8, 9], [5, 9]], 3), ([], 0), ([[1, 2], [2, 3], [3, 4]], 3), ([[0, 10], [1, 3], [4, 6], [7, 9]], 3), ([[0, 5], [4, 7], [6, 11]], 2), ([[1, 10], [1, 10]], 1), ([[-5, -1], [-1, 0]], 2)]:
+    got = most_meetings([list(m) for m in meetings])
+    assert got == want, f"most_meetings({meetings}) returned {got}, expected {want}"
+got = most_meetings([[i, i + 3] for i in range(50_000)])
+assert got == 16667, f"for 50,000 meetings expected 16667, got {got}"
+```
+
+```js
+for (const [meetings, want] of [[[[1, 4], [3, 5], [0, 6], [5, 7], [8, 9], [5, 9]], 3], [[], 0], [[[1, 2], [2, 3], [3, 4]], 3], [[[0, 10], [1, 3], [4, 6], [7, 9]], 3], [[[0, 5], [4, 7], [6, 11]], 2], [[[1, 10], [1, 10]], 1], [[[-5, -1], [-1, 0]], 2]]) {
+  const got = mostMeetings(meetings.map((m) => [...m]));
+  assert(got === want, `mostMeetings(${JSON.stringify(meetings)}) returned ${got}, expected ${want}`);
+}
+const got = mostMeetings(Array.from({ length: 50000 }, (_, i) => [i, i + 3]));
+assert(got === 16667, `for 50,000 meetings expected 16667, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Sort by the end time.</Hint>
+
+<Hint>Remember when the room is next free. Times can be negative, so start from the smallest possible value.</Hint>
+
+<Solution>
+
+```python
+def most_meetings(meetings):
+    free, count = float("-inf"), 0
+    for start, end in sorted(meetings, key=lambda m: m[1]):
+        if start >= free:
+            count += 1
+            free = end
+    return count
+```
+
+```js
+function mostMeetings(meetings) {
+  let free = -Infinity;
+  let count = 0;
+  for (const [start, end] of [...meetings].sort((a, b) => a[1] - b[1])) {
+    if (start >= free) {
+      count++;
+      free = end;
+    }
+  }
+  return count;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Can you reach the end?" level="hard">
+
+You stand on index 0 of `jumps`. From index `i` you may move forward by **up to** `jumps[i]` places. Return <Py>`True`</Py><Js>`true`</Js> if you can reach the last index. The list has at least one item, and the large test has 60,000.
+
+<Py>Name it `can_reach_end(jumps)`.</Py>
+<Js>Name it `canReachEnd(jumps)`.</Js>
+
+<Starter>
+
+```python
+def can_reach_end(jumps):
+    pass
+```
+
+```js
+function canReachEnd(jumps) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for jumps, want in [([2, 3, 1, 1, 4], True), ([3, 2, 1, 0, 4], False), ([0], True), ([0, 1], False), ([1, 1, 1], True), ([5, 0, 0, 0], True), ([2, 0, 0], True)]:
+    got = can_reach_end(list(jumps))
+    assert got == want, f"can_reach_end({jumps}) returned {got}, expected {want}"
+wall = list(range(60_000, 0, -1)) + [0, 1]
+began = time.perf_counter()
+got = can_reach_end(wall)
+seconds = time.perf_counter() - began
+assert got == False, f"every jump in the large list stops at a zero, expected False, got {got}"
+assert seconds < 1, f"Correct, but too slow: {seconds:.1f} s. One pass is enough."
+```
+
+```js
+for (const [jumps, want] of [[[2, 3, 1, 1, 4], true], [[3, 2, 1, 0, 4], false], [[0], true], [[0, 1], false], [[1, 1, 1], true], [[5, 0, 0, 0], true], [[2, 0, 0], true]]) {
+  const got = canReachEnd([...jumps]);
+  assert(got === want, `canReachEnd(${JSON.stringify(jumps)}) returned ${got}, expected ${want}`);
+}
+const wall = [...Array.from({ length: 60000 }, (_, i) => 60000 - i), 0, 1];
+const began = performance.now();
+const got = canReachEnd(wall);
+const ms = performance.now() - began;
+assert(got === false, `every jump in the large list stops at a zero, expected false, got ${got}`);
+assert(ms < 1000, `Correct, but too slow: ${Math.round(ms)} ms. One pass is enough.`);
+```
+
+</Tests>
+
+<Hint>You don't need to know which jumps to take. What single number describes how far you could possibly get?</Hint>
+
+<Hint>Walk along keeping the **furthest reachable** index. If you arrive at an index beyond it, you are stuck.</Hint>
+
+<Solution>
+
+```python
+def can_reach_end(jumps):
+    furthest = 0
+    for i, jump in enumerate(jumps):
+        if i > furthest:
+            return False
+        furthest = max(furthest, i + jump)
+    return True
+```
+
+```js
+function canReachEnd(jumps) {
+  let furthest = 0;
+  for (let i = 0; i < jumps.length; i++) {
+    if (i > furthest) return false;
+    furthest = Math.max(furthest, i + jumps[i]);
+  }
+  return true;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Greedy takes the best-looking choice and **never goes back**.
+- Choosing **what "best" means** is the whole puzzle.
+- Try to **break** your idea before trusting it.
+- If a choice can spoil later ones, use **dynamic programming**.
+
+</Callout>

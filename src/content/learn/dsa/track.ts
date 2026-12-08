@@ -1,19 +1,11 @@
 import type { Track } from "@/modules/learn/learn.types";
 
-const soon = (slug: string, title: string, summary: string, minutes = 20) => ({
-  slug,
-  title,
-  summary,
-  minutes,
-  ready: false,
-});
-
 export const dsaTrack: Track = {
   slug: "dsa",
   title: "Data Structures & Algorithms",
   tagline: "Think like a problem solver, one picture at a time.",
   description:
-    "Big-O, arrays, hashing, two pointers, sliding window, prefix sums, searching, sorting, trees, graphs and dynamic programming. Every idea comes with a step-by-step animation you can play, pause and rewind, then auto-graded problems in Python or JavaScript.",
+    "Big-O, arrays, hashing, two pointers, sliding window, prefix sums, searching, sorting, trees, heaps, graphs, greedy methods and dynamic programming. Every idea comes with a step-by-step animation you can play, pause and rewind, then auto-graded problems in Python or JavaScript.",
   category: "Computer science",
   level: "Beginner → Interview",
   status: "available",
@@ -34,6 +26,13 @@ export const dsaTrack: Track = {
           slug: "big-o",
           title: "How fast is my code? (Big-O)",
           summary: "Count the steps, watch how they grow, and name the growth.",
+          minutes: 20,
+          ready: true,
+        },
+        {
+          slug: "how-to-solve",
+          title: "How to attack a new question",
+          summary: "A routine that turns a blank page into small steps.",
           minutes: 20,
           ready: true,
         },
@@ -177,8 +176,34 @@ export const dsaTrack: Track = {
       title: "Trees",
       summary: "Hierarchies: binary trees and binary search trees.",
       lessons: [
-        soon("binary-trees", "Binary trees", "Nodes with two children, and walking through them."),
-        soon("binary-search-trees", "Binary search trees", "Sorted trees for fast lookups."),
+        {
+          slug: "binary-trees",
+          title: "Binary trees",
+          summary: "Nodes with two children, and walking through them.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "binary-search-trees",
+          title: "Binary search trees",
+          summary: "Sorted trees for fast lookups.",
+          minutes: 25,
+          ready: true,
+        },
+      ],
+    },
+    {
+      slug: "heaps",
+      title: "Heaps",
+      summary: "Always take the smallest or largest next.",
+      lessons: [
+        {
+          slug: "heaps",
+          title: "Heaps and priority queues",
+          summary: "A tree kept in a list that hands you the smallest first.",
+          minutes: 30,
+          ready: true,
+        },
       ],
     },
     {
@@ -186,8 +211,34 @@ export const dsaTrack: Track = {
       title: "Graphs",
       summary: "Networks of things: maps, friends, links.",
       lessons: [
-        soon("graph-basics", "Graph basics", "Nodes, edges and how to store them."),
-        soon("bfs-and-dfs", "BFS and DFS", "Two ways to explore a graph."),
+        {
+          slug: "graph-basics",
+          title: "Graph basics",
+          summary: "Nodes, edges and how to store them.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "bfs-and-dfs",
+          title: "BFS and DFS",
+          summary: "Two ways to explore a graph.",
+          minutes: 25,
+          ready: true,
+        },
+      ],
+    },
+    {
+      slug: "greedy",
+      title: "Greedy",
+      summary: "Take the best choice now, when that is safe.",
+      lessons: [
+        {
+          slug: "greedy",
+          title: "Greedy choices",
+          summary: "When the obvious choice is right, and how to catch it when it is not.",
+          minutes: 25,
+          ready: true,
+        },
       ],
     },
     {
@@ -195,8 +246,41 @@ export const dsaTrack: Track = {
       title: "Dynamic programming",
       summary: "Remember answers to small problems to solve big ones.",
       lessons: [
-        soon("memoization", "Memoization", "Never solve the same sub-problem twice."),
-        soon("dp-tables", "DP tables", "Build answers bottom-up in a table."),
+        {
+          slug: "memoization",
+          title: "Memoization",
+          summary: "Never solve the same sub-problem twice.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "dp-tables",
+          title: "DP tables",
+          summary: "Build answers bottom-up in a table.",
+          minutes: 25,
+          ready: true,
+        },
+      ],
+    },
+    {
+      slug: "solving-problems",
+      title: "Solving problems",
+      summary: "Choose the method yourself.",
+      lessons: [
+        {
+          slug: "which-pattern",
+          title: "Which pattern is this?",
+          summary: "Read the clues in a question and pick a tool.",
+          minutes: 15,
+          ready: true,
+        },
+        {
+          slug: "mixed-practice",
+          title: "Mixed practice",
+          summary: "Ten problems with the pattern hidden.",
+          minutes: 90,
+          ready: true,
+        },
       ],
     },
   ],

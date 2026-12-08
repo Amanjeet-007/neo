@@ -1,0 +1,137 @@
+You now have a box of tools. A new question never says which one to take out. But it almost always leaves **clues**: a word in the statement, a property of the input, or a limit on its size.
+
+<KeyTerms
+  terms={[
+    { term: "Pattern", def: "A way of solving that fits a whole family of questions." },
+    { term: "Clue", def: "Something in the question that points towards a pattern." },
+    { term: "Contiguous", def: "Next to each other, with no gaps: a subarray or substring." },
+  ]}
+/>
+
+## Clues and what to try
+
+| The question mentions | Try first |
+|---|---|
+| A **sorted** list, or "the smallest value that works" | Binary search |
+| A sorted list and a **pair** with some sum | Two pointers |
+| "Seen before", counting, duplicates, matching in an unsorted list | Hash map or set |
+| The longest or shortest **contiguous** run with a condition | Sliding window |
+| Many **range sums**, or runs adding to a target | Prefix sums (often with a hash map) |
+| The **most recent** unfinished thing, brackets, undo | Stack |
+| First come first served, or the **fewest steps** between places | Queue and BFS |
+| **All** combinations or orders, with a small input | Backtracking |
+| Things inside things | Tree and recursion |
+| Connections, regions, networks | Graph search (BFS or DFS) |
+| "The k largest", or repeatedly taking the smallest | Heap |
+| Scheduling, where a local choice can be shown safe | Greedy |
+| "How many ways" or "the best total", with repeating sub-problems | Dynamic programming |
+
+These are **first guesses**, not rules. If one does not work, try the next.
+
+## Reading a question for clues
+
+> "Find the length of the longest stretch of days where the total rainfall is at most 50 mm."
+
+*Longest*, *stretch of days* (contiguous), *total at most*: a **sliding window**. It works because rainfall is never negative, so adding a day can only increase the total.
+
+> "Given the heights in a row, for each person find the next taller person to the right."
+
+*Next taller*: you are waiting to be answered, and the most recent people are answered first. A **stack**.
+
+> "Several ovens each take a different time to bake a loaf. Find the fewest minutes in which they can bake 1,000 loaves together."
+
+*Fewest that works*, and more time never makes it worse. For any number of minutes it is easy to count the loaves, so use **binary search on the answer**.
+
+## Check the size too
+
+<Run title="Which speeds are fast enough?">
+
+```python
+import math
+
+limit = 100_000_000  # a rough budget of simple steps
+
+for n in [20, 5_000, 1_000_000]:
+    costs = {"n": n, "n log n": n * math.log2(n), "n²": n * n, "2ⁿ": 2 ** min(n, 60)}
+    fine = [name for name, steps in costs.items() if steps <= limit]
+    print(f"n = {n:>9,}: affordable: {', '.join(fine)}")
+```
+
+```js
+const limit = 100_000_000; // a rough budget of simple steps
+
+for (const n of [20, 5000, 1000000]) {
+  const costs = [["n", n], ["n log n", n * Math.log2(n)], ["n²", n * n], ["2ⁿ", 2 ** Math.min(n, 60)]];
+  const fine = costs.filter(([, steps]) => steps <= limit).map(([name]) => name);
+  console.log(`n = ${n.toLocaleString("en-US").padStart(9)}: affordable: ${fine.join(", ")}`);
+}
+```
+
+</Run>
+
+A tiny limit such as `n ≤ 20` is itself a clue: the question probably expects you to try combinations.
+
+## Guess the pattern
+
+Answer before reading the explanation. Getting one wrong here is useful practice.
+
+<Quiz
+  questions={[
+    {
+      q: "Count how many subarrays add up to exactly k. Numbers may be negative.",
+      options: ["Sliding window", "Prefix sums with a hash map", "Binary search", "Stack"],
+      answer: 1,
+      why: "With negative numbers a window can't know which way to move. Counting earlier prefix totals still works.",
+    },
+    {
+      q: "Find the fewest moves for a knight to reach a square on a chessboard.",
+      options: ["Dynamic arrays", "Two pointers", "Breadth-first search", "Heap sort"],
+      answer: 2,
+      why: "Fewest steps where every move costs the same is BFS.",
+    },
+    {
+      q: "A stream of numbers arrives. At any moment, report the 100 largest so far.",
+      options: ["A min-heap of size 100", "Sort everything each time", "A stack", "Backtracking"],
+      answer: 0,
+      why: "Each new number is compared with the weakest of the 100, in O(log 100).",
+    },
+    {
+      q: "List every way to place 8 queens so none attack each other.",
+      options: ["Greedy", "Binary search", "Prefix sums", "Backtracking"],
+      answer: 3,
+      why: "'Every way' with a small board: try, check, undo.",
+    },
+    {
+      q: "Given text with brackets, find whether they are properly nested.",
+      options: ["Heap", "Stack", "Sliding window", "Binary search"],
+      answer: 1,
+      why: "Each closing bracket must match the most recent open one.",
+    },
+    {
+      q: "In how many ways can you make 500 rupees from the given notes?",
+      options: ["Greedy", "Two pointers", "Dynamic programming", "Hash set"],
+      answer: 2,
+      why: "Counting ways, and the same smaller amounts appear again and again.",
+    },
+    {
+      q: "A list was sorted and then rotated. Find a value quickly.",
+      options: ["A changed binary search", "A queue", "Backtracking", "Merging"],
+      answer: 0,
+      why: "One half is always still sorted, so half can be thrown away each step.",
+    },
+    {
+      q: "Find how many separate islands of land are on a map grid.",
+      options: ["Prefix sums", "Sorting", "Greedy", "Graph search from each unvisited land square"],
+      answer: 3,
+      why: "Each search marks one whole island.",
+    },
+  ]}
+/>
+
+<Callout type="recap">
+
+- Look for **clues**: the words, the input's properties and its size.
+- Check **why** a pattern works here, as with negative numbers and windows.
+- Next: problems with the pattern hidden. Decide for yourself.
+
+</Callout>

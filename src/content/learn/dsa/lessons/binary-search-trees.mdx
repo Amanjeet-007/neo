@@ -1,0 +1,549 @@
+export const treeRow = [8, 3, 10, 1, 6, "·", 14];
+
+export const findSteps = [
+  { array: treeRow, active: [0], dim: [5], vars: { target: 6 }, note: "Look for 6. Start at the root, 8. 6 is smaller, so it can only be on the left." },
+  { array: treeRow, active: [1], dim: [2, 5, 6], vars: { target: 6 }, note: "The whole right side is ruled out. At 3: 6 is bigger, so go right." },
+  { array: treeRow, found: [4], dim: [0, 1, 2, 3, 5, 6], vars: { target: 6 }, note: "Found 6 after looking at only 3 nodes." },
+];
+
+export const insertSteps = [
+  { array: treeRow, active: [0], dim: [5], vars: { insert: 9 }, note: "Insert 9. Walk down as if searching for it. At 8: bigger, go right." },
+  { array: treeRow, active: [2], dim: [1, 3, 4, 5], vars: { insert: 9 }, note: "At 10: smaller, go left. The left spot is empty." },
+  { array: [8, 3, 10, 1, 6, 9, 14], found: [5], vars: { insert: 9 }, note: "That empty spot is where 9 belongs. Nothing else moves." },
+];
+
+Think of a guessing game where the answer to every guess is "higher" or "lower". Each answer throws away a big part of what was left.
+
+A **binary search tree** (BST) is a binary tree that keeps itself in order, so you can play that game on it. Binary search needed a sorted array, where inserting is slow. A BST gives you fast search **and** fast inserting.
+
+<KeyTerms
+  terms={[
+    { term: "Binary search tree", def: "A binary tree where smaller values are on the left and bigger ones on the right, at every node." },
+    { term: "Search path", def: "The nodes you pass through from the root while looking for a value." },
+    { term: "Balanced", def: "The left and right sides have similar heights, so the tree stays short." },
+    { term: "Degenerate", def: "Every node has one child: the tree is really a linked list." },
+  ]}
+/>
+
+## The one rule
+
+For **every** node:
+
+- everything in its **left** subtree is **smaller**,
+- everything in its **right** subtree is **bigger**.
+
+```text
+          8
+        /   \
+       3     10
+      / \      \
+     1   6      14
+```
+
+(As before, the animations show the tree as a row, level by level.)
+
+## Searching
+
+At each node, one comparison tells you which side to go. The other side is never looked at.
+
+<ArrayTrace title="Searching for 6" steps={findSteps} />
+
+```python
+def contains(node, target):
+    while node:
+        if target == node.value:
+            return True
+        node = node.left if target < node.value else node.right
+    return False
+```
+
+```js
+function contains(node, target) {
+  while (node) {
+    if (target === node.value) return true;
+    node = target < node.value ? node.left : node.right;
+  }
+  return false;
+}
+```
+
+## Inserting
+
+Search for the value. Where the search falls off the tree, hang the new node.
+
+<ArrayTrace title="Inserting 9" steps={insertSteps} />
+
+## Sorted for free
+
+An **inorder** walk (left, node, right) visits a BST from smallest to biggest. So the tree is always sorted, even while you keep adding to it.
+
+## Try it
+
+<Run title="Shape depends on the order of inserting">
+
+```python
+class TreeNode:
+    def __init__(self, value):
+        self.value = value
+        self.left = None
+        self.right = None
+
+def insert(root, value):
+    if root is None:
+        return TreeNode(value)
+    if value < root.value:
+        root.left = insert(root.left, value)
+    elif value > root.value:
+        root.right = insert(root.right, value)
+    return root
+
+def height(node):
+    return 1 + max(height(node.left), height(node.right)) if node else 0
+
+def build(values):
+    root = None
+    for value in values:
+        root = insert(root, value)
+    return root
+
+print("mixed order: ", height(build([4, 2, 6, 1, 3, 5, 7])))
+print("sorted order:", height(build([1, 2, 3, 4, 5, 6, 7])))
+```
+
+```js
+class TreeNode {
+  constructor(value) {
+    this.value = value;
+    this.left = null;
+    this.right = null;
+  }
+}
+
+function insert(root, value) {
+  if (!root) return new TreeNode(value);
+  if (value < root.value) root.left = insert(root.left, value);
+  else if (value > root.value) root.right = insert(root.right, value);
+  return root;
+}
+
+function height(node) {
+  return node ? 1 + Math.max(height(node.left), height(node.right)) : 0;
+}
+
+function build(values) {
+  let root = null;
+  for (const value of values) root = insert(root, value);
+  return root;
+}
+
+console.log("mixed order: ", height(build([4, 2, 6, 1, 3, 5, 7])));
+console.log("sorted order:", height(build([1, 2, 3, 4, 5, 6, 7])));
+```
+
+</Run>
+
+<Callout type="warning" title="Sorted input ruins the shape">
+Inserting values that are already in order makes a straight stick: searching it is O(n). Real libraries use **self-balancing** trees (such as red-black trees) that rearrange themselves to stay short.
+</Callout>
+
+<Callout type="mistake" title="Checking only the children">
+"Left child is smaller and right child is bigger" is not enough. A node deep in the left subtree must still be smaller than the **root**.
+</Callout>
+
+## What it costs
+
+| Operation | Balanced BST | Stick-shaped BST | Sorted array | Hash map |
+|---|---|---|---|---|
+| Search | O(log n) | O(n) | O(log n) | O(1) on average |
+| Insert | O(log n) | O(n) | O(n) | O(1) on average |
+| Read in order | O(n) | O(n) | O(n) | needs sorting |
+
+A hash map is faster for exact lookups. A search tree wins when you also need **order**: the next bigger value, or everything between two values.
+
+<Quiz
+  questions={[
+    {
+      q: "In a BST, where is the smallest value?",
+      options: ["At the root", "Keep going left from the root until you cannot", "Keep going right from the root", "In any leaf"],
+      answer: 1,
+      why: "Smaller is always to the left, so the leftmost node is the smallest.",
+    },
+    {
+      q: "Which walk lists a BST in sorted order?",
+      options: ["Preorder", "Inorder", "Postorder", "Level order"],
+      answer: 1,
+      why: "Left (smaller), then the node, then right (bigger).",
+    },
+    {
+      q: "You insert 1, 2, 3, 4, 5 in that order into an empty BST. What shape do you get?",
+      options: ["A balanced tree", "A straight line going right", "A straight line going left", "A tree of height 3"],
+      answer: 1,
+      why: "Every new value is bigger than all before it, so it always goes right.",
+    },
+    {
+      q: "The root is 10. Its left child is 5, whose right child is 12. Is this a BST?",
+      options: ["Yes, 12 is bigger than 5", "No, 12 is in the left subtree of 10 but is bigger than 10"],
+      answer: 1,
+      why: "The rule covers whole subtrees, not just parent and child.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Is it in the tree?" level="easy">
+
+Return <Py>`True`</Py><Js>`true`</Js> if `target` is in the binary search tree. Use the ordering: go one way only.
+
+<Py>Name it `contains(root, target)`. The `TreeNode` class is given.</Py>
+<Js>Name it `contains(root, target)`. The `TreeNode` class is given.</Js>
+
+<Starter>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def contains(root, target):
+    pass
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function contains(root, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+tree = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10, None, TreeNode(14)))
+for target, want in [(8, True), (1, True), (6, True), (14, True), (0, False), (7, False), (99, False)]:
+    got = contains(tree, target)
+    assert got is want, f"contains(tree, {target}) returned {got}, expected {want}"
+assert contains(None, 3) is False, "An empty tree contains nothing."
+```
+
+```js
+const tree = new TreeNode(8, new TreeNode(3, new TreeNode(1), new TreeNode(6)), new TreeNode(10, null, new TreeNode(14)));
+for (const [target, want] of [[8, true], [1, true], [6, true], [14, true], [0, false], [7, false], [99, false]]) {
+  const got = contains(tree, target);
+  assert(got === want, `contains(tree, ${target}) returned ${got}, expected ${want}`);
+}
+assert(contains(null, 3) === false, "An empty tree contains nothing.");
+```
+
+</Tests>
+
+<Hint>Loop while the current node exists.</Hint>
+
+<Hint>Equal: found. Smaller target: move to `left`. Bigger: move to `right`. If the loop ends, it is not there.</Hint>
+
+<Solution>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def contains(root, target):
+    node = root
+    while node:
+        if target == node.value:
+            return True
+        node = node.left if target < node.value else node.right
+    return False
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function contains(root, target) {
+  let node = root;
+  while (node) {
+    if (target === node.value) return true;
+    node = target < node.value ? node.left : node.right;
+  }
+  return false;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Insert a value" level="medium">
+
+Insert `value` into the binary search tree and return the root. If the tree is empty, the new node is the root. If the value is already there, change nothing.
+
+<Py>Name it `insert(root, value)`.</Py>
+<Js>Name it `insert(root, value)`.</Js>
+
+<Starter>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def insert(root, value):
+    pass
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function insert(root, value) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def shape(node):
+    return None if node is None else [node.value, shape(node.left), shape(node.right)]
+
+for values, want in [([5], [5, None, None]), ([5, 3, 8], [5, [3, None, None], [8, None, None]]), ([2, 1, 2, 1], [2, [1, None, None], None]), ([1, 2, 3], [1, None, [2, None, [3, None, None]]]), ([8, 3, 10, 9], [8, [3, None, None], [10, [9, None, None], None]])]:
+    root = None
+    for value in values:
+        root = insert(root, value)
+    got = shape(root)
+    assert got == want, f"after inserting {values} the tree is {got}, expected {want} (as [value, left, right])"
+```
+
+```js
+function shape(node) {
+  return node ? [node.value, shape(node.left), shape(node.right)] : null;
+}
+
+for (const [values, want] of [[[5], [5, null, null]], [[5, 3, 8], [5, [3, null, null], [8, null, null]]], [[2, 1, 2, 1], [2, [1, null, null], null]], [[1, 2, 3], [1, null, [2, null, [3, null, null]]]], [[8, 3, 10, 9], [8, [3, null, null], [10, [9, null, null], null]]]]) {
+  let root = null;
+  for (const value of values) root = insert(root, value);
+  const got = JSON.stringify(shape(root));
+  assert(got === JSON.stringify(want), `after inserting ${JSON.stringify(values)} the tree is ${got}, expected ${JSON.stringify(want)} (as [value, left, right])`);
+}
+```
+
+</Tests>
+
+<Hint>If the node is empty, return a new node. That is the base case.</Hint>
+
+<Hint>Otherwise set `node.left` or `node.right` to the result of inserting into that side, and return the node.</Hint>
+
+<Solution>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def insert(root, value):
+    if root is None:
+        return TreeNode(value)
+    if value < root.value:
+        root.left = insert(root.left, value)
+    elif value > root.value:
+        root.right = insert(root.right, value)
+    return root
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function insert(root, value) {
+  if (!root) return new TreeNode(value);
+  if (value < root.value) root.left = insert(root.left, value);
+  else if (value > root.value) root.right = insert(root.right, value);
+  return root;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Is it really a search tree?" level="hard">
+
+Return <Py>`True`</Py><Js>`true`</Js> if the tree follows the BST rule everywhere (no repeated values). An empty tree counts.
+
+It must be fast on big trees, so don't look through a whole subtree again at every node.
+
+<Py>Name it `is_bst(root)`.</Py>
+<Js>Name it `isBst(root)`.</Js>
+
+<Starter>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def is_bst(root):
+    pass
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function isBst(root) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+good = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10, None, TreeNode(14)))
+deep_bad = TreeNode(10, TreeNode(5, None, TreeNode(12)), TreeNode(15))
+low_bad = TreeNode(10, TreeNode(5), TreeNode(15, TreeNode(7), None))
+for tree, want, name in [(good, True, "a correct tree"), (None, True, "an empty tree"), (TreeNode(1), True, "one node"), (TreeNode(2, TreeNode(3)), False, "2 with left child 3"), (TreeNode(2, TreeNode(2)), False, "a repeated value"), (deep_bad, False, "10 with 12 deep on its left"), (low_bad, False, "10 with 7 deep on its right")]:
+    got = is_bst(tree)
+    assert got is want, f"is_bst of {name} returned {got}, expected {want}"
+
+def balanced(lo, hi):
+    if lo > hi:
+        return None
+    mid = (lo + hi) // 2
+    return TreeNode(mid, balanced(lo, mid - 1), balanced(mid + 1, hi))
+
+big = balanced(0, 7999)
+for value in range(8000, 8300):
+    big = TreeNode(value, big)
+start = time.perf_counter()
+got = is_bst(big)
+seconds = time.perf_counter() - start
+assert got is True, "big tree: expected True"
+assert seconds < 0.15, f"Correct, but too slow: {seconds:.2f} s. Pass down the lowest and highest value each node is allowed to have."
+```
+
+```js
+const good = new TreeNode(8, new TreeNode(3, new TreeNode(1), new TreeNode(6)), new TreeNode(10, null, new TreeNode(14)));
+const deepBad = new TreeNode(10, new TreeNode(5, null, new TreeNode(12)), new TreeNode(15));
+const lowBad = new TreeNode(10, new TreeNode(5), new TreeNode(15, new TreeNode(7), null));
+for (const [tree, want, name] of [[good, true, "a correct tree"], [null, true, "an empty tree"], [new TreeNode(1), true, "one node"], [new TreeNode(2, new TreeNode(3)), false, "2 with left child 3"], [new TreeNode(2, new TreeNode(2)), false, "a repeated value"], [deepBad, false, "10 with 12 deep on its left"], [lowBad, false, "10 with 7 deep on its right"]]) {
+  const got = isBst(tree);
+  assert(got === want, `isBst of ${name} returned ${got}, expected ${want}`);
+}
+function balanced(lo, hi) {
+  if (lo > hi) return null;
+  const mid = Math.floor((lo + hi) / 2);
+  return new TreeNode(mid, balanced(lo, mid - 1), balanced(mid + 1, hi));
+}
+let big = balanced(0, 29999);
+for (let value = 30000; value < 31500; value++) big = new TreeNode(value, big);
+const start = performance.now();
+const got = isBst(big);
+const ms = performance.now() - start;
+assert(got === true, "big tree: expected true");
+assert(ms < 40, `Correct, but too slow: ${Math.round(ms)} ms. Pass down the lowest and highest value each node is allowed to have.`);
+```
+
+</Tests>
+
+<Hint>Every node has an allowed range. The root may be anything.</Hint>
+
+<Hint>Going left, the node's value becomes the new upper limit. Going right, it becomes the new lower limit.</Hint>
+
+<Solution>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def is_bst(root):
+    def check(node, low, high):
+        if node is None:
+            return True
+        if not low < node.value < high:
+            return False
+        return check(node.left, low, node.value) and check(node.right, node.value, high)
+
+    return check(root, float("-inf"), float("inf"))
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function isBst(root) {
+  function check(node, low, high) {
+    if (!node) return true;
+    if (!(low < node.value && node.value < high)) return false;
+    return check(node.left, low, node.value) && check(node.right, node.value, high);
+  }
+  return check(root, -Infinity, Infinity);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- BST rule: **left subtree smaller, right subtree bigger**, at every node.
+- Search and insert follow one path down: **O(height)**.
+- Height is about **log n** when balanced and **n** when the tree is a stick.
+- An **inorder** walk gives the values in sorted order.
+
+</Callout>

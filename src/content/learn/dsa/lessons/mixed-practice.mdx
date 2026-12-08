@@ -1,0 +1,946 @@
+In every earlier lesson you knew the method before you read the question. Here you don't. Choosing the method **is** the exercise.
+
+For each problem: restate it, make two examples, think of the brute force, then look for the pattern. The hints open in order: first a **clue**, then the **name** of the pattern, then the **approach**. Use as few as you can.
+
+<Callout type="tip" title="Don't rush">
+Give each problem at least 15 minutes before opening a hint. Being stuck for a while is how the skill grows. Come back another day for the ones you needed help with.
+</Callout>
+
+## Warm up
+
+<Task title="Same letters" level="easy">
+
+Two words belong together if one can be made by rearranging the letters of the other, like `eat` and `tea`. Return the size of the **largest group** of words that belong together. For an empty list return 0. The large test has 30,000 words.
+
+<Py>Name it `largest_group(words)`.</Py>
+<Js>Name it `largestGroup(words)`.</Js>
+
+<Starter>
+
+```python
+def largest_group(words):
+    pass
+```
+
+```js
+function largestGroup(words) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for words, want in [(["eat", "tea", "tan", "ate", "nat", "bat"], 3), (["abc"], 1), ([], 0), (["ab", "ba", "abab", "baba", "aabb"], 3), (["a", "aa", "aaa"], 1)]:
+    got = largest_group(list(words))
+    assert got == want, f"largest_group({words}) returned {got}, expected {want}"
+got = largest_group([f"{i:05d}" for i in range(30_000)])
+assert got == 72, f"for 30,000 words expected 72, got {got}"
+```
+
+```js
+for (const [words, want] of [[["eat", "tea", "tan", "ate", "nat", "bat"], 3], [["abc"], 1], [[], 0], [["ab", "ba", "abab", "baba", "aabb"], 3], [["a", "aa", "aaa"], 1]]) {
+  const got = largestGroup([...words]);
+  assert(got === want, `largestGroup(${JSON.stringify(words)}) returned ${got}, expected ${want}`);
+}
+const got = largestGroup(Array.from({ length: 30000 }, (_, i) => String(i).padStart(5, "0")));
+assert(got === 72, `for 30,000 words expected 72, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Clue: what is exactly the same about all the words in one group?</Hint>
+
+<Hint>Pattern: a **hash map**.</Hint>
+
+<Hint>Sort the letters of each word and use that as the key. Count how many words share each key.</Hint>
+
+<Solution>
+
+```python
+def largest_group(words):
+    counts = {}
+    for word in words:
+        key = "".join(sorted(word))
+        counts[key] = counts.get(key, 0) + 1
+    return max(counts.values(), default=0)
+```
+
+```js
+function largestGroup(words) {
+  const counts = new Map();
+  let best = 0;
+  for (const word of words) {
+    const key = [...word].sort().join("");
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    best = Math.max(best, counts.get(key));
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Collapse the word" level="easy">
+
+Whenever two **equal letters stand next to each other**, remove both. This may bring two more equal letters together, so keep going until no pair is left. Return what remains. The large test has 120,000 letters.
+
+<Py>Name it `collapse(word)`.</Py>
+<Js>Name it `collapse(word)`.</Js>
+
+<Starter>
+
+```python
+def collapse(word):
+    pass
+```
+
+```js
+function collapse(word) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for word, want in [("abbaca", "ca"), ("azxxzy", "ay"), ("", ""), ("aa", ""), ("abc", "abc"), ("aaa", "a")]:
+    got = collapse(word)
+    assert got == want, f"collapse({word!r}) returned {got!r}, expected {want!r}"
+half = "ab" * 30_000
+got = collapse(half + half[::-1])
+assert got == "", f"the large word should collapse completely, but {len(got)} letters are left"
+```
+
+```js
+for (const [word, want] of [["abbaca", "ca"], ["azxxzy", "ay"], ["", ""], ["aa", ""], ["abc", "abc"], ["aaa", "a"]]) {
+  const got = collapse(word);
+  assert(got === want, `collapse("${word}") returned "${got}", expected "${want}"`);
+}
+const half = "ab".repeat(30000);
+const got = collapse(half + [...half].reverse().join(""));
+assert(got === "", `the large word should collapse completely, but ${got.length} letters are left`);
+```
+
+</Tests>
+
+<Hint>Clue: when you read the next letter, which earlier letter can it cancel?</Hint>
+
+<Hint>Pattern: a **stack**.</Hint>
+
+<Hint>If the letter equals the top of the stack, pop. Otherwise push it. Join the stack at the end.</Hint>
+
+<Solution>
+
+```python
+def collapse(word):
+    stack = []
+    for ch in word:
+        if stack and stack[-1] == ch:
+            stack.pop()
+        else:
+            stack.append(ch)
+    return "".join(stack)
+```
+
+```js
+function collapse(word) {
+  const stack = [];
+  for (const ch of word) {
+    if (stack.at(-1) === ch) stack.pop();
+    else stack.push(ch);
+  }
+  return stack.join("");
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The last stone" level="easy">
+
+Take the **two heaviest** stones and smash them together. If they weigh the same, both are destroyed. Otherwise one stone remains, weighing the difference. Repeat until at most one is left, and return its weight, or 0.
+
+<Py>Name it `last_stone(stones)`.</Py>
+<Js>Name it `lastStone(stones)`.</Js>
+
+<Starter>
+
+```python
+def last_stone(stones):
+    pass
+```
+
+```js
+function lastStone(stones) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for stones, want in [([2, 7, 4, 1, 8, 1], 1), ([1], 1), ([], 0), ([3, 3], 0), ([10, 4, 2], 4)]:
+    got = last_stone(list(stones))
+    assert got == want, f"last_stone({stones}) returned {got}, expected {want}"
+got = last_stone([(i * i) % 1009 + 1 for i in range(40_001)])
+assert got == 1, f"for 40,001 stones expected 1, got {got}"
+```
+
+```js
+for (const [stones, want] of [[[2, 7, 4, 1, 8, 1], 1], [[1], 1], [[], 0], [[3, 3], 0], [[10, 4, 2], 4]]) {
+  const got = lastStone([...stones]);
+  assert(got === want, `lastStone(${JSON.stringify(stones)}) returned ${got}, expected ${want}`);
+}
+const got = lastStone(Array.from({ length: 40001 }, (_, i) => ((i * i) % 1009) + 1));
+assert(got === 1, `for 40,001 stones expected 1, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Clue: you need the largest again and again, while new weights keep appearing.</Hint>
+
+<Hint>Pattern: a **heap**.</Hint>
+
+<Py>
+
+<Hint>`heapq` gives the smallest, so store every weight with a minus sign.</Hint>
+
+</Py>
+
+<Js>
+
+<Hint>Write a max-heap: the heap from the lesson with the comparisons turned round.</Hint>
+
+</Js>
+
+<Solution>
+
+```python
+import heapq
+
+def last_stone(stones):
+    heap = [-s for s in stones]
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        a = -heapq.heappop(heap)
+        b = -heapq.heappop(heap)
+        if a != b:
+            heapq.heappush(heap, -(a - b))
+    return -heap[0] if heap else 0
+```
+
+```js
+function lastStone(stones) {
+  const heap = [];
+  const push = (value) => {
+    heap.push(value);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (heap[parent] >= heap[i]) break;
+      [heap[parent], heap[i]] = [heap[i], heap[parent]];
+      i = parent;
+    }
+  };
+  const pop = () => {
+    const largest = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      while (true) {
+        let big = i;
+        for (const child of [2 * i + 1, 2 * i + 2]) {
+          if (child < heap.length && heap[child] > heap[big]) big = child;
+        }
+        if (big === i) break;
+        [heap[i], heap[big]] = [heap[big], heap[i]];
+        i = big;
+      }
+    }
+    return largest;
+  };
+
+  stones.forEach(push);
+  while (heap.length > 1) {
+    const a = pop();
+    const b = pop();
+    if (a !== b) push(a - b);
+  }
+  return heap[0] ?? 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+## Think it through
+
+<Task title="Join the bookings" level="medium">
+
+Each booking is `[start, end]`, in any order. Merge all bookings that **overlap or touch**, and return the merged list ordered by start.
+
+<Py>Name it `merge_bookings(bookings)`.</Py>
+<Js>Name it `mergeBookings(bookings)`.</Js>
+
+<Starter>
+
+```python
+def merge_bookings(bookings):
+    pass
+```
+
+```js
+function mergeBookings(bookings) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for bookings, want in [([[1, 3], [2, 6], [8, 10], [15, 18]], [[1, 6], [8, 10], [15, 18]]), ([[1, 4], [4, 5]], [[1, 5]]), ([[5, 6], [1, 2]], [[1, 2], [5, 6]]), ([[1, 10], [2, 3]], [[1, 10]]), ([], [])]:
+    got = merge_bookings([list(b) for b in bookings])
+    assert [list(b) for b in got] == want, f"merge_bookings({bookings}) returned {got}, expected {want}"
+got = merge_bookings([[i, i + 1] for i in range(30_000, 0, -1)])
+assert [list(b) for b in got] == [[1, 30_001]], "30,000 touching bookings should merge into one"
+```
+
+```js
+for (const [bookings, want] of [[[[1, 3], [2, 6], [8, 10], [15, 18]], [[1, 6], [8, 10], [15, 18]]], [[[1, 4], [4, 5]], [[1, 5]]], [[[5, 6], [1, 2]], [[1, 2], [5, 6]]], [[[1, 10], [2, 3]], [[1, 10]]], [[], []]]) {
+  const got = mergeBookings(bookings.map((b) => [...b]));
+  assert(JSON.stringify(got) === JSON.stringify(want), `mergeBookings(${JSON.stringify(bookings)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const got = mergeBookings(Array.from({ length: 30000 }, (_, i) => [30000 - i, 30001 - i]));
+assert(JSON.stringify(got) === "[[1,30001]]", "30,000 touching bookings should merge into one");
+```
+
+</Tests>
+
+<Hint>Clue: in what order would you want to read the bookings?</Hint>
+
+<Hint>Pattern: **sort**, then one pass.</Hint>
+
+<Hint>Sorted by start, each booking either stretches the last merged one or begins a new one.</Hint>
+
+<Solution>
+
+```python
+def merge_bookings(bookings):
+    merged = []
+    for start, end in sorted(bookings):
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return merged
+```
+
+```js
+function mergeBookings(bookings) {
+  const merged = [];
+  for (const [start, end] of [...bookings].sort((a, b) => a[0] - b[0])) {
+    const last = merged.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Fill the boat" level="medium">
+
+Each boat carries **at most two people** with a total weight of at most `limit`. No single person is heavier than `limit`. Return the fewest boats needed for everyone.
+
+<Py>Name it `fewest_boats(weights, limit)`.</Py>
+<Js>Name it `fewestBoats(weights, limit)`.</Js>
+
+<Starter>
+
+```python
+def fewest_boats(weights, limit):
+    pass
+```
+
+```js
+function fewestBoats(weights, limit) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for weights, limit, want in [([1, 2], 3, 1), ([3, 2, 2, 1], 3, 3), ([3, 5, 3, 4], 5, 4), ([], 5, 0), ([5, 1, 4, 2], 6, 2)]:
+    got = fewest_boats(list(weights), limit)
+    assert got == want, f"fewest_boats({weights}, {limit}) returned {got}, expected {want}"
+got = fewest_boats(list(range(1, 50_001)), 50_001)
+assert got == 25_000, f"for 50,000 people expected 25000, got {got}"
+```
+
+```js
+for (const [weights, limit, want] of [[[1, 2], 3, 1], [[3, 2, 2, 1], 3, 3], [[3, 5, 3, 4], 5, 4], [[], 5, 0], [[5, 1, 4, 2], 6, 2]]) {
+  const got = fewestBoats([...weights], limit);
+  assert(got === want, `fewestBoats(${JSON.stringify(weights)}, ${limit}) returned ${got}, expected ${want}`);
+}
+const got = fewestBoats(Array.from({ length: 50000 }, (_, i) => i + 1), 50001);
+assert(got === 25000, `for 50,000 people expected 25000, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Clue: think about the heaviest person. Who could possibly share with them?</Hint>
+
+<Hint>Pattern: **sort** and **two pointers**, making a **greedy** choice.</Hint>
+
+<Hint>The heaviest takes a boat. If the lightest fits too, take them along. Move the pointers inwards.</Hint>
+
+<Solution>
+
+```python
+def fewest_boats(weights, limit):
+    people = sorted(weights)
+    light, heavy, boats = 0, len(people) - 1, 0
+    while light <= heavy:
+        if people[light] + people[heavy] <= limit:
+            light += 1
+        heavy -= 1
+        boats += 1
+    return boats
+```
+
+```js
+function fewestBoats(weights, limit) {
+  const people = [...weights].sort((a, b) => a - b);
+  let light = 0;
+  let heavy = people.length - 1;
+  let boats = 0;
+  while (light <= heavy) {
+    if (people[light] + people[heavy] <= limit) light++;
+    heavy--;
+    boats++;
+  }
+  return boats;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="At most k repairs" level="medium">
+
+`bits` holds 0s and 1s. You may change **at most `k` zeros** into ones. Return the length of the longest run of ones you can get. The large test has 200,000 items.
+
+<Py>Name it `longest_after_repairs(bits, k)`.</Py>
+<Js>Name it `longestAfterRepairs(bits, k)`.</Js>
+
+<Starter>
+
+```python
+def longest_after_repairs(bits, k):
+    pass
+```
+
+```js
+function longestAfterRepairs(bits, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for bits, k, want in [([1, 1, 0, 0, 1, 1, 1, 0, 1], 1, 5), ([0, 0, 0], 0, 0), ([0, 0, 0], 2, 2), ([1, 1, 1], 0, 3), ([], 3, 0), ([1, 0, 1, 0, 1], 2, 5)]:
+    got = longest_after_repairs(list(bits), k)
+    assert got == want, f"longest_after_repairs({bits}, {k}) returned {got}, expected {want}"
+got = longest_after_repairs([1, 0] * 100_000, 50_000)
+assert got == 100_001, f"for the large list expected 100001, got {got}"
+```
+
+```js
+for (const [bits, k, want] of [[[1, 1, 0, 0, 1, 1, 1, 0, 1], 1, 5], [[0, 0, 0], 0, 0], [[0, 0, 0], 2, 2], [[1, 1, 1], 0, 3], [[], 3, 0], [[1, 0, 1, 0, 1], 2, 5]]) {
+  const got = longestAfterRepairs([...bits], k);
+  assert(got === want, `longestAfterRepairs(${JSON.stringify(bits)}, ${k}) returned ${got}, expected ${want}`);
+}
+const got = longestAfterRepairs(Array.from({ length: 200000 }, (_, i) => (i % 2 === 0 ? 1 : 0)), 50000);
+assert(got === 100001, `for the large list expected 100001, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Clue: say the question again without the word "change". You want the longest run containing at most how many zeros?</Hint>
+
+<Hint>Pattern: a **sliding window**.</Hint>
+
+<Hint>Grow on the right and count zeros. While there are more than `k`, shrink from the left.</Hint>
+
+<Solution>
+
+```python
+def longest_after_repairs(bits, k):
+    left = zeros = best = 0
+    for right, bit in enumerate(bits):
+        if bit == 0:
+            zeros += 1
+        while zeros > k:
+            if bits[left] == 0:
+                zeros -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+```
+
+```js
+function longestAfterRepairs(bits, k) {
+  let left = 0;
+  let zeros = 0;
+  let best = 0;
+  for (let right = 0; right < bits.length; right++) {
+    if (bits[right] === 0) zeros++;
+    while (zeros > k) {
+      if (bits[left] === 0) zeros--;
+      left++;
+    }
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Decode the digits" level="medium">
+
+A message was coded as A = 1, B = 2, up to Z = 26, with no spaces. So `12` can mean `AB` or `L`. Return **how many ways** `digits` can be decoded. A code never starts with 0, so `06` cannot be read as F. `digits` is not empty and can be 60 long.
+
+<Py>Name it `count_decodings(digits)`.</Py>
+<Js>Name it `countDecodings(digits)`.</Js>
+
+<Starter>
+
+```python
+def count_decodings(digits):
+    pass
+```
+
+```js
+function countDecodings(digits) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for digits, want in [("12", 2), ("226", 3), ("06", 0), ("10", 1), ("100", 0), ("27", 1), ("11111", 8)]:
+    got = count_decodings(digits)
+    assert got == want, f"count_decodings({digits!r}) returned {got}, expected {want}"
+got = count_decodings("1" * 60)
+assert got == 2504730781961, f"for sixty 1s expected 2504730781961, got {got}"
+```
+
+```js
+for (const [digits, want] of [["12", 2], ["226", 3], ["06", 0], ["10", 1], ["100", 0], ["27", 1], ["11111", 8]]) {
+  const got = countDecodings(digits);
+  assert(got === want, `countDecodings("${digits}") returned ${got}, expected ${want}`);
+}
+const got = countDecodings("1".repeat(60));
+assert(got === 2504730781961, `for sixty 1s expected 2504730781961, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Clue: the last letter used either one digit or two. What is left to decode in each case?</Hint>
+
+<Hint>Pattern: **dynamic programming**.</Hint>
+
+<Hint>Ways for the first `i` digits = ways for `i − 1` (if the last digit is not 0) plus ways for `i − 2` (if the last two are between 10 and 26).</Hint>
+
+<Solution>
+
+```python
+def count_decodings(digits):
+    before, current = 0, 1  # ways for the prefix two back, and one back
+    for i, d in enumerate(digits):
+        ways = current if d != "0" else 0
+        if i > 0 and 10 <= int(digits[i - 1:i + 1]) <= 26:
+            ways += before
+        before, current = current, ways
+    return current
+```
+
+```js
+function countDecodings(digits) {
+  let before = 0; // ways for the prefix two back
+  let current = 1; // ways for the prefix one back
+  for (let i = 0; i < digits.length; i++) {
+    let ways = digits[i] !== "0" ? current : 0;
+    const two = Number(digits.slice(i - 1, i + 1));
+    if (i > 0 && two >= 10 && two <= 26) ways += before;
+    before = current;
+    current = ways;
+  }
+  return current;
+}
+```
+
+</Solution>
+
+</Task>
+
+## Stretch yourself
+
+<Task title="An even match" level="hard">
+
+`bits` holds 0s and 1s. Return the length of the longest **contiguous** part with as many 0s as 1s. The large test has 100,000 items.
+
+<Py>Name it `longest_even(bits)`.</Py>
+<Js>Name it `longestEven(bits)`.</Js>
+
+<Starter>
+
+```python
+def longest_even(bits):
+    pass
+```
+
+```js
+function longestEven(bits) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for bits, want in [([0, 1], 2), ([0, 1, 0], 2), ([0, 0, 1, 0, 0, 0, 1, 1], 6), ([1, 1, 1], 0), ([], 0), ([1, 0, 1, 0], 4)]:
+    got = longest_even(list(bits))
+    assert got == want, f"longest_even({bits}) returned {got}, expected {want}"
+big = [1] * 50_000 + [0] * 50_000
+began = time.perf_counter()
+got = longest_even(big)
+seconds = time.perf_counter() - began
+assert got == 100_000, f"for the large list expected 100000, got {got}"
+assert seconds < 1.5, f"Correct, but too slow: {seconds:.1f} s. Don't check every part."
+```
+
+```js
+for (const [bits, want] of [[[0, 1], 2], [[0, 1, 0], 2], [[0, 0, 1, 0, 0, 0, 1, 1], 6], [[1, 1, 1], 0], [[], 0], [[1, 0, 1, 0], 4]]) {
+  const got = longestEven([...bits]);
+  assert(got === want, `longestEven(${JSON.stringify(bits)}) returned ${got}, expected ${want}`);
+}
+const big = [...Array(50000).fill(1), ...Array(50000).fill(0)];
+const began = performance.now();
+const got = longestEven(big);
+const ms = performance.now() - began;
+assert(got === 100000, `for the large list expected 100000, got ${got}`);
+assert(ms < 1500, `Correct, but too slow: ${Math.round(ms)} ms. Don't check every part.`);
+```
+
+</Tests>
+
+<Hint>Clue: count each 1 as +1 and each 0 as −1. What must an even part add up to?</Hint>
+
+<Hint>Pattern: **prefix sums** with a **hash map**.</Hint>
+
+<Hint>When the running total has a value you saw before, the part between adds to 0. Remember the **first** position of each total.</Hint>
+
+<Solution>
+
+```python
+def longest_even(bits):
+    first = {0: -1}
+    total = best = 0
+    for i, bit in enumerate(bits):
+        total += 1 if bit else -1
+        if total in first:
+            best = max(best, i - first[total])
+        else:
+            first[total] = i
+    return best
+```
+
+```js
+function longestEven(bits) {
+  const first = new Map([[0, -1]]);
+  let total = 0;
+  let best = 0;
+  for (let i = 0; i < bits.length; i++) {
+    total += bits[i] ? 1 : -1;
+    if (first.has(total)) best = Math.max(best, i - first.get(total));
+    else first.set(total, i);
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The spreading stain" level="hard">
+
+In `grid`, 0 is empty, 1 is clean cloth and 2 is stained. Each minute, every stain spreads to the clean cloth **above, below, left and right** of it. Return the minutes until no clean cloth is left, or -1 if some can never be reached. The large grid is 200 by 200.
+
+<Py>Name it `minutes_to_stain(grid)`.</Py>
+<Js>Name it `minutesToStain(grid)`.</Js>
+
+<Starter>
+
+```python
+def minutes_to_stain(grid):
+    pass
+```
+
+```js
+function minutesToStain(grid) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for grid, want in [([[2, 1, 1], [1, 1, 0], [0, 1, 1]], 4), ([[2, 1, 1], [0, 1, 1], [1, 0, 1]], -1), ([[0, 2]], 0), ([[1]], -1), ([[0]], 0), ([[2, 1, 1, 1, 2]], 2)]:
+    got = minutes_to_stain([list(row) for row in grid])
+    assert got == want, f"minutes_to_stain({grid}) returned {got}, expected {want}"
+big = [[1] * 200 for _ in range(200)]
+big[0][0] = 2
+began = time.perf_counter()
+got = minutes_to_stain(big)
+seconds = time.perf_counter() - began
+assert got == 398, f"for the large grid expected 398, got {got}"
+assert seconds < 2, f"Correct, but too slow: {seconds:.1f} s. Don't scan the whole grid every minute."
+```
+
+```js
+for (const [grid, want] of [[[[2, 1, 1], [1, 1, 0], [0, 1, 1]], 4], [[[2, 1, 1], [0, 1, 1], [1, 0, 1]], -1], [[[0, 2]], 0], [[[1]], -1], [[[0]], 0], [[[2, 1, 1, 1, 2]], 2]]) {
+  const got = minutesToStain(grid.map((row) => [...row]));
+  assert(got === want, `minutesToStain(${JSON.stringify(grid)}) returned ${got}, expected ${want}`);
+}
+const big = Array.from({ length: 200 }, () => Array(200).fill(1));
+big[0][0] = 2;
+const began = performance.now();
+const got = minutesToStain(big);
+const ms = performance.now() - began;
+assert(got === 398, `for the large grid expected 398, got ${got}`);
+assert(ms < 2000, `Correct, but too slow: ${Math.round(ms)} ms. Don't scan the whole grid every minute.`);
+```
+
+</Tests>
+
+<Hint>Clue: all the stains spread at the same time. Each minute is one step further from the nearest stain.</Hint>
+
+<Hint>Pattern: **breadth-first search**.</Hint>
+
+<Hint>Start the queue with **every** stain at once, and process it one minute (one level) at a time. Count the clean squares left.</Hint>
+
+<Solution>
+
+```python
+def minutes_to_stain(grid):
+    rows, cols = len(grid), len(grid[0])
+    front = [(r, c) for r in range(rows) for c in range(cols) if grid[r][c] == 2]
+    clean = sum(row.count(1) for row in grid)
+    minutes = 0
+    while front and clean:
+        following = []
+        for r, c in front:
+            for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
+                    grid[nr][nc] = 2
+                    clean -= 1
+                    following.append((nr, nc))
+        front = following
+        minutes += 1
+    return -1 if clean else minutes
+```
+
+```js
+function minutesToStain(grid) {
+  const rows = grid.length;
+  const cols = grid[0].length;
+  let front = [];
+  let clean = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c] === 2) front.push([r, c]);
+      if (grid[r][c] === 1) clean++;
+    }
+  }
+  let minutes = 0;
+  while (front.length && clean) {
+    const following = [];
+    for (const [r, c] of front) {
+      for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) {
+        if (grid[nr]?.[nc] === 1) {
+          grid[nr][nc] = 2;
+          clean--;
+          following.push([nr, nc]);
+        }
+      }
+    }
+    front = following;
+    minutes++;
+  }
+  return clean ? -1 : minutes;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The smallest van" level="hard">
+
+Boxes must be delivered **in the order given**. Each day the van takes the next boxes, as long as their total weight is within its capacity. Return the smallest capacity that delivers everything within `days` days. There is at least one box, and the large test has 50,000.
+
+<Py>Name it `smallest_van(weights, days)`.</Py>
+<Js>Name it `smallestVan(weights, days)`.</Js>
+
+<Starter>
+
+```python
+def smallest_van(weights, days):
+    pass
+```
+
+```js
+function smallestVan(weights, days) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for weights, days, want in [([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5, 15), ([3, 2, 2, 4, 1, 4], 3, 6), ([1, 2, 3, 1, 1], 4, 3), ([5], 1, 5), ([2, 2, 2], 3, 2)]:
+    got = smallest_van(list(weights), days)
+    assert got == want, f"smallest_van({weights}, {days}) returned {got}, expected {want}"
+big = [(i * 37) % 500 + 1 for i in range(50_000)]
+began = time.perf_counter()
+got = smallest_van(big, 100)
+seconds = time.perf_counter() - began
+assert got == 125_250, f"for 50,000 boxes expected 125250, got {got}"
+assert seconds < 2, f"Correct, but too slow: {seconds:.1f} s. Don't try every capacity one by one."
+```
+
+```js
+for (const [weights, days, want] of [[[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5, 15], [[3, 2, 2, 4, 1, 4], 3, 6], [[1, 2, 3, 1, 1], 4, 3], [[5], 1, 5], [[2, 2, 2], 3, 2]]) {
+  const got = smallestVan([...weights], days);
+  assert(got === want, `smallestVan(${JSON.stringify(weights)}, ${days}) returned ${got}, expected ${want}`);
+}
+const big = Array.from({ length: 50000 }, (_, i) => ((i * 37) % 500) + 1);
+const began = performance.now();
+const got = smallestVan(big, 100);
+const ms = performance.now() - began;
+assert(got === 125250, `for 50,000 boxes expected 125250, got ${got}`);
+assert(ms < 2000, `Correct, but too slow: ${Math.round(ms)} ms. Don't try every capacity one by one.`);
+```
+
+</Tests>
+
+<Hint>Clue: for a **given** capacity, is it easy to count the days needed? What happens to that count as the van grows?</Hint>
+
+<Hint>Pattern: **binary search on the answer**.</Hint>
+
+<Hint>Search between the heaviest box and the total weight. If a capacity needs too many days, go higher, otherwise try lower.</Hint>
+
+<Solution>
+
+```python
+def smallest_van(weights, days):
+    def days_needed(capacity):
+        used, load = 1, 0
+        for w in weights:
+            if load + w > capacity:
+                used += 1
+                load = 0
+            load += w
+        return used
+
+    low, high = max(weights), sum(weights)
+    while low < high:
+        mid = (low + high) // 2
+        if days_needed(mid) <= days:
+            high = mid
+        else:
+            low = mid + 1
+    return low
+```
+
+```js
+function smallestVan(weights, days) {
+  const daysNeeded = (capacity) => {
+    let used = 1;
+    let load = 0;
+    for (const w of weights) {
+      if (load + w > capacity) {
+        used++;
+        load = 0;
+      }
+      load += w;
+    }
+    return used;
+  };
+
+  let low = weights.reduce((m, w) => Math.max(m, w), 0);
+  let high = weights.reduce((s, w) => s + w, 0);
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (daysNeeded(mid) <= days) high = mid;
+    else low = mid + 1;
+  }
+  return low;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- The skill is **choosing** the method, using the clues.
+- Redo any problem that needed the second hint, a few days later.
+- Keep going with new problems anywhere you like: follow the same routine.
+
+</Callout>

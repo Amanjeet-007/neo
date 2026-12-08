@@ -1,0 +1,492 @@
+export const pushSteps = (() => {
+  const a = [2, 4, 3, 9, 5];
+  const steps = [{ array: [...a], note: "A min-heap: every parent is no bigger than its children. The smallest is at index 0." }];
+  a.push(1);
+  let i = a.length - 1;
+  steps.push({ array: [...a], pointers: { i }, active: [i], note: "Add 1 at the end, the next free place in the tree." });
+  while (i > 0) {
+    const p = Math.floor((i - 1) / 2);
+    if (a[p] <= a[i]) break;
+    steps.push({ array: [...a], pointers: { i, parent: p }, active: [i, p], note: `The parent at index ${p} is ${a[p]}, bigger than ${a[i]}. Swap them.` });
+    [a[p], a[i]] = [a[i], a[p]];
+    i = p;
+  }
+  steps.push({ array: [...a], found: [i], note: "1 has risen to the top. Only the path above it was touched." });
+  return steps;
+})();
+
+export const popSteps = (() => {
+  const a = [1, 4, 2, 9, 5, 3];
+  const steps = [{ array: [...a], found: [0], note: "Take the smallest: it is always at index 0." }];
+  a[0] = a.pop();
+  let i = 0;
+  steps.push({ array: [...a], pointers: { i }, active: [0], note: "Move the last item into the empty top place." });
+  while (true) {
+    let small = i;
+    for (const child of [2 * i + 1, 2 * i + 2]) if (child < a.length && a[child] < a[small]) small = child;
+    if (small === i) break;
+    steps.push({ array: [...a], pointers: { i, child: small }, active: [i, small], note: `The smaller child is ${a[small]}, less than ${a[i]}. Swap them.` });
+    [a[i], a[small]] = [a[small], a[i]];
+    i = small;
+  }
+  steps.push({ array: [...a], done: [i], note: "The order rule holds again, and 2 is the new smallest." });
+  return steps;
+})();
+
+In a hospital's emergency room, the next patient is not the one who arrived first but the **most urgent** one, and new patients keep arriving. A **heap** is built for exactly that: take the smallest (or largest) item again and again, while adding new ones.
+
+<KeyTerms
+  terms={[
+    { term: "Priority queue", def: "A queue that hands out the most urgent item first, not the oldest." },
+    { term: "Min-heap", def: "A tree where every parent is no bigger than its children, so the smallest is on top." },
+    { term: "Sift up", def: "Swap a new item with its parent until the order rule holds." },
+    { term: "Sift down", def: "Swap an item with its smaller child until the order rule holds." },
+  ]}
+/>
+
+## A tree kept in a list
+
+A heap is a binary tree filled level by level, so it fits in a plain list with no links. For the item at index `i`:
+
+```text
+parent        (i - 1) / 2, rounded down
+left child    2 * i + 1
+right child   2 * i + 2
+```
+
+A heap is **not** sorted. It only promises that a parent is no bigger than its children, which is much cheaper to keep true.
+
+## Adding an item
+
+<ArrayTrace title="Push 1: sift up" steps={pushSteps} />
+
+## Taking the smallest
+
+<ArrayTrace title="Pop: sift down" steps={popSteps} />
+
+The tree has about **log₂ n** levels, and each operation walks one path.
+
+## Using one
+
+<Py>
+
+Python has a min-heap built in, the `heapq` module.
+
+</Py>
+
+<Js>
+
+JavaScript has no built-in heap, so you write a small one. This is worth being able to do from memory.
+
+</Js>
+
+<Run title="Keep the three best scores">
+
+```python
+import heapq
+
+scores = [41, 88, 12, 95, 67, 73, 99, 30]
+best = []  # a min-heap holding at most 3 scores
+
+for score in scores:
+    heapq.heappush(best, score)
+    if len(best) > 3:
+        heapq.heappop(best)  # drop the weakest of the four
+
+print("top three:", sorted(best, reverse=True))
+print("third best:", best[0])
+```
+
+```js
+function push(heap, value) {
+  heap.push(value);
+  let i = heap.length - 1;
+  while (i > 0) {
+    const parent = Math.floor((i - 1) / 2);
+    if (heap[parent] <= heap[i]) break;
+    [heap[parent], heap[i]] = [heap[i], heap[parent]];
+    i = parent;
+  }
+}
+
+function pop(heap) {
+  const smallest = heap[0];
+  const last = heap.pop();
+  if (heap.length) {
+    heap[0] = last;
+    let i = 0;
+    while (true) {
+      let small = i;
+      for (const child of [2 * i + 1, 2 * i + 2]) {
+        if (child < heap.length && heap[child] < heap[small]) small = child;
+      }
+      if (small === i) break;
+      [heap[i], heap[small]] = [heap[small], heap[i]];
+      i = small;
+    }
+  }
+  return smallest;
+}
+
+const scores = [41, 88, 12, 95, 67, 73, 99, 30];
+const best = []; // a min-heap holding at most 3 scores
+
+for (const score of scores) {
+  push(best, score);
+  if (best.length > 3) pop(best); // drop the weakest of the four
+}
+
+console.log("top three:", [...best].sort((a, b) => b - a).join(", "));
+console.log("third best:", best[0]);
+```
+
+</Run>
+
+To keep the **largest** k, use a **min**-heap of size k: the one to throw away is always on top.
+
+## What it costs
+
+| Operation | Time |
+|---|---|
+| Look at the smallest | O(1) |
+| Add an item | O(log n) |
+| Remove the smallest | O(log n) |
+| Find a particular item | O(n) |
+
+<Callout type="tip" title="A max-heap">
+To get the largest first, either flip the comparisons, or store each number with a minus sign in a min-heap.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Where is the smallest item of a min-heap?",
+      options: ["At the end of the list", "At index 0", "In the middle", "It must be searched for"],
+      answer: 1,
+      why: "Every parent is no bigger than its children, so the top is the smallest.",
+    },
+    {
+      q: "What is the parent of index 6?",
+      options: ["`3`", "`13`", "`2`", "`5`"],
+      answer: 2,
+      why: "(6 − 1) ÷ 2, rounded down, is 2.",
+    },
+    {
+      q: "You need the 10 largest of a million numbers. What do you keep?",
+      options: ["A min-heap of 10", "A max-heap of a million", "A sorted copy of everything", "A queue of 10"],
+      answer: 0,
+      why: "Its top is the weakest of your ten, ready to be replaced.",
+    },
+    {
+      q: "Is the list `[1, 5, 2, 9, 6, 3]` a valid min-heap?",
+      options: ["No, it is not sorted", "No, 5 is before 2", "Only if reversed", "Yes"],
+      answer: 3,
+      why: "Each parent is no bigger than its children: 1 over 5 and 2, 5 over 9 and 6, 2 over 3.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Is it a min-heap?" level="easy">
+
+Return <Py>`True`</Py><Js>`true`</Js> if every item is no bigger than its children, using the index rules above.
+
+<Py>Name it `is_min_heap(items)`.</Py>
+<Js>Name it `isMinHeap(items)`.</Js>
+
+<Starter>
+
+```python
+def is_min_heap(items):
+    pass
+```
+
+```js
+function isMinHeap(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for items, want in [([1, 5, 2, 9, 6, 3], True), ([], True), ([7], True), ([2, 1], False), ([1, 3, 2, 4, 2], False), ([4, 4, 4], True), ([1, 2, 3, 4, 5, 2], False)]:
+    got = is_min_heap(list(items))
+    assert got == want, f"is_min_heap({items}) returned {got}, expected {want}"
+```
+
+```js
+for (const [items, want] of [[[1, 5, 2, 9, 6, 3], true], [[], true], [[7], true], [[2, 1], false], [[1, 3, 2, 4, 2], false], [[4, 4, 4], true], [[1, 2, 3, 4, 5, 2], false]]) {
+  const got = isMinHeap([...items]);
+  assert(got === want, `isMinHeap(${JSON.stringify(items)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>It is easier to check each item against its **parent** than against two children.</Hint>
+
+<Solution>
+
+```python
+def is_min_heap(items):
+    return all(items[(i - 1) // 2] <= items[i] for i in range(1, len(items)))
+```
+
+```js
+function isMinHeap(items) {
+  return items.every((value, i) => i === 0 || items[Math.floor((i - 1) / 2)] <= value);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Push into a heap" level="medium">
+
+`heap` is a valid min-heap. Add `value` to it, **changing the list itself**, keep it a valid heap, and return it. The speed test does 3,000 pushes into a large heap, so sorting after each push is too slow.
+
+<Py>Name it `heap_push(heap, value)`. Write the sift up yourself, without `heapq`.</Py>
+<Js>Name it `heapPush(heap, value)`.</Js>
+
+<Starter>
+
+```python
+def heap_push(heap, value):
+    pass
+```
+
+```js
+function heapPush(heap, value) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+def valid(h):
+    return all(h[(i - 1) // 2] <= h[i] for i in range(1, len(h)))
+
+for start, value in [([], 5), ([2, 4, 3, 9, 5], 1), ([1, 3, 2], 7), ([1, 3, 2], 2)]:
+    heap = list(start)
+    got = heap_push(heap, value)
+    assert got is heap, "change the given list and return that same list"
+    assert sorted(heap) == sorted(start + [value]), f"push {value} into {start}: the items are wrong, got {heap}"
+    assert valid(heap), f"push {value} into {start}: {heap} is not a min-heap"
+
+big = list(range(200_000))
+began = time.perf_counter()
+for v in range(1, 3001):
+    heap_push(big, -v)
+seconds = time.perf_counter() - began
+assert big[0] == -3000 and len(big) == 203_000 and valid(big), "the large heap is no longer correct"
+assert seconds < 1, f"Correct, but too slow: {seconds:.1f} s. Only walk up one path."
+```
+
+```js
+const valid = (h) => h.every((v, i) => i === 0 || h[Math.floor((i - 1) / 2)] <= v);
+const sorted = (h) => JSON.stringify([...h].sort((a, b) => a - b));
+
+for (const [start, value] of [[[], 5], [[2, 4, 3, 9, 5], 1], [[1, 3, 2], 7], [[1, 3, 2], 2]]) {
+  const heap = [...start];
+  const got = heapPush(heap, value);
+  assert(got === heap, "change the given array and return that same array");
+  assert(sorted(heap) === sorted([...start, value]), `push ${value} into ${JSON.stringify(start)}: the items are wrong, got ${JSON.stringify(heap)}`);
+  assert(valid(heap), `push ${value} into ${JSON.stringify(start)}: ${JSON.stringify(heap)} is not a min-heap`);
+}
+
+const big = Array.from({ length: 200000 }, (_, i) => i);
+const began = performance.now();
+for (let v = 1; v <= 3000; v++) heapPush(big, -v);
+const ms = performance.now() - began;
+assert(big[0] === -3000 && big.length === 203000 && valid(big), "the large heap is no longer correct");
+assert(ms < 1000, `Correct, but too slow: ${Math.round(ms)} ms. Only walk up one path.`);
+```
+
+</Tests>
+
+<Hint>Add the value at the end, then compare it with its parent.</Hint>
+
+<Hint>While the parent is bigger, swap and move your index up to the parent. Stop at index 0.</Hint>
+
+<Solution>
+
+```python
+def heap_push(heap, value):
+    heap.append(value)
+    i = len(heap) - 1
+    while i > 0:
+        parent = (i - 1) // 2
+        if heap[parent] <= heap[i]:
+            break
+        heap[parent], heap[i] = heap[i], heap[parent]
+        i = parent
+    return heap
+```
+
+```js
+function heapPush(heap, value) {
+  heap.push(value);
+  let i = heap.length - 1;
+  while (i > 0) {
+    const parent = Math.floor((i - 1) / 2);
+    if (heap[parent] <= heap[i]) break;
+    [heap[parent], heap[i]] = [heap[i], heap[parent]];
+    i = parent;
+  }
+  return heap;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Join the ropes" level="hard">
+
+You have ropes of the given lengths and must tie them into one. Joining two ropes costs the **sum of their lengths**, and the new rope can be joined again. Return the smallest total cost. One rope or none costs 0. The large test has 40,000 ropes.
+
+<Py>Name it `join_cost(lengths)`.</Py>
+<Js>Name it `joinCost(lengths)`.</Js>
+
+<Starter>
+
+```python
+def join_cost(lengths):
+    pass
+```
+
+```js
+function joinCost(lengths) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for lengths, want in [([4, 3, 2, 6], 29), ([1, 2, 3, 4, 5], 33), ([8, 4, 6, 12], 58), ([5], 0), ([], 0), ([7, 3], 10)]:
+    got = join_cost(list(lengths))
+    assert got == want, f"join_cost({lengths}) returned {got}, expected {want}"
+big = [(i * 7919) % 1000 + 1 for i in range(40_000)]
+began = time.perf_counter()
+got = join_cost(big)
+seconds = time.perf_counter() - began
+assert got == 301229721, f"for 40,000 ropes expected 301229721, got {got}"
+assert seconds < 1.5, f"Correct, but too slow: {seconds:.1f} s. Don't sort everything after each join."
+```
+
+```js
+for (const [lengths, want] of [[[4, 3, 2, 6], 29], [[1, 2, 3, 4, 5], 33], [[8, 4, 6, 12], 58], [[5], 0], [[], 0], [[7, 3], 10]]) {
+  const got = joinCost([...lengths]);
+  assert(got === want, `joinCost(${JSON.stringify(lengths)}) returned ${got}, expected ${want}`);
+}
+const big = Array.from({ length: 40000 }, (_, i) => ((i * 7919) % 1000) + 1);
+const began = performance.now();
+const got = joinCost(big);
+const ms = performance.now() - began;
+assert(got === 301229721, `for 40,000 ropes expected 301229721, got ${got}`);
+assert(ms < 1500, `Correct, but too slow: ${Math.round(ms)} ms. Don't sort everything after each join.`);
+```
+
+</Tests>
+
+<Hint>A rope you join early is paid for again in every later join. Which two should be joined first?</Hint>
+
+<Hint>Always join the **two shortest**, then put the result back. That is "remove the smallest" again and again: a heap.</Hint>
+
+<Py>
+
+<Hint>`heapq.heapify` turns a list into a heap, and `heappop` and `heappush` do the rest.</Hint>
+
+</Py>
+
+<Js>
+
+<Hint>Copy the `push` and `pop` functions from the lesson.</Hint>
+
+</Js>
+
+<Solution>
+
+```python
+import heapq
+
+def join_cost(lengths):
+    heap = list(lengths)
+    heapq.heapify(heap)
+    total = 0
+    while len(heap) > 1:
+        joined = heapq.heappop(heap) + heapq.heappop(heap)
+        total += joined
+        heapq.heappush(heap, joined)
+    return total
+```
+
+```js
+function joinCost(lengths) {
+  const heap = [];
+  const push = (value) => {
+    heap.push(value);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (heap[parent] <= heap[i]) break;
+      [heap[parent], heap[i]] = [heap[i], heap[parent]];
+      i = parent;
+    }
+  };
+  const pop = () => {
+    const smallest = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      while (true) {
+        let small = i;
+        for (const child of [2 * i + 1, 2 * i + 2]) {
+          if (child < heap.length && heap[child] < heap[small]) small = child;
+        }
+        if (small === i) break;
+        [heap[i], heap[small]] = [heap[small], heap[i]];
+        i = small;
+      }
+    }
+    return smallest;
+  };
+
+  lengths.forEach(push);
+  let total = 0;
+  while (heap.length > 1) {
+    const joined = pop() + pop();
+    total += joined;
+    push(joined);
+  }
+  return total;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A heap gives the **smallest** item at once, and adds or removes in **O(log n)**.
+- It is a tree stored in a plain list.
+- Use it for "the **k** largest" and "always take the **next smallest**".
+
+</Callout>

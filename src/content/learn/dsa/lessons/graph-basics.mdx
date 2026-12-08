@@ -1,0 +1,422 @@
+export const neighbourSteps = (() => {
+  const array = ["A", "B", "C", "D", "E"];
+  const edges = [["A", "B"], ["A", "C"], ["B", "C"], ["C", "D"]];
+  const graph = Object.fromEntries(array.map((v) => [v, []]));
+  const list = () => array.map((v) => `${v}: ${graph[v].join("") || "-"}`).join("  ");
+  const steps = [
+    { array, vars: { list: list() }, note: "Five people, no friendships yet. Each person gets an empty list." },
+  ];
+  for (const [a, b] of edges) {
+    graph[a].push(b);
+    graph[b].push(a);
+    steps.push({ array, active: [array.indexOf(a), array.indexOf(b)], vars: { list: list() }, note: `Add the edge ${a} - ${b}. Friendship goes both ways, so ${b} goes in ${a}'s list and ${a} goes in ${b}'s.` });
+  }
+  steps.push({ array, found: [4], vars: { list: list() }, note: "E has no friends yet. A node with no edges still belongs to the graph." });
+  return steps;
+})();
+
+A map of cities joined by roads. People joined by friendships. Web pages joined by links. All of these are the same shape: **things, and connections between things**.
+
+That is a **graph**. A tree is a special graph, with one root and no loops. A general graph can connect anything to anything.
+
+<KeyTerms
+  terms={[
+    { term: "Node (vertex)", def: "One thing in the graph: a city, a person, a page." },
+    { term: "Edge", def: "A connection between two nodes." },
+    { term: "Neighbour", def: "A node joined to this one by an edge." },
+    { term: "Directed", def: "Edges have a direction: A follows B does not mean B follows A." },
+    { term: "Weighted", def: "Each edge carries a number, such as a distance or a price." },
+    { term: "Degree", def: "How many edges a node has." },
+  ]}
+/>
+
+## Drawing one
+
+```text
+    A ------- B
+     \       /
+      \     /
+        C ------- D        E
+```
+
+Nodes A to E, and four edges. E is connected to nothing.
+
+## Storing it: the adjacency list
+
+For every node, keep the list of its neighbours. This is the usual choice.
+
+<ArrayTrace title="Building an adjacency list" steps={neighbourSteps} />
+
+```python
+graph = {
+    "A": ["B", "C"],
+    "B": ["A", "C"],
+    "C": ["A", "B", "D"],
+    "D": ["C"],
+    "E": [],
+}
+```
+
+```js
+const graph = {
+  A: ["B", "C"],
+  B: ["A", "C"],
+  C: ["A", "B", "D"],
+  D: ["C"],
+  E: [],
+};
+```
+
+## The other way: the adjacency matrix
+
+A grid with a 1 where two nodes are connected:
+
+```text
+     A B C D E
+  A  0 1 1 0 0
+  B  1 0 1 0 0
+  C  1 1 0 1 0
+  D  0 0 1 0 0
+  E  0 0 0 0 0
+```
+
+Checking one pair is instant, but the grid needs n × n cells even when there are few edges. For a million users that is a trillion cells.
+
+## Try it
+
+You are often given just the list of edges. Turning it into an adjacency list is the first step of most graph problems.
+
+<Run title="From edges to a graph">
+
+```python
+edges = [("Asha", "Ben"), ("Asha", "Chen"), ("Ben", "Chen"), ("Chen", "Divya")]
+
+graph = {}
+for a, b in edges:
+    graph.setdefault(a, []).append(b)
+    graph.setdefault(b, []).append(a)
+
+for person, friends in graph.items():
+    print(person, "->", ", ".join(friends))
+
+popular = max(graph, key=lambda p: len(graph[p]))
+print("most friends:", popular)
+```
+
+```js
+const edges = [["Asha", "Ben"], ["Asha", "Chen"], ["Ben", "Chen"], ["Chen", "Divya"]];
+
+const graph = new Map();
+for (const [a, b] of edges) {
+  if (!graph.has(a)) graph.set(a, []);
+  if (!graph.has(b)) graph.set(b, []);
+  graph.get(a).push(b);
+  graph.get(b).push(a);
+}
+
+for (const [person, friends] of graph) {
+  console.log(person, "->", friends.join(", "));
+}
+
+const popular = [...graph.keys()].reduce((a, b) => (graph.get(b).length > graph.get(a).length ? b : a));
+console.log("most friends:", popular);
+```
+
+</Run>
+
+<Callout type="mistake" title="Forgetting one direction">
+In an undirected graph, every edge must be added **twice**. Add it once and half your searches will miss it.
+</Callout>
+
+## What it costs
+
+With V nodes and E edges:
+
+| | Adjacency list | Adjacency matrix | List of edges |
+|---|---|---|---|
+| Memory | O(V + E) | O(V²) | O(E) |
+| Are A and B connected? | O(degree), or O(1) with sets | O(1) | O(E) |
+| All neighbours of A | O(degree) | O(V) | O(E) |
+
+<Callout type="why" title="Why this matters">
+Route planners, friend suggestions, which package must be installed first, and the links search engines rank are all graph problems.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "\"Asha follows Ben on a social network.\" What kind of edge is that?",
+      options: ["Undirected", "Directed", "Weighted", "Not an edge"],
+      answer: 1,
+      why: "Following goes one way. Ben may not follow Asha back.",
+    },
+    {
+      q: "A road map where each road has a length is a ...",
+      options: ["weighted graph", "tree", "queue", "directed list"],
+      answer: 0,
+      why: "The number on each edge is its weight.",
+    },
+    {
+      q: "A graph has a million nodes and each has about 10 neighbours. Which storage should you use?",
+      options: ["Adjacency matrix", "Adjacency list"],
+      answer: 1,
+      why: "A matrix would need a trillion cells, almost all of them zero.",
+    },
+    {
+      q: "An undirected graph has 4 edges. What do the degrees of all nodes add up to?",
+      options: ["`4`", "`6`", "`8`", "`16`"],
+      answer: 2,
+      why: "Each edge touches two nodes, so it counts twice.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Build the graph" level="easy">
+
+There are `n` nodes numbered 0 to n - 1, and a list of undirected edges `[a, b]`. Return a list of `n` lists, where item `i` holds the neighbours of node `i`, **smallest first**.
+
+<Py>Name it `build_graph(n, edges)`.</Py>
+<Js>Name it `buildGraph(n, edges)`.</Js>
+
+<Starter>
+
+```python
+def build_graph(n, edges):
+    pass
+```
+
+```js
+function buildGraph(n, edges) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, edges, want in [(3, [[0, 2], [0, 1]], [[1, 2], [0], [0]]), (4, [[2, 3]], [[], [], [3], [2]]), (2, [], [[], []]), (0, [], []), (12, [[11, 0], [2, 0], [10, 0]], [[2, 10, 11], [], [0], [], [], [], [], [], [], [], [0], [0]])]:
+    got = build_graph(n, [list(e) for e in edges])
+    assert got == want, f"build_graph({n}, {edges}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, edges, want] of [[3, [[0, 2], [0, 1]], [[1, 2], [0], [0]]], [4, [[2, 3]], [[], [], [3], [2]]], [2, [], [[], []]], [0, [], []], [12, [[11, 0], [2, 0], [10, 0]], [[2, 10, 11], [], [0], [], [], [], [], [], [], [], [0], [0]]]]) {
+  const got = buildGraph(n, edges.map((e) => [...e]));
+  assert(JSON.stringify(got) === JSON.stringify(want), `buildGraph(${n}, ${JSON.stringify(edges)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Start with `n` empty lists. <Js>Use `Array.from({ length: n }, () => [])`, not `fill([])`, which repeats one array.</Js></Hint>
+
+<Hint>For each edge add `b` to `a`'s list and `a` to `b`'s. Sort every list at the end<Js> with `(x, y) => x - y`</Js>.</Hint>
+
+<Solution>
+
+```python
+def build_graph(n, edges):
+    graph = [[] for _ in range(n)]
+    for a, b in edges:
+        graph[a].append(b)
+        graph[b].append(a)
+    for neighbours in graph:
+        neighbours.sort()
+    return graph
+```
+
+```js
+function buildGraph(n, edges) {
+  const graph = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) {
+    graph[a].push(b);
+    graph[b].push(a);
+  }
+  for (const neighbours of graph) neighbours.sort((x, y) => x - y);
+  return graph;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Who is the judge?" level="medium">
+
+In a town of `n` people numbered 0 to n - 1, `trusts` holds directed pairs `[a, b]`, meaning a trusts b. The judge trusts **nobody**, and **everybody else** trusts the judge. Return the judge's number, or `-1` if there is none. No pair is repeated.
+
+<Py>Name it `find_judge(n, trusts)`.</Py>
+<Js>Name it `findJudge(n, trusts)`.</Js>
+
+<Starter>
+
+```python
+def find_judge(n, trusts):
+    pass
+```
+
+```js
+function findJudge(n, trusts) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, trusts, want in [(2, [[0, 1]], 1), (3, [[0, 2], [1, 2]], 2), (3, [[0, 2], [1, 2], [2, 0]], -1), (3, [[0, 1], [1, 2]], -1), (1, [], 0), (2, [], -1), (4, [[0, 3], [1, 3], [2, 3], [0, 1]], 3)]:
+    got = find_judge(n, [list(t) for t in trusts])
+    assert got == want, f"find_judge({n}, {trusts}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, trusts, want] of [[2, [[0, 1]], 1], [3, [[0, 2], [1, 2]], 2], [3, [[0, 2], [1, 2], [2, 0]], -1], [3, [[0, 1], [1, 2]], -1], [1, [], 0], [2, [], -1], [4, [[0, 3], [1, 3], [2, 3], [0, 1]], 3]]) {
+  const got = findJudge(n, trusts.map((t) => [...t]));
+  assert(got === want, `findJudge(${n}, ${JSON.stringify(trusts)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>For each person count how many trust them (edges coming in) and how many they trust (edges going out).</Hint>
+
+<Hint>The judge has `n - 1` coming in and 0 going out.</Hint>
+
+<Solution>
+
+```python
+def find_judge(n, trusts):
+    into = [0] * n
+    out = [0] * n
+    for a, b in trusts:
+        out[a] += 1
+        into[b] += 1
+    for person in range(n):
+        if into[person] == n - 1 and out[person] == 0:
+            return person
+    return -1
+```
+
+```js
+function findJudge(n, trusts) {
+  const into = Array(n).fill(0);
+  const out = Array(n).fill(0);
+  for (const [a, b] of trusts) {
+    out[a]++;
+    into[b]++;
+  }
+  for (let person = 0; person < n; person++) {
+    if (into[person] === n - 1 && out[person] === 0) return person;
+  }
+  return -1;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Many friendship questions" level="hard">
+
+`friendships` holds undirected pairs of names. `questions` holds pairs too: for each, say whether the two are friends. Return one <Py>`True` or `False`</Py><Js>`true` or `false`</Js> per question.
+
+There are thousands of questions, so don't search through all the friendships each time.
+
+<Py>Name it `are_friends(friendships, questions)`.</Py>
+<Js>Name it `areFriends(friendships, questions)`.</Js>
+
+<Starter>
+
+```python
+def are_friends(friendships, questions):
+    pass
+```
+
+```js
+function areFriends(friendships, questions) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+pairs = [["asha", "ben"], ["ben", "chen"]]
+got = are_friends(pairs, [["asha", "ben"], ["ben", "asha"], ["asha", "chen"], ["chen", "ben"], ["zed", "asha"]])
+assert got == [True, True, False, True, False], f"small example returned {got}, expected [True, True, False, True, False]"
+assert are_friends([], [["a", "b"]]) == [False], "With no friendships every answer is False."
+big = [[f"p{i}", f"p{i + 1}"] for i in range(6000)]
+questions = [[f"p{i}", f"p{i + 2}"] for i in range(6000)]
+start = time.perf_counter()
+got = are_friends(big, questions)
+seconds = time.perf_counter() - start
+assert got == [False] * 6000, "6,000 questions about people two steps apart: every answer should be False"
+assert seconds < 0.15, f"Correct, but too slow: {seconds:.2f} s. Build a set of friends for each person first."
+```
+
+```js
+const pairs = [["asha", "ben"], ["ben", "chen"]];
+const small = JSON.stringify(areFriends(pairs, [["asha", "ben"], ["ben", "asha"], ["asha", "chen"], ["chen", "ben"], ["zed", "asha"]]));
+assert(small === "[true,true,false,true,false]", `small example returned ${small}, expected [true,true,false,true,false]`);
+assert(JSON.stringify(areFriends([], [["a", "b"]])) === "[false]", "With no friendships every answer is false.");
+const big = Array.from({ length: 20000 }, (_, i) => [`p${i}`, `p${i + 1}`]);
+const questions = Array.from({ length: 20000 }, (_, i) => [`p${i}`, `p${i + 2}`]);
+const start = performance.now();
+const got = areFriends(big, questions);
+const ms = performance.now() - start;
+assert(got.length === 20000 && got.every((v) => v === false), "20,000 questions about people two steps apart: every answer should be false");
+assert(ms < 150, `Correct, but too slow: ${Math.round(ms)} ms. Build a set of friends for each person first.`);
+```
+
+</Tests>
+
+<Hint>Build the graph once, before looking at any question.</Hint>
+
+<Hint>Map each name to a <Py>set</Py><Js>`Set`</Js> of friends. A question is then a single lookup. Names with no friends are not in the map.</Hint>
+
+<Solution>
+
+```python
+def are_friends(friendships, questions):
+    friends = {}
+    for a, b in friendships:
+        friends.setdefault(a, set()).add(b)
+        friends.setdefault(b, set()).add(a)
+    return [b in friends.get(a, set()) for a, b in questions]
+```
+
+```js
+function areFriends(friendships, questions) {
+  const friends = new Map();
+  for (const [a, b] of friendships) {
+    if (!friends.has(a)) friends.set(a, new Set());
+    if (!friends.has(b)) friends.set(b, new Set());
+    friends.get(a).add(b);
+    friends.get(b).add(a);
+  }
+  return questions.map(([a, b]) => friends.has(a) && friends.get(a).has(b));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A graph is **nodes** joined by **edges**; edges may be directed or weighted.
+- Store it as an **adjacency list**: node → its neighbours.
+- A matrix answers "connected?" instantly but costs **O(V²)** memory.
+- Undirected edges go in **both** lists.
+
+</Callout>

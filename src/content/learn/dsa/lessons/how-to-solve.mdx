@@ -1,0 +1,404 @@
+export const pairSteps = (() => {
+  const array = [9, 2, 14, 7, 4];
+  const k = 5;
+  const steps = [{ array, vars: { k, seen: "nothing yet" }, note: "Do any two numbers differ by 5? Walk once, and remember what you have passed." }];
+  const seen = [];
+  for (let i = 0; i < array.length; i++) {
+    const x = array[i];
+    const match = [x - k, x + k].find((v) => seen.includes(v));
+    if (match !== undefined) {
+      steps.push({ array, pointers: { i }, found: [array.indexOf(match), i], vars: { k, seen: seen.join(", ") }, note: `${x}: we need ${x - k} or ${x + k}. We have seen ${match}. Done: ${x} and ${match} differ by ${k}.` });
+      return steps;
+    }
+    steps.push({ array, pointers: { i }, active: [i], done: [...Array(i).keys()], vars: { k, seen: seen.join(", ") || "nothing yet" }, note: `${x}: we need ${x - k} or ${x + k}. Neither has been seen, so remember ${x}.` });
+    seen.push(x);
+  }
+  return steps;
+})();
+
+You can know every data structure and still freeze at a new question. Strong problem solvers don't know the answer at once: they **follow a routine** that turns a blank page into small, easy steps. Learn it here, and use it in every lesson after this.
+
+<KeyTerms
+  terms={[
+    { term: "Edge case", def: "An unusual input that often breaks code: empty, one item, all equal, negative, very large." },
+    { term: "Brute force", def: "The simplest correct solution, usually trying everything." },
+    { term: "Bottleneck", def: "The part of your solution that takes most of the time." },
+    { term: "Constraint", def: "A limit stated in the question, such as how large the list can be." },
+  ]}
+/>
+
+## The routine
+
+| Step | Ask yourself |
+|---|---|
+| 1. Restate | What goes in, what comes out? Can I say it in my own words? |
+| 2. Examples | What is the answer for a small input? For an empty one? For a strange one? |
+| 3. Brute force | What is the simplest way that is certainly correct? |
+| 4. Find the waste | What am I doing again and again? |
+| 5. Improve | Which idea or data structure removes that repeat? |
+| 6. Code | Write it with clear names, one step at a time. |
+| 7. Test and explain | Run my examples. What is the time and memory cost? |
+
+Don't skip step 3. A slow, correct solution is worth far more than a clever one that doesn't work, and it shows you **where** the waste is.
+
+## A worked example
+
+> Given a list of numbers and `k`, do any two numbers differ by exactly `k`?
+
+**Restate:** yes or no: is there a pair whose difference is `k`?
+
+**Examples:** `[9, 2, 14, 7, 4]` with `k = 5` is yes (9 and 4, or 9 and 14). An empty list is no. A single number is no.
+
+**Brute force:** try every pair. That is **O(n²)**.
+
+**Find the waste:** for each number `x` we scan the whole list looking for `x − k` or `x + k`. Looking something up again and again is a sign to use a **set**.
+
+**Improve:** walk once, keeping the numbers already seen. That is **O(n)**.
+
+<ArrayTrace title="One pass with a set" steps={pairSteps} />
+
+<Run title="Slow against fast, counted">
+
+```python
+def slow(nums, k):
+    checks = 0
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            checks += 1
+            if abs(nums[i] - nums[j]) == k:
+                return True, checks
+    return False, checks
+
+def fast(nums, k):
+    seen, checks = set(), 0
+    for x in nums:
+        checks += 1
+        if x - k in seen or x + k in seen:
+            return True, checks
+        seen.add(x)
+    return False, checks
+
+nums = list(range(0, 2000, 2))  # 1000 even numbers: no two differ by 3
+print("slow:", slow(nums, 3))
+print("fast:", fast(nums, 3))
+```
+
+```js
+function slow(nums, k) {
+  let checks = 0;
+  for (let i = 0; i < nums.length; i++) {
+    for (let j = i + 1; j < nums.length; j++) {
+      checks++;
+      if (Math.abs(nums[i] - nums[j]) === k) return [true, checks];
+    }
+  }
+  return [false, checks];
+}
+
+function fast(nums, k) {
+  const seen = new Set();
+  let checks = 0;
+  for (const x of nums) {
+    checks++;
+    if (seen.has(x - k) || seen.has(x + k)) return [true, checks];
+    seen.add(x);
+  }
+  return [false, checks];
+}
+
+const nums = Array.from({ length: 1000 }, (_, i) => i * 2); // 1000 even numbers: no two differ by 3
+console.log("slow:", slow(nums, 3).join(", "));
+console.log("fast:", fast(nums, 3).join(", "));
+```
+
+</Run>
+
+Almost half a million checks against one thousand.
+
+## Let the limits guide you
+
+The size of the input tells you how fast your solution needs to be. These are rough guides, and slower languages need more care.
+
+| If n is at most | You can usually afford |
+|---|---|
+| 20 | O(2ⁿ): try every combination |
+| 500 | O(n³) |
+| 5,000 | O(n²) |
+| 1,000,000 | O(n log n) or O(n) |
+| far more | O(log n) or O(1) |
+
+## When you are stuck
+
+- Solve a **tiny** case by hand and notice what you did.
+- Solve an **easier version**: what if the list were sorted? What if there were only two items?
+- Ask what you would like to know **instantly**, then choose the structure that tells you.
+- In an interview, **think out loud**. A clear half-solution beats silence.
+
+<Callout type="tip" title="After you solve it">
+Close the solution and write it again the next day. Being able to rebuild it is the real test of understanding.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What should you do before improving a solution?",
+      options: [
+        "Memorise the best answer",
+        "Have a simple solution that is correct",
+        "Choose the shortest code",
+        "Add more variables",
+      ],
+      answer: 1,
+      why: "The brute force shows what is correct and where the time goes.",
+    },
+    {
+      q: "Which is an edge case for 'find the largest number'?",
+      options: ["A list of ten numbers", "A sorted list", "An empty list", "A list of positive numbers"],
+      answer: 2,
+      why: "There is no largest number in an empty list, and code often breaks there.",
+    },
+    {
+      q: "n can be 1,000,000. Which solution will likely be too slow?",
+      options: ["O(n²)", "O(n)", "O(n log n)", "O(log n)"],
+      answer: 0,
+      why: "A million squared is a million million steps.",
+    },
+    {
+      q: "Your loop keeps asking 'have I seen this value?'. What helps most?",
+      options: ["A longer loop", "Sorting after the loop", "Recursion", "A set"],
+      answer: 3,
+      why: "A set answers that question in about one step.",
+    },
+  ]}
+/>
+
+## Practice
+
+Use the routine for each one. Write down two examples and a brute force **before** you write the fast version.
+
+<Task title="The missing number" level="easy">
+
+`nums` holds `n` different numbers taken from `0` to `n`, so exactly one is missing. Return it. The large test has 200,000 numbers.
+
+<Py>Name it `missing_number(nums)`.</Py>
+<Js>Name it `missingNumber(nums)`.</Js>
+
+<Starter>
+
+```python
+def missing_number(nums):
+    pass
+```
+
+```js
+function missingNumber(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, want in [([3, 0, 1], 2), ([0, 1], 2), ([1], 0), ([0], 1), ([], 0), ([4, 2, 1, 0], 3)]:
+    got = missing_number(list(nums))
+    assert got == want, f"missing_number({nums}) returned {got}, expected {want}"
+big = [x for x in range(200_001) if x != 123_456]
+got = missing_number(big)
+assert got == 123_456, f"for the large list expected 123456, got {got}"
+```
+
+```js
+for (const [nums, want] of [[[3, 0, 1], 2], [[0, 1], 2], [[1], 0], [[0], 1], [[], 0], [[4, 2, 1, 0], 3]]) {
+  const got = missingNumber([...nums]);
+  assert(got === want, `missingNumber(${JSON.stringify(nums)}) returned ${got}, expected ${want}`);
+}
+const big = Array.from({ length: 200001 }, (_, i) => i).filter((x) => x !== 123456);
+const got = missingNumber(big);
+assert(got === 123456, `for the large list expected 123456, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Brute force: for each number from 0 to n, search the list for it. Where is the waste?</Hint>
+
+<Hint>Either remember every number in a set, or compare the sum you should have with the sum you do have.</Hint>
+
+<Solution>
+
+```python
+def missing_number(nums):
+    n = len(nums)
+    return n * (n + 1) // 2 - sum(nums)
+```
+
+```js
+function missingNumber(nums) {
+  const n = nums.length;
+  return (n * (n + 1)) / 2 - nums.reduce((s, x) => s + x, 0);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The first lonely letter" level="medium">
+
+Return the **position** of the first character in `text` that appears only once, or `-1` if there is none. The large test has about 100,000 characters.
+
+<Py>Name it `first_lonely(text)`.</Py>
+<Js>Name it `firstLonely(text)`.</Js>
+
+<Starter>
+
+```python
+def first_lonely(text):
+    pass
+```
+
+```js
+function firstLonely(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, want in [("leetcode", 0), ("loveleetcode", 2), ("aabb", -1), ("", -1), ("z", 0), ("abcab", 2)]:
+    got = first_lonely(text)
+    assert got == want, f"first_lonely({text!r}) returned {got}, expected {want}"
+got = first_lonely("a" * 50000 + "b" * 50000 + "c")
+assert got == 100000, f"for the large text expected 100000, got {got}"
+```
+
+```js
+for (const [text, want] of [["leetcode", 0], ["loveleetcode", 2], ["aabb", -1], ["", -1], ["z", 0], ["abcab", 2]]) {
+  const got = firstLonely(text);
+  assert(got === want, `firstLonely("${text}") returned ${got}, expected ${want}`);
+}
+const got = firstLonely("a".repeat(50000) + "b".repeat(50000) + "c");
+assert(got === 100000, `for the large text expected 100000, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Brute force: for each position, count how often that character appears in the whole text. You count the same letters thousands of times.</Hint>
+
+<Hint>Count every character **once**, in a first pass. Then walk again and return the first with a count of 1.</Hint>
+
+<Solution>
+
+```python
+def first_lonely(text):
+    counts = {}
+    for ch in text:
+        counts[ch] = counts.get(ch, 0) + 1
+    for i, ch in enumerate(text):
+        if counts[ch] == 1:
+            return i
+    return -1
+```
+
+```js
+function firstLonely(text) {
+  const counts = new Map();
+  for (const ch of text) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  for (let i = 0; i < text.length; i++) {
+    if (counts.get(text[i]) === 1) return i;
+  }
+  return -1;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Pairs that differ by k" level="hard">
+
+Return how many **different pairs of values** `(a, b)` in `nums` have `b − a = k`. `k` is 0 or more. Each pair of values counts once, however often it appears. For `k = 0`, a value counts when it appears at least twice. The large test has 100,000 numbers.
+
+<Py>Name it `count_pairs(nums, k)`.</Py>
+<Js>Name it `countPairs(nums, k)`.</Js>
+
+<Starter>
+
+```python
+def count_pairs(nums, k):
+    pass
+```
+
+```js
+function countPairs(nums, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, k, want in [([3, 1, 4, 1, 5], 2, 2), ([1, 2, 3, 4, 5], 1, 4), ([1, 3, 1, 5, 4], 0, 1), ([5, 5, 5], 0, 1), ([], 3, 0), ([1, 1, 2, 2], 1, 1), ([-1, -3, 1], 2, 2)]:
+    got = count_pairs(list(nums), k)
+    assert got == want, f"count_pairs({nums}, {k}) returned {got}, expected {want}"
+got = count_pairs(list(range(100_000)), 1)
+assert got == 99_999, f"for 100,000 numbers expected 99999, got {got}"
+```
+
+```js
+for (const [nums, k, want] of [[[3, 1, 4, 1, 5], 2, 2], [[1, 2, 3, 4, 5], 1, 4], [[1, 3, 1, 5, 4], 0, 1], [[5, 5, 5], 0, 1], [[], 3, 0], [[1, 1, 2, 2], 1, 1], [[-1, -3, 1], 2, 2]]) {
+  const got = countPairs([...nums], k);
+  assert(got === want, `countPairs(${JSON.stringify(nums)}, ${k}) returned ${got}, expected ${want}`);
+}
+const got = countPairs(Array.from({ length: 100000 }, (_, i) => i), 1);
+assert(got === 99999, `for 100,000 numbers expected 99999, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Write your examples first. The case `k = 0` behaves differently from every other `k`.</Hint>
+
+<Hint>Count each value once. Then each **different** value `a` forms a pair if `a + k` also exists.</Hint>
+
+<Solution>
+
+```python
+def count_pairs(nums, k):
+    counts = {}
+    for x in nums:
+        counts[x] = counts.get(x, 0) + 1
+    if k == 0:
+        return sum(1 for c in counts.values() if c > 1)
+    return sum(1 for x in counts if x + k in counts)
+```
+
+```js
+function countPairs(nums, k) {
+  const counts = new Map();
+  for (const x of nums) counts.set(x, (counts.get(x) ?? 0) + 1);
+  let total = 0;
+  for (const [x, c] of counts) {
+    if (k === 0 ? c > 1 : counts.has(x + k)) total++;
+  }
+  return total;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Restate**, make **examples**, write the **brute force**.
+- Find the **repeated work** and remove it.
+- Let the **input size** tell you how fast you must be.
+- **Test** your edge cases and say what the solution costs.
+
+</Callout>

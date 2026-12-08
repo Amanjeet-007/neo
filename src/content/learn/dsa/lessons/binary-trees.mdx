@@ -1,0 +1,565 @@
+export const walkSteps = (names, notes) => {
+  const array = [8, 3, 10, 1, 6, "·", 14];
+  const seen = [];
+  const steps = [{ array, dim: [5], vars: { visited: "none" }, note: notes }];
+  for (const i of names) {
+    seen.push(i);
+    steps.push({ array, active: [i], done: seen.slice(0, -1), dim: [5], vars: { visited: seen.map((k) => array[k]).join(" ") }, note: `Visit ${array[i]}.` });
+  }
+  return steps;
+};
+
+export const depthSteps = [
+  { array: [8, 3, 10, 1, 6, "·", 14], dim: [5], note: "How tall is the tree? Ask the same question of every subtree, starting from the bottom." },
+  { array: [8, 3, 10, 1, 6, "·", 14], active: [3, 4, 6], dim: [5], vars: { height: 1 }, note: "1, 6 and 14 are leaves. A leaf has height 1." },
+  { array: [8, 3, 10, 1, 6, "·", 14], active: [1], done: [3, 4], dim: [5], vars: { height: 2 }, note: "Node 3 has children of height 1 and 1. Its height is 1 + the bigger one = 2." },
+  { array: [8, 3, 10, 1, 6, "·", 14], active: [2], done: [6], dim: [5], vars: { height: 2 }, note: "Node 10 has no left child (height 0) and a right child of height 1. Its height is 2." },
+  { array: [8, 3, 10, 1, 6, "·", 14], found: [0], done: [1, 2], dim: [5], vars: { height: 3 }, note: "The root: 1 + the bigger of 2 and 2 = 3." },
+];
+
+Think of a family tree, or folders on your computer. There is one thing at the top, it branches into others, and each of those can branch again.
+
+A **tree** stores data like that. In a **binary tree**, every node has at most **two** children: a left one and a right one.
+
+<KeyTerms
+  terms={[
+    { term: "Root", def: "The top node. Everything else hangs below it." },
+    { term: "Child / parent", def: "A node linked below another is its child; the one above is the parent." },
+    { term: "Leaf", def: "A node with no children." },
+    { term: "Subtree", def: "A node together with everything below it. It is a tree too." },
+    { term: "Height", def: "The number of nodes on the longest path from a node down to a leaf." },
+    { term: "Traversal", def: "Visiting every node, in some order." },
+  ]}
+/>
+
+## What it looks like
+
+```text
+          8
+        /   \
+       3     10
+      / \      \
+     1   6      14
+```
+
+In code, a node holds a value and two links, much like a linked list node with two "next" pointers:
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+```
+
+The animations below show the same tree as a row, level by level: `8`, then `3 10`, then `1 6 · 14`. The dot is an empty spot.
+
+## Trees and recursion fit together
+
+Each child is the root of a smaller tree. So most tree functions are: handle the empty tree, solve the left subtree, solve the right subtree, combine.
+
+```python
+def height(node):
+    if node is None:
+        return 0
+    return 1 + max(height(node.left), height(node.right))
+```
+
+```js
+function height(node) {
+  if (!node) return 0;
+  return 1 + Math.max(height(node.left), height(node.right));
+}
+```
+
+<ArrayTrace title="Working out the height" steps={depthSteps} />
+
+## Four ways to visit every node
+
+**Depth-first** goes all the way down one side before the other. The three kinds differ only in *when* the node itself is visited.
+
+| Order | Rule | For our tree | Good for |
+|---|---|---|---|
+| Preorder | node, left, right | 8 3 1 6 10 14 | copying a tree |
+| Inorder | left, node, right | 1 3 6 8 10 14 | sorted output from a search tree |
+| Postorder | left, right, node | 1 6 3 14 10 8 | deleting, or adding up from below |
+
+**Level order** (breadth-first) reads row by row, using a **queue**.
+
+<ArrayTrace title="Preorder: node, left, right" steps={walkSteps([0, 1, 3, 4, 2, 6], "Preorder visits a node before its children.")} />
+
+<ArrayTrace title="Level order: row by row" steps={walkSteps([0, 1, 2, 3, 4, 6], "Level order reads the tree like a page: top to bottom, left to right.")} />
+
+## Try it
+
+<Run title="Build a tree and walk it">
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+root = TreeNode(8,
+    TreeNode(3, TreeNode(1), TreeNode(6)),
+    TreeNode(10, None, TreeNode(14)))
+
+def inorder(node, out):
+    if node:
+        inorder(node.left, out)
+        out.append(node.value)
+        inorder(node.right, out)
+    return out
+
+def levels(root):
+    row = [root]
+    while row:
+        print([n.value for n in row])
+        row = [child for n in row for child in (n.left, n.right) if child]
+
+print("inorder:", inorder(root, []))
+levels(root)
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+const root = new TreeNode(8,
+  new TreeNode(3, new TreeNode(1), new TreeNode(6)),
+  new TreeNode(10, null, new TreeNode(14)));
+
+function inorder(node, out) {
+  if (node) {
+    inorder(node.left, out);
+    out.push(node.value);
+    inorder(node.right, out);
+  }
+  return out;
+}
+
+function levels(root) {
+  let row = [root];
+  while (row.length) {
+    console.log(row.map((n) => n.value));
+    row = row.flatMap((n) => [n.left, n.right]).filter(Boolean);
+  }
+}
+
+console.log("inorder:", inorder(root, []));
+levels(root);
+```
+
+</Run>
+
+<Callout type="mistake" title="Forgetting the empty tree">
+A missing child is <Py>`None`</Py><Js>`null`</Js>. Check for it **first**, before reading `value`, `left` or `right`.
+</Callout>
+
+## What it costs
+
+| Task | Time | Extra memory |
+|---|---|---|
+| Visit every node | O(n) | O(h) for the call stack, where h is the height |
+| Level order | O(n) | O(w), the widest row |
+| Height of a balanced tree | about log₂ n | |
+| Height of a stick (one child each) | n | |
+
+A tree with a million nodes can be only 20 levels tall, or a million. Its shape matters, as the next lesson shows.
+
+<Callout type="why" title="Why this matters">
+The page you are reading is a tree of elements. So are folders, the structure of your code, menus with submenus and many database indexes.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is a leaf?",
+      options: ["The top node", "A node with no children", "A node with two children", "An empty tree"],
+      answer: 1,
+      why: "Leaves are the ends of the branches.",
+    },
+    {
+      q: "A tree has root 2, left child 1 and right child 3. What is its inorder walk?",
+      options: ["`2 1 3`", "`1 2 3`", "`1 3 2`", "`3 2 1`"],
+      answer: 1,
+      why: "Inorder is left, node, right: 1, then 2, then 3.",
+    },
+    {
+      q: "Which walk uses a queue?",
+      options: ["Preorder", "Inorder", "Postorder", "Level order"],
+      answer: 3,
+      why: "Level order handles nodes in the order they were discovered: first in, first out.",
+    },
+    {
+      q: "What is the smallest possible height of a binary tree with 7 nodes?",
+      options: ["`2`", "`3`", "`4`", "`7`"],
+      answer: 1,
+      why: "Rows of 1, 2 and 4 nodes hold exactly 7.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Add up the tree" level="easy">
+
+Return the sum of all values in the tree. An empty tree sums to 0.
+
+<Py>Name it `tree_sum(root)`. The `TreeNode` class is given.</Py>
+<Js>Name it `treeSum(root)`. The `TreeNode` class is given.</Js>
+
+<Starter>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def tree_sum(root):
+    pass
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function treeSum(root) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+sample = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10, None, TreeNode(14)))
+for tree, want, name in [(sample, 42, "the lesson's tree"), (None, 0, "an empty tree"), (TreeNode(5), 5, "one node"), (TreeNode(1, TreeNode(-4)), -3, "1 with left child -4")]:
+    got = tree_sum(tree)
+    assert got == want, f"tree_sum of {name} returned {got}, expected {want}"
+```
+
+```js
+const sample = new TreeNode(8, new TreeNode(3, new TreeNode(1), new TreeNode(6)), new TreeNode(10, null, new TreeNode(14)));
+for (const [tree, want, name] of [[sample, 42, "the lesson's tree"], [null, 0, "an empty tree"], [new TreeNode(5), 5, "one node"], [new TreeNode(1, new TreeNode(-4)), -3, "1 with left child -4"]]) {
+  const got = treeSum(tree);
+  assert(got === want, `treeSum of ${name} returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>The sum of an empty tree is 0. That is the base case.</Hint>
+
+<Hint>Otherwise: this value, plus the sum of the left subtree, plus the sum of the right subtree.</Hint>
+
+<Solution>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def tree_sum(root):
+    if root is None:
+        return 0
+    return root.value + tree_sum(root.left) + tree_sum(root.right)
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function treeSum(root) {
+  if (!root) return 0;
+  return root.value + treeSum(root.left) + treeSum(root.right);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Level by level" level="medium">
+
+Return the values row by row: one <Py>list</Py><Js>array</Js> per level, each from left to right. For the lesson's tree: `[[8], [3, 10], [1, 6, 14]]`. An empty tree gives an empty <Py>list</Py><Js>array</Js>.
+
+<Py>Name it `level_order(root)`.</Py>
+<Js>Name it `levelOrder(root)`.</Js>
+
+<Starter>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def level_order(root):
+    pass
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function levelOrder(root) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+sample = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10, None, TreeNode(14)))
+stick = TreeNode(1, None, TreeNode(2, TreeNode(3)))
+for tree, want, name in [(sample, [[8], [3, 10], [1, 6, 14]], "the lesson's tree"), (None, [], "an empty tree"), (TreeNode(5), [[5]], "one node"), (stick, [[1], [2], [3]], "a thin tree")]:
+    got = level_order(tree)
+    assert got == want, f"level_order of {name} returned {got}, expected {want}"
+```
+
+```js
+const sample = new TreeNode(8, new TreeNode(3, new TreeNode(1), new TreeNode(6)), new TreeNode(10, null, new TreeNode(14)));
+const stick = new TreeNode(1, null, new TreeNode(2, new TreeNode(3)));
+for (const [tree, want, name] of [[sample, [[8], [3, 10], [1, 6, 14]], "the lesson's tree"], [null, [], "an empty tree"], [new TreeNode(5), [[5]], "one node"], [stick, [[1], [2], [3]], "a thin tree"]]) {
+  const got = levelOrder(tree);
+  assert(JSON.stringify(got) === JSON.stringify(want), `levelOrder of ${name} returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Keep the current row as a list of nodes, starting with just the root.</Hint>
+
+<Hint>Save the row's values, then build the next row from every left and right child that exists. Stop when a row is empty.</Hint>
+
+<Solution>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def level_order(root):
+    result = []
+    row = [root] if root else []
+    while row:
+        result.append([node.value for node in row])
+        row = [child for node in row for child in (node.left, node.right) if child]
+    return result
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function levelOrder(root) {
+  const result = [];
+  let row = root ? [root] : [];
+  while (row.length) {
+    result.push(row.map((node) => node.value));
+    row = row.flatMap((node) => [node.left, node.right]).filter(Boolean);
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The longest path" level="hard">
+
+Return the number of **links** on the longest path between any two nodes. The path may or may not pass through the root. An empty tree or a single node gives 0.
+
+It must be fast: measuring the height again from every node does the same work over and over.
+
+<Py>Name it `longest_path(root)`.</Py>
+<Js>Name it `longestPath(root)`.</Js>
+
+<Starter>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def longest_path(root):
+    pass
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function longestPath(root) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+sample = TreeNode(8, TreeNode(3, TreeNode(1), TreeNode(6)), TreeNode(10, None, TreeNode(14)))
+# The longest path here stays inside the left subtree.
+side = TreeNode(0, TreeNode(1, TreeNode(2, TreeNode(3, TreeNode(4))), TreeNode(5, None, TreeNode(6, None, TreeNode(7)))))
+for tree, want, name in [(sample, 4, "the lesson's tree"), (None, 0, "an empty tree"), (TreeNode(1), 0, "one node"), (TreeNode(1, TreeNode(2)), 1, "two nodes"), (side, 6, "a tree whose longest path misses the root")]:
+    got = longest_path(tree)
+    assert got == want, f"longest_path of {name} returned {got}, expected {want}"
+
+def full(depth):
+    return TreeNode(0, full(depth - 1), full(depth - 1)) if depth else None
+
+big = full(13)
+for _ in range(300):
+    big = TreeNode(0, big)
+start = time.perf_counter()
+got = longest_path(big)
+seconds = time.perf_counter() - start
+assert got == 312, f"big tree: expected 312, got {got}"
+assert seconds < 0.07, f"Correct, but too slow: {seconds:.2f} s. Work out each subtree's height only once, and track the best path while you do."
+```
+
+```js
+const sample = new TreeNode(8, new TreeNode(3, new TreeNode(1), new TreeNode(6)), new TreeNode(10, null, new TreeNode(14)));
+// The longest path here stays inside the left subtree.
+const side = new TreeNode(0, new TreeNode(1, new TreeNode(2, new TreeNode(3, new TreeNode(4))), new TreeNode(5, null, new TreeNode(6, null, new TreeNode(7)))));
+for (const [tree, want, name] of [[sample, 4, "the lesson's tree"], [null, 0, "an empty tree"], [new TreeNode(1), 0, "one node"], [new TreeNode(1, new TreeNode(2)), 1, "two nodes"], [side, 6, "a tree whose longest path misses the root"]]) {
+  const got = longestPath(tree);
+  assert(got === want, `longestPath of ${name} returned ${got}, expected ${want}`);
+}
+function full(depth) {
+  return depth ? new TreeNode(0, full(depth - 1), full(depth - 1)) : null;
+}
+let big = full(15);
+for (let i = 0; i < 1500; i++) big = new TreeNode(0, big);
+const start = performance.now();
+const got = longestPath(big);
+const ms = performance.now() - start;
+assert(got === 1514, `big tree: expected 1514, got ${got}`);
+assert(ms < 40, `Correct, but too slow: ${Math.round(ms)} ms. Work out each subtree's height only once, and track the best path while you do.`);
+```
+
+</Tests>
+
+<Hint>The longest path that turns at a node has `height(left) + height(right)` links.</Hint>
+
+<Hint>Write one function that returns a node's height. While it has both child heights, update a "best" variable with their sum.</Hint>
+
+<Solution>
+
+```python
+class TreeNode:
+    def __init__(self, value, left=None, right=None):
+        self.value = value
+        self.left = left
+        self.right = right
+
+def longest_path(root):
+    best = 0
+
+    def height(node):
+        nonlocal best
+        if node is None:
+            return 0
+        left = height(node.left)
+        right = height(node.right)
+        best = max(best, left + right)
+        return 1 + max(left, right)
+
+    height(root)
+    return best
+```
+
+```js
+class TreeNode {
+  constructor(value, left = null, right = null) {
+    this.value = value;
+    this.left = left;
+    this.right = right;
+  }
+}
+
+function longestPath(root) {
+  let best = 0;
+  function height(node) {
+    if (!node) return 0;
+    const left = height(node.left);
+    const right = height(node.right);
+    best = Math.max(best, left + right);
+    return 1 + Math.max(left, right);
+  }
+  height(root);
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A binary tree node has a value, a **left** child and a **right** child.
+- Most tree code is recursion: **empty case, left, right, combine**.
+- Depth-first has three orders (pre, in, post); **level order** uses a queue.
+- Visiting everything is **O(n)**; the **height** decides how deep the recursion goes.
+
+</Callout>

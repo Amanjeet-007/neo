@@ -1,0 +1,419 @@
+export const cells = (from, to) => (to < from ? [] : [...Array(to - from + 1).keys()].map((d) => d + from));
+
+export const coinSteps = (() => {
+  const coins = [1, 3, 4];
+  const amount = 6;
+  const table = [0, ...Array(amount).fill("?")];
+  const steps = [
+    { array: [...table], done: [0], vars: { coins: "1, 3, 4" }, note: "table[a] will hold the fewest coins that make amount a. Making 0 needs 0 coins." },
+  ];
+  for (let a = 1; a <= amount; a++) {
+    const options = coins.filter((c) => c <= a).map((c) => ({ c, total: table[a - c] + 1 }));
+    const best = Math.min(...options.map((o) => o.total));
+    table[a] = best;
+    steps.push({ array: [...table], active: [a], done: cells(0, a - 1), vars: { coins: "1, 3, 4" }, note: `Amount ${a}: ${options.map((o) => `coin ${o.c} gives table[${a - o.c}] + 1 = ${o.total}`).join("; ")}. Keep ${best}.` });
+  }
+  steps.push({ array: [...table], found: [amount], done: cells(0, amount - 1), note: `${amount} needs ${table[amount]} coins (3 + 3). Each box used only boxes to its left.` });
+  return steps;
+})();
+
+export const robSteps = (() => {
+  const money = [2, 7, 9, 3, 1];
+  const best = [];
+  const steps = [
+    { array: money, note: "Each house has some money. You may not take from two houses side by side. What is the most you can get?" },
+  ];
+  money.forEach((value, i) => {
+    const skip = best[i - 1] ?? 0;
+    const take = (best[i - 2] ?? 0) + value;
+    best.push(Math.max(skip, take));
+    steps.push({ array: money, pointers: { i }, active: [i], vars: { best: `[${best.join(", ")}]` }, note: `Up to this house: skip it and keep ${skip}, or take ${value} plus the best two houses back (${take - value}) = ${take}. Best is ${best[i]}.` });
+  });
+  steps.push({ array: money, found: [0, 2, 4], vars: { answer: best.at(-1) }, note: `The answer is ${best.at(-1)}: houses with 2, 9 and 1.` });
+  return steps;
+})();
+
+Climbing a staircase, you don't start from the top and wonder how you will get there. You stand on step 1, then step 2, and each step rests on the ones below.
+
+A **DP table** solves problems the same way: start with the smallest case, and fill a list until you reach the one you want. No recursion needed. This is called **bottom-up** dynamic programming.
+
+<KeyTerms
+  terms={[
+    { term: "Top-down", def: "Start from the big question and recurse, remembering answers (memoization)." },
+    { term: "Bottom-up", def: "Start from the smallest cases and fill a table towards the big one." },
+    { term: "State", def: "What one box of the table stands for, such as \"the amount a\"." },
+    { term: "Transition", def: "The rule that fills a box from earlier boxes." },
+    { term: "Base case", def: "The boxes you can fill without any rule." },
+  ]}
+/>
+
+## Four questions
+
+Answer these before writing code:
+
+1. **State:** what does `table[i]` mean? Say it in one sentence.
+2. **Transition:** how is it made from earlier boxes?
+3. **Base case:** which boxes do you know straight away?
+4. **Answer:** which box do you return?
+
+## Fewest coins, bottom-up
+
+You solved this with a memo in the last lesson. Here is the same idea as a table.
+
+<ArrayTrace title="Coins 1, 3, 4 making 6" steps={coinSteps} />
+
+## Choose or skip
+
+Many problems come down to: for this item, is it better to use it or leave it?
+
+<ArrayTrace title="No two houses side by side" steps={robSteps} />
+
+## Try it
+
+<Run title="Fill the coin table">
+
+```python
+coins = [1, 3, 4]
+amount = 10
+
+table = [0] + [float("inf")] * amount
+for a in range(1, amount + 1):
+    for coin in coins:
+        if coin <= a:
+            table[a] = min(table[a], table[a - coin] + 1)
+
+print("table:", table)
+print("fewest coins for", amount, "=", table[amount])
+```
+
+```js
+const coins = [1, 3, 4];
+const amount = 10;
+
+const table = [0, ...Array(amount).fill(Infinity)];
+for (let a = 1; a <= amount; a++) {
+  for (const coin of coins) {
+    if (coin <= a) table[a] = Math.min(table[a], table[a - coin] + 1);
+  }
+}
+
+console.log("table:", table);
+console.log("fewest coins for", amount, "=", table[amount]);
+```
+
+</Run>
+
+## Tables with two directions
+
+When the state needs two numbers, the table is a grid. The **longest common subsequence** of two words is the longest run of letters that appears in both, in order, with gaps allowed.
+
+Let `table[i][j]` be the answer for the first `i` letters of one word and the first `j` of the other:
+
+- Last letters **match**: `table[i-1][j-1] + 1`.
+- They **differ**: the bigger of `table[i-1][j]` and `table[i][j-1]`.
+
+```text
+          ""  c  a  t
+      ""   0  0  0  0
+      c    0  1  1  1
+      u    0  1  1  1
+      t    0  1  1  2
+```
+
+"cut" and "cat" share "ct", so the answer is 2.
+
+<Callout type="tip" title="Keep only what you need">
+If each box looks only one or two boxes back, you don't need the whole table. Two variables are enough for the houses problem: O(1) memory instead of O(n).
+</Callout>
+
+<Callout type="mistake" title="A table one box too short">
+For amounts 0 to n you need **n + 1** boxes. <Py>Also, make a grid with `[[0] * cols for _ in range(rows)]`; `[[0] * cols] * rows` repeats one row.</Py><Js>Also, make a grid with `Array.from({ length: rows }, () => Array(cols).fill(0))`; filling with one array repeats the same row.</Js>
+</Callout>
+
+## Top-down or bottom-up?
+
+| | Memo (top-down) | Table (bottom-up) |
+|---|---|---|
+| Written as | recursion | loops |
+| Solves | only the subproblems needed | all of them |
+| Deep inputs | can overflow the call stack | no problem |
+| Saving memory | hard | often easy |
+
+## What it costs
+
+| Problem | Time | Memory |
+|---|---|---|
+| Fewest coins | O(amount × coins) | O(amount) |
+| Houses | O(n) | O(1) with two variables |
+| Longest common subsequence | O(a × b) | O(a × b), or O(b) with one row |
+
+<Quiz
+  questions={[
+    {
+      q: "What does \"bottom-up\" mean?",
+      options: ["Recursion from the largest input", "Filling answers from the smallest case upwards", "Sorting the input backwards", "Reading a tree from its leaves only"],
+      answer: 1,
+      why: "Each box is filled after the boxes it depends on.",
+    },
+    {
+      q: "The table for amounts 0 to 20 needs how many boxes?",
+      options: ["`19`", "`20`", "`21`", "`40`"],
+      answer: 2,
+      why: "0 counts too: 0, 1, ... 20.",
+    },
+    {
+      q: "Houses hold [5, 1, 1, 5]. What is the most you can take without two side by side?",
+      options: ["`6`", "`10`", "`12`", "`7`"],
+      answer: 1,
+      why: "Take the first and last house: 5 + 5.",
+    },
+    {
+      q: "What is the longest common subsequence of \"abcde\" and \"ace\"?",
+      options: ["`1`", "`2`", "`3`", "`5`"],
+      answer: 2,
+      why: "\"ace\" appears in order inside \"abcde\".",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Cheapest way up" level="easy">
+
+`cost[i]` is the price of standing on stair i. After paying, you may climb 1 or 2 stairs. You can start on stair 0 or stair 1, and you want to get **past the last stair**. Return the smallest total price. The list has at least 2 stairs.
+
+<Py>Name it `cheapest_climb(cost)`.</Py>
+<Js>Name it `cheapestClimb(cost)`.</Js>
+
+<Starter>
+
+```python
+def cheapest_climb(cost):
+    pass
+```
+
+```js
+function cheapestClimb(cost) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for cost, want in [([10, 15, 20], 15), ([1, 100, 1, 1, 1, 100, 1, 1, 100, 1], 6), ([5, 3], 3), ([0, 0, 0, 0], 0), ([1, 2, 3, 4, 5], 6)]:
+    got = cheapest_climb(list(cost))
+    assert got == want, f"cheapest_climb({cost}) returned {got}, expected {want}"
+```
+
+```js
+for (const [cost, want] of [[[10, 15, 20], 15], [[1, 100, 1, 1, 1, 100, 1, 1, 100, 1], 6], [[5, 3], 3], [[0, 0, 0, 0], 0], [[1, 2, 3, 4, 5], 6]]) {
+  const got = cheapestClimb([...cost]);
+  assert(got === want, `cheapestClimb(${JSON.stringify(cost)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Let `table[i]` be the cheapest price to reach position i. Positions 0 and 1 cost nothing to reach.</Hint>
+
+<Hint>You arrive at i from i - 1 or i - 2, paying that stair's cost. Return the box one past the last stair.</Hint>
+
+<Solution>
+
+```python
+def cheapest_climb(cost):
+    table = [0] * (len(cost) + 1)
+    for i in range(2, len(cost) + 1):
+        table[i] = min(table[i - 1] + cost[i - 1], table[i - 2] + cost[i - 2])
+    return table[-1]
+```
+
+```js
+function cheapestClimb(cost) {
+  const table = Array(cost.length + 1).fill(0);
+  for (let i = 2; i <= cost.length; i++) {
+    table[i] = Math.min(table[i - 1] + cost[i - 1], table[i - 2] + cost[i - 2]);
+  }
+  return table[cost.length];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Houses side by side" level="medium">
+
+`money[i]` is the money in house i (never negative). Return the largest total you can take if you never take from two neighbouring houses. It must handle a long street.
+
+<Py>Name it `best_haul(money)`.</Py>
+<Js>Name it `bestHaul(money)`.</Js>
+
+<Starter>
+
+```python
+def best_haul(money):
+    pass
+```
+
+```js
+function bestHaul(money) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for money, want in [([2, 7, 9, 3, 1], 12), ([1, 2, 3, 1], 4), ([5, 1, 1, 5], 10), ([9], 9), ([], 0), ([4, 5], 5)]:
+    got = best_haul(list(money))
+    assert got == want, f"best_haul({money}) returned {got}, expected {want}"
+got = best_haul([1] * 5000)
+assert got == 2500, f"5,000 houses with 1 each: expected 2500, got {got}"
+```
+
+```js
+for (const [money, want] of [[[2, 7, 9, 3, 1], 12], [[1, 2, 3, 1], 4], [[5, 1, 1, 5], 10], [[9], 9], [[], 0], [[4, 5], 5]]) {
+  const got = bestHaul([...money]);
+  assert(got === want, `bestHaul(${JSON.stringify(money)}) returned ${got}, expected ${want}`);
+}
+const long = bestHaul(Array(100000).fill(1));
+assert(long === 50000, `100,000 houses with 1 each: expected 50000, got ${long}`);
+```
+
+</Tests>
+
+<Hint>For each house the best total is the larger of: the best without it, or its money plus the best from two houses back.</Hint>
+
+<Hint>Keep just two variables, `two_back` and `one_back`, both starting at 0, and move them along.</Hint>
+
+<Solution>
+
+```python
+def best_haul(money):
+    two_back = one_back = 0
+    for value in money:
+        two_back, one_back = one_back, max(one_back, two_back + value)
+    return one_back
+```
+
+```js
+function bestHaul(money) {
+  let twoBack = 0;
+  let oneBack = 0;
+  for (const value of money) {
+    [twoBack, oneBack] = [oneBack, Math.max(oneBack, twoBack + value)];
+  }
+  return oneBack;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Longest common subsequence" level="hard">
+
+Return the **length** of the longest run of letters found in both strings, in the same order, gaps allowed.
+
+Plain recursion takes far too long once the strings have more than a few letters.
+
+<Py>Name it `lcs(a, b)`.</Py>
+<Js>Name it `lcs(a, b)`.</Js>
+
+<Starter>
+
+```python
+def lcs(a, b):
+    pass
+```
+
+```js
+function lcs(a, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for a, b, want in [("cat", "cut", 2), ("abcde", "ace", 3), ("abc", "abc", 3), ("abc", "xyz", 0), ("", "abc", 0), ("aggtab", "gxtxayb", 4), ("aaaa", "aa", 2)]:
+    got = lcs(a, b)
+    assert got == want, f"lcs({a!r}, {b!r}) returned {got}, expected {want}"
+start = time.perf_counter()
+got = lcs("abcdefghijkl", "mnopqrstuvwx")
+seconds = time.perf_counter() - start
+assert got == 0, f"two strings with no shared letters: expected 0, got {got}"
+assert seconds < 0.1, f"Correct, but too slow: {seconds:.2f} s for 12 letters. Fill a table."
+got = lcs("ab" * 150, "ba" * 150)
+assert got == 299, f"two long strings: expected 299, got {got}"
+```
+
+```js
+for (const [a, b, want] of [["cat", "cut", 2], ["abcde", "ace", 3], ["abc", "abc", 3], ["abc", "xyz", 0], ["", "abc", 0], ["aggtab", "gxtxayb", 4], ["aaaa", "aa", 2]]) {
+  const got = lcs(a, b);
+  assert(got === want, `lcs("${a}", "${b}") returned ${got}, expected ${want}`);
+}
+const start = performance.now();
+const got = lcs("abcdefghijklmn", "opqrstuvwxyzAB");
+const ms = performance.now() - start;
+assert(got === 0, `two strings with no shared letters: expected 0, got ${got}`);
+assert(ms < 40, `Correct, but too slow: ${Math.round(ms)} ms for 14 letters. Fill a table.`);
+const long = lcs("ab".repeat(150), "ba".repeat(150));
+assert(long === 299, `two long strings: expected 299, got ${long}`);
+```
+
+</Tests>
+
+<Hint>Make a grid with `len(a) + 1` rows and `len(b) + 1` columns, full of zeros.</Hint>
+
+<Hint>For each i and j from 1: if `a[i-1]` equals `b[j-1]`, use the diagonal box plus 1. Otherwise take the bigger of the box above and the box to the left.</Hint>
+
+<Solution>
+
+```python
+def lcs(a, b):
+    table = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                table[i][j] = table[i - 1][j - 1] + 1
+            else:
+                table[i][j] = max(table[i - 1][j], table[i][j - 1])
+    return table[len(a)][len(b)]
+```
+
+```js
+function lcs(a, b) {
+  const table = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      if (a[i - 1] === b[j - 1]) table[i][j] = table[i - 1][j - 1] + 1;
+      else table[i][j] = Math.max(table[i - 1][j], table[i][j - 1]);
+    }
+  }
+  return table[a.length][b.length];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Bottom-up DP fills a **table** from the smallest case upwards.
+- Decide the **state, transition, base case and answer** first.
+- Many problems are **use it or skip it**.
+- Two sizes make a **grid**; often one row or two variables are enough.
+
+</Callout>

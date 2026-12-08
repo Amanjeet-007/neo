@@ -1,0 +1,495 @@
+export const searchSteps = (kind) => {
+  const array = ["A", "B", "C", "D", "E", "F"];
+  const graph = { A: ["B", "C"], B: ["A", "D"], C: ["A", "E"], D: ["B", "F"], E: ["C", "F"], F: ["D", "E"] };
+  const at = (v) => array.indexOf(v);
+  const bfs = kind === "bfs";
+  const box = bfs ? "queue" : "stack";
+  const waiting = ["A"];
+  const seen = new Set(bfs ? ["A"] : []);
+  const order = [];
+  const vars = () => ({ [box]: waiting.join(" ") || "empty", visited: order.join(" ") || "none" });
+  const steps = [{ array, vars: vars(), note: `Start at A. Nodes waiting to be handled go in a ${box}.` }];
+  while (waiting.length) {
+    const node = bfs ? waiting.shift() : waiting.pop();
+    if (!bfs) {
+      if (seen.has(node)) {
+        steps.push({ array, done: order.map(at), vars: vars(), note: `${node} was already visited, so skip it.` });
+        continue;
+      }
+      seen.add(node);
+    }
+    order.push(node);
+    const added = [];
+    for (const next of bfs ? graph[node] : [...graph[node]].reverse()) {
+      if (seen.has(next)) continue;
+      if (bfs) seen.add(next);
+      waiting.push(next);
+      added.push(next);
+    }
+    steps.push({ array, active: [at(node)], done: order.slice(0, -1).map(at), vars: vars(), note: `Take ${node} from the ${bfs ? "front of the queue" : "top of the stack"}. ${added.length ? `Add its unvisited neighbours: ${added.join(", ")}.` : "It has no new neighbours."}` });
+  }
+  steps.push({ array, found: order.map(at), vars: vars(), note: `Every node reached from A, in the order ${order.join(" ")}.` });
+  return steps;
+};
+
+You have lost your keys somewhere in the house. You could search every nearby spot first, then a little further out. Or you could pick one room and go as deep into it as you can before coming back.
+
+Those are the two ways to explore a graph:
+
+- **BFS** (breadth-first search): nearest first, in widening rings.
+- **DFS** (depth-first search): follow one path to its end, then back up.
+
+<KeyTerms
+  terms={[
+    { term: "BFS", def: "Breadth-first search. Visits nodes in order of distance from the start. Uses a queue." },
+    { term: "DFS", def: "Depth-first search. Goes deep before going wide. Uses a stack or recursion." },
+    { term: "Visited set", def: "The nodes already seen, so you never go round in circles." },
+    { term: "Path", def: "A chain of edges from one node to another." },
+    { term: "Connected component", def: "A group of nodes that can all reach each other." },
+  ]}
+/>
+
+## The graph
+
+```text
+    A --- B --- D
+    |           |
+    C --- E --- F
+```
+
+## BFS: a queue
+
+<ArrayTrace title="Breadth-first from A" steps={searchSteps("bfs")} />
+
+B and C are one step from A. D and E are two. F is three. BFS reaches nodes **in order of distance**, so it finds the shortest path when every edge counts the same.
+
+## DFS: a stack
+
+Change the queue to a stack and the same idea goes deep first.
+
+<ArrayTrace title="Depth-first from A" steps={searchSteps("dfs")} />
+
+## Try it
+
+<Run title="Both searches side by side">
+
+```python
+from collections import deque
+
+graph = {"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "E"],
+         "D": ["B", "F"], "E": ["C", "F"], "F": ["D", "E"]}
+
+def bfs(start):
+    order, seen = [], {start}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for nxt in graph[node]:
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return order
+
+def dfs(node, seen):
+    seen.append(node)
+    for nxt in graph[node]:
+        if nxt not in seen:
+            dfs(nxt, seen)
+    return seen
+
+print("BFS:", " ".join(bfs("A")))
+print("DFS:", " ".join(dfs("A", [])))
+```
+
+```js
+const graph = { A: ["B", "C"], B: ["A", "D"], C: ["A", "E"],
+                D: ["B", "F"], E: ["C", "F"], F: ["D", "E"] };
+
+function bfs(start) {
+  const order = [];
+  const seen = new Set([start]);
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    const node = queue[head];
+    order.push(node);
+    for (const next of graph[node]) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return order;
+}
+
+function dfs(node, seen = []) {
+  seen.push(node);
+  for (const next of graph[node]) {
+    if (!seen.includes(next)) dfs(next, seen);
+  }
+  return seen;
+}
+
+console.log("BFS:", bfs("A").join(" "));
+console.log("DFS:", dfs("A").join(" "));
+```
+
+</Run>
+
+<Callout type="mistake" title="No visited set">
+Graphs have loops. Without remembering where you have been, a search can walk A, B, A, B forever. In BFS, mark a node when you **add** it to the queue, or it may be added many times.
+</Callout>
+
+## A grid is a graph too
+
+In a maze drawn as a grid, each free square is a node and its neighbours are the squares up, down, left and right. You don't need to build an adjacency list: work out the neighbours as you go.
+
+## Which one to use
+
+| You want | Use |
+|---|---|
+| The fewest steps from here to there | BFS |
+| To know whether you can get there at all | either |
+| To count separate groups | either |
+| To try every route, or undo choices | DFS (backtracking) |
+| An order for tasks that depend on each other | DFS |
+
+## What it costs
+
+| Search | Time | Extra memory |
+|---|---|---|
+| BFS | O(V + E) | O(V) |
+| DFS | O(V + E) | O(V) |
+
+Each node is handled once and each edge is looked at at most twice.
+
+<Callout type="why" title="Weighted roads">
+BFS counts edges, not distance. If some roads are longer than others, you need **Dijkstra's algorithm**, which is BFS with a queue that always hands out the cheapest node first.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Which data structure does BFS use?",
+      options: ["Stack", "Queue", "Sorted array", "Binary tree"],
+      answer: 1,
+      why: "First discovered, first handled, so nearer nodes are done before further ones.",
+    },
+    {
+      q: "You need the fewest moves to get a knight from one square to another. Which search?",
+      options: ["DFS", "BFS"],
+      answer: 1,
+      why: "BFS explores all positions 1 move away, then 2, and so on. The first time you arrive is the shortest.",
+    },
+    {
+      q: "Why keep a visited set?",
+      options: ["To sort the nodes", "To avoid handling a node again and looping forever", "To find the degree", "It is only needed for trees"],
+      answer: 1,
+      why: "Graphs can have cycles, unlike trees.",
+    },
+    {
+      q: "A graph has two groups of people who know nobody in the other group. A search from one person reaches ...",
+      options: ["everyone", "only that person's group", "only direct friends", "nobody"],
+      answer: 1,
+      why: "There is no path to the other group. That is how you count connected components.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Breadth-first order" level="easy">
+
+`graph[i]` is the list of neighbours of node `i`. Return the nodes reached from `start` in BFS order, taking neighbours in the order they are listed.
+
+<Py>Name it `bfs_order(graph, start)`.</Py>
+<Js>Name it `bfsOrder(graph, start)`.</Js>
+
+<Starter>
+
+```python
+def bfs_order(graph, start):
+    pass
+```
+
+```js
+function bfsOrder(graph, start) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for graph, start, want in [([[1, 2], [0, 3], [0], [1]], 0, [0, 1, 2, 3]), ([[1, 2], [0, 3], [0], [1]], 3, [3, 1, 0, 2]), ([[1], [0], []], 0, [0, 1]), ([[]], 0, [0]), ([[1, 2], [0, 2], [0, 1]], 1, [1, 0, 2])]:
+    got = bfs_order(graph, start)
+    assert got == want, f"bfs_order({graph}, {start}) returned {got}, expected {want}"
+```
+
+```js
+for (const [graph, start, want] of [[[[1, 2], [0, 3], [0], [1]], 0, [0, 1, 2, 3]], [[[1, 2], [0, 3], [0], [1]], 3, [3, 1, 0, 2]], [[[1], [0], []], 0, [0, 1]], [[[]], 0, [0]], [[[1, 2], [0, 2], [0, 1]], 1, [1, 0, 2]]]) {
+  const got = bfsOrder(graph, start);
+  assert(JSON.stringify(got) === JSON.stringify(want), `bfsOrder(${JSON.stringify(graph)}, ${start}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Put `start` in a queue and in a visited set.</Hint>
+
+<Hint>Take from the front, record it, and add every unvisited neighbour to the set and the queue.</Hint>
+
+<Solution>
+
+```python
+from collections import deque
+
+def bfs_order(graph, start):
+    order = []
+    seen = {start}
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for nxt in graph[node]:
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return order
+```
+
+```js
+function bfsOrder(graph, start) {
+  const seen = new Set([start]);
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    for (const next of graph[queue[head]]) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return queue;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Count the groups" level="medium">
+
+There are `n` nodes numbered 0 to n - 1 and a list of undirected edges. Return how many connected components there are. A node with no edges is a group of its own.
+
+<Py>Name it `count_groups(n, edges)`.</Py>
+<Js>Name it `countGroups(n, edges)`.</Js>
+
+<Starter>
+
+```python
+def count_groups(n, edges):
+    pass
+```
+
+```js
+function countGroups(n, edges) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, edges, want in [(5, [[0, 1], [1, 2], [3, 4]], 2), (4, [], 4), (3, [[0, 1], [1, 2], [2, 0]], 1), (1, [], 1), (0, [], 0), (6, [[0, 5], [1, 4]], 4)]:
+    got = count_groups(n, [list(e) for e in edges])
+    assert got == want, f"count_groups({n}, {edges}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, edges, want] of [[5, [[0, 1], [1, 2], [3, 4]], 2], [4, [], 4], [3, [[0, 1], [1, 2], [2, 0]], 1], [1, [], 1], [0, [], 0], [6, [[0, 5], [1, 4]], 4]]) {
+  const got = countGroups(n, edges.map((e) => [...e]));
+  assert(got === want, `countGroups(${n}, ${JSON.stringify(edges)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Build an adjacency list first. Then go through every node.</Hint>
+
+<Hint>Each time you meet a node that is not visited yet, add 1 to the count and search from it, marking everything it reaches.</Hint>
+
+<Solution>
+
+```python
+def count_groups(n, edges):
+    graph = [[] for _ in range(n)]
+    for a, b in edges:
+        graph[a].append(b)
+        graph[b].append(a)
+
+    seen = set()
+    groups = 0
+    for start in range(n):
+        if start in seen:
+            continue
+        groups += 1
+        stack = [start]
+        while stack:
+            node = stack.pop()
+            if node not in seen:
+                seen.add(node)
+                stack.extend(graph[node])
+    return groups
+```
+
+```js
+function countGroups(n, edges) {
+  const graph = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) {
+    graph[a].push(b);
+    graph[b].push(a);
+  }
+
+  const seen = new Set();
+  let groups = 0;
+  for (let start = 0; start < n; start++) {
+    if (seen.has(start)) continue;
+    groups++;
+    const stack = [start];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!seen.has(node)) {
+        seen.add(node);
+        stack.push(...graph[node]);
+      }
+    }
+  }
+  return groups;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Shortest way through the maze" level="hard">
+
+`grid` is a list of equal-length strings: `.` is free and `#` is a wall. Start at the top-left square and move up, down, left or right. Return the **fewest moves** to the bottom-right square, or `-1` if you cannot get there.
+
+Trying every possible route is far too slow, even on a small open grid.
+
+<Py>Name it `maze_steps(grid)`.</Py>
+<Js>Name it `mazeSteps(grid)`.</Js>
+
+<Starter>
+
+```python
+def maze_steps(grid):
+    pass
+```
+
+```js
+function mazeSteps(grid) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for grid, want in [(["..", ".."], 2), (["."], 0), (["..#", "#..", "..."], 4), ([".#", "#."], -1), (["#."], -1), (["..#"], -1), ([".#...", ".#.#.", "...#."], 10)]:
+    got = maze_steps(grid)
+    assert got == want, f"maze_steps({grid}) returned {got}, expected {want}"
+open_grid = ["." * 6] * 5
+start = time.perf_counter()
+got = maze_steps(open_grid)
+seconds = time.perf_counter() - start
+assert got == 9, f"open 5 x 6 grid: expected 9, got {got}"
+assert seconds < 0.1, f"Correct, but too slow: {seconds:.2f} s. Use BFS and visit each square once."
+```
+
+```js
+for (const [grid, want] of [[["..", ".."], 2], [["."], 0], [["..#", "#..", "..."], 4], [[".#", "#."], -1], [["#."], -1], [["..#"], -1], [[".#...", ".#.#.", "...#."], 10]]) {
+  const got = mazeSteps(grid);
+  assert(got === want, `mazeSteps(${JSON.stringify(grid)}) returned ${got}, expected ${want}`);
+}
+const openGrid = Array(6).fill(".".repeat(6));
+const start = performance.now();
+const got = mazeSteps(openGrid);
+const ms = performance.now() - start;
+assert(got === 10, `open 6 x 6 grid: expected 10, got ${got}`);
+assert(ms < 40, `Correct, but too slow: ${Math.round(ms)} ms. Use BFS and visit each square once.`);
+```
+
+</Tests>
+
+<Hint>BFS from the top-left. Put each square in the queue together with its distance.</Hint>
+
+<Hint>A neighbour is allowed if it is inside the grid, is not a wall and is not visited. If the start itself is a wall, the answer is -1.</Hint>
+
+<Solution>
+
+```python
+from collections import deque
+
+def maze_steps(grid):
+    rows, cols = len(grid), len(grid[0])
+    if grid[0][0] == "#":
+        return -1
+    seen = {(0, 0)}
+    queue = deque([(0, 0, 0)])
+    while queue:
+        r, c, steps = queue.popleft()
+        if r == rows - 1 and c == cols - 1:
+            return steps
+        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "." and (nr, nc) not in seen:
+                seen.add((nr, nc))
+                queue.append((nr, nc, steps + 1))
+    return -1
+```
+
+```js
+function mazeSteps(grid) {
+  const rows = grid.length;
+  const cols = grid[0].length;
+  if (grid[0][0] === "#") return -1;
+  const seen = new Set(["0,0"]);
+  const queue = [[0, 0, 0]];
+  for (let head = 0; head < queue.length; head++) {
+    const [r, c, steps] = queue[head];
+    if (r === rows - 1 && c === cols - 1) return steps;
+    for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) {
+      const inside = nr >= 0 && nr < rows && nc >= 0 && nc < cols;
+      if (inside && grid[nr][nc] === "." && !seen.has(`${nr},${nc}`)) {
+        seen.add(`${nr},${nc}`);
+        queue.push([nr, nc, steps + 1]);
+      }
+    }
+  }
+  return -1;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **BFS** uses a queue and goes nearest first: it finds the **fewest steps**.
+- **DFS** uses a stack or recursion and goes deep first.
+- Always keep a **visited** set.
+- Both cost **O(V + E)**. A grid is a graph: neighbours are the squares around.
+
+</Callout>

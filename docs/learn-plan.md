@@ -34,11 +34,11 @@ In each path the learner picks **Python or JavaScript**: the concepts are shared
 | 3 | Working with data: loading (CSV), cleaning, exploring + project: rent explorer | ✅ written |
 | 4 | What is ML: features and labels, train/test, overfitting, workflow + project: nearest-neighbour baseline | ✅ written |
 | 5 | Linear regression: a line that fits, loss functions, gradient descent, with a library + project: house price predictor | ✅ written |
-| 6 | Classification: logistic regression, kNN, decision trees + project: spam classifier | ✅ written |
-| 7 | Measuring a model: confusion matrix, precision/recall, cross-validation + project: compare three models | ✅ written |
+| 6 | Classification: logistic regression, kNN, decision trees, random forests and boosting + project: spam classifier | ✅ written |
+| 7 | Measuring a model: confusion matrix, precision/recall, cross-validation, regularisation and tuning + project: compare three models | ✅ written |
 | 8 | Unsupervised: k-means, PCA + project: customer segments | ✅ written |
-| 9 | Neural networks: neuron, layers, backprop, with a library + project: digit recogniser | ✅ written |
-| 10 | AI and LLMs: embeddings, transformers, prompting, RAG + project: search your notes | ✅ written |
+| 9 | Neural networks: neuron, layers, backprop, with a library, CNNs + project: digit recogniser | ✅ written |
+| 10 | AI and LLMs: embeddings, transformers, prompting, RAG, responsible AI + project: search your notes | ✅ written |
 
 Mini projects: class report card, similarity search, dataset exploration, nearest-neighbour baseline,
 house price predictor, spam classifier, model comparison, customer segments, digit recogniser, note search.
@@ -47,18 +47,23 @@ house price predictor, spam classifier, model comparison, customer segments, dig
 
 | # | Module | Status |
 |---|---|---|
-| 1 | Foundations: Big-O | ✅ written |
+| 1 | Foundations: Big-O, how to attack a new question | ✅ written |
 | 2 | Arrays and hashing: arrays, hash maps and sets, two pointers, sliding window, prefix sums, maximum subarray (Kadane) | ✅ written |
 | 3 | Searching and sorting: binary search, simple sorts, merge sort | ✅ written |
 | 4 | Stacks and queues: stacks, queues and deques | ✅ written |
 | 5 | Linked lists: nodes, insert and delete, reversing, slow and fast pointers | ✅ written |
 | 6 | Recursion: recursion basics, backtracking | ✅ written |
-| 7 | Trees | planned |
-| 8 | Graphs | planned |
-| 9 | Dynamic programming | planned |
+| 7 | Trees: binary trees, binary search trees | ✅ written |
+| 8 | Heaps: heaps and priority queues | ✅ written |
+| 9 | Graphs: graph basics, BFS and DFS | ✅ written |
+| 10 | Greedy: greedy choices | ✅ written |
+| 11 | Dynamic programming: memoization, DP tables | ✅ written |
+| 12 | Solving problems: which pattern is this, mixed practice | ✅ written |
 
 Every DSA lesson: key terms, an everyday picture, a step-by-step animation, a cost table, a quiz,
 three tasks (the hard one has a speed test), and an "In short" recap.
+The two lessons in "Solving problems" differ on purpose: one is a pattern quiz, the other is ten problems
+with the method hidden.
 
 ## Phases
 
@@ -68,7 +73,7 @@ three tasks (the hard one has a speed test), and an "In short" recap.
 | **2. Accounts** | Progress synced to the account when signed in (guest progress merged on sign-in), `/learn/me` dashboard, streaks, activity calendar | ✅ done |
 | **3. ML content** | Finish module 1 and its project, then modules 2–4. Matplotlib output in the Python runner | lessons done: modules 1–4 and their projects. Matplotlib output still to do |
 | **4. Retention** | Spaced review of key terms and missed questions, placement check, roadmap view, glossary with hover definitions | |
-| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | started: 15 lessons open |
+| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | all 12 modules written: 26 lessons open |
 | **6. Extras** | Lesson discussion threads in the community room, certificates, optional AI tutor (paid API, off by default) | |
 
 ## How progress is saved (Phase 2)
