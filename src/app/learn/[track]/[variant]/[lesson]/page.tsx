@@ -1,11 +1,11 @@
 import { ArrowLeft, ArrowRight, BarChart3, Clock, List, MessageSquare } from "lucide-react";
-import { Show, SignInButton } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { lessonComponents } from "@/modules/learn/components/lesson-components";
 import { CompleteLesson, LessonNav, VisitTracker } from "@/modules/learn/components/lesson-progress";
+import { SignInHint } from "@/modules/learn/components/sign-in-hint";
 import { LessonLink, VariantToggle } from "@/modules/learn/components/variant";
 import { learnCatalog, loadLessonContent } from "@/modules/learn/learn.catalog";
 import { isVariantId, VARIANTS } from "@/modules/learn/learn.types";
@@ -96,17 +96,7 @@ export default async function LessonPage({ params }: PageProps<"/learn/[track]/[
               lesson={lesson.slug}
               next={next ? { slug: next.slug, title: next.title } : null}
             />
-            <Show when="signed-out">
-              <p className="text-sm text-muted">
-                Your progress is saved in this browser.{" "}
-                <SignInButton mode="modal">
-                  <button type="button" className="text-accent underline underline-offset-2">
-                    Sign in
-                  </button>
-                </SignInButton>{" "}
-                to keep it on every device.
-              </p>
-            </Show>
+            <SignInHint />
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
               {prev ? (
                 <LessonLink track={track.slug} lesson={prev.slug} className="inline-flex items-center gap-1.5 text-muted hover:text-fg">

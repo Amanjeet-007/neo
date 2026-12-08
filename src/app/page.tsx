@@ -6,6 +6,9 @@ import { siteConfig } from "@/config/site";
 import { ProjectCard, ProjectGrid } from "@/modules/projects/components/project-card";
 import { projectService } from "@/modules/projects/project.service";
 
+// Reads projects from the database: render on each visit so changes show at once.
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const projects = projectService.public();
   const [all, featured] = await Promise.all([projects.list(), projects.featured(2)]);

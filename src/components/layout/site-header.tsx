@@ -1,10 +1,8 @@
-import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 import { GraduationCap, LayoutGrid, MessageSquare, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
-import { authService } from "@/modules/auth/auth.service";
-import { buttonClass } from "../ui/button";
 import { Container } from "../ui/container";
+import { AccountButtons, AdminLink } from "./header-account";
 import { ThemeToggle } from "./theme-toggle";
 
 // Below `sm` the nav shows icons only, so the header fits on 360px phones.
@@ -14,9 +12,7 @@ const NAV_ICONS: Partial<Record<string, LucideIcon>> = {
   "/community": MessageSquare,
 };
 
-export async function SiteHeader() {
-  const viewer = await authService.getViewer();
-
+export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-bg/80 backdrop-blur-md">
       <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
@@ -42,23 +38,9 @@ export async function SiteHeader() {
               </Link>
             );
           })}
-          {viewer?.isAdmin && (
-            <Link
-              href="/admin"
-              className="rounded-full px-2 py-1.5 text-sm whitespace-nowrap text-accent sm:px-3 transition hover:bg-accent-soft"
-            >
-              Admin
-            </Link>
-          )}
+          <AdminLink />
           <ThemeToggle />
-          <Show when="signed-out">
-            <SignInButton mode="modal">
-              <button className={buttonClass("primary", "sm", "ml-1 shrink-0 whitespace-nowrap")}>Sign in</button>
-            </SignInButton>
-          </Show>
-          <Show when="signed-in">
-            <UserButton />
-          </Show>
+          <AccountButtons />
         </nav>
       </Container>
     </header>
