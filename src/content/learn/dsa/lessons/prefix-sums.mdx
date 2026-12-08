@@ -1,0 +1,389 @@
+export const buildSteps = (() => {
+  const nums = [3, 1, 4, 1, 5];
+  const prefix = [0];
+  const steps = [
+    { array: [...prefix], found: [0], note: `The list is [${nums.join(", ")}]. We build a second list of totals, and it starts with 0: the total of nothing.` },
+  ];
+  nums.forEach((x, i) => {
+    const total = prefix[i] + x;
+    prefix.push(total);
+    steps.push({ array: [...prefix], active: [i + 1], vars: { item: x }, note: `Take the next item, ${x}. Previous total ${prefix[i]} + ${x} = ${total}.` });
+  });
+  steps.push({ array: [...prefix], found: [1, 4], vars: { answer: prefix[4] - prefix[1] }, note: `Sum of items 1 to 3 (1 + 4 + 1)? Total of the first 4 items minus total of the first 1: ${prefix[4]} - ${prefix[1]} = ${prefix[4] - prefix[1]}. One subtraction, no loop.` });
+  return steps;
+})();
+
+export const countSteps = (() => {
+  const array = [1, 2, -1, 3, 2];
+  const k = 4;
+  const seen = new Map([[0, 1]]);
+  let total = 0;
+  let count = 0;
+  const steps = [
+    { array, vars: { k, total, count }, note: `Count the subarrays that add up to ${k}. We remember every running total we have had, starting with 0 (before the first item).` },
+  ];
+  array.forEach((x, i) => {
+    total += x;
+    const need = total - k;
+    const hits = seen.get(need) ?? 0;
+    count += hits;
+    steps.push({ array, pointers: { i }, active: [i], vars: { k, total, need, count }, note: hits ? `Running total ${total}. Was there an earlier total of ${total} - ${k} = ${need}? Yes. The items since then add up to ${k}.` : `Running total ${total}. Was there an earlier total of ${total} - ${k} = ${need}? No.` });
+    seen.set(total, (seen.get(total) ?? 0) + 1);
+  });
+  steps.push({ array, vars: { k, count }, note: `Done: ${count} subarrays add up to ${k}, found in one pass.` });
+  return steps;
+})();
+
+Suppose someone keeps asking, "what were the sales from day 3 to day 20?" Adding those days again for every question wastes work. A **prefix sum** list stores the running total once, and then **any range is one subtraction**.
+
+<KeyTerms
+  terms={[
+    { term: "Prefix", def: "The beginning of a list: the first 1 item, first 2 items, and so on." },
+    { term: "Prefix sum", def: "The total of a prefix. prefix[i] is the sum of the first i items." },
+    { term: "Range sum", def: "The total of the items from index left to index right." },
+    { term: "Precompute", def: "Do some work once, before the questions arrive, so each answer is cheap." },
+  ]}
+/>
+
+## Build once, answer many times
+
+Make `prefix` one item longer than the list, with `prefix[0] = 0`. Then:
+
+```text
+sum of items left..right
+  = prefix[right + 1] - prefix[left]
+```
+
+<ArrayTrace title="Building the prefix sums" steps={buildSteps} />
+
+Building takes O(n), once. After that each range sum is O(1).
+
+<Run title="Answer range questions fast">
+
+```python
+sales = [120, 80, 200, 150, 90]
+
+prefix = [0]
+for amount in sales:
+    prefix.append(prefix[-1] + amount)
+print("prefix:", prefix)
+
+for left, right in [(0, 4), (1, 3), (2, 2)]:
+    print("days", left + 1, "to", right + 1, "->", prefix[right + 1] - prefix[left])
+```
+
+```js
+const sales = [120, 80, 200, 150, 90];
+
+const prefix = [0];
+for (const amount of sales) prefix.push(prefix[prefix.length - 1] + amount);
+console.log("prefix:", prefix.join(", "));
+
+for (const [left, right] of [[0, 4], [1, 3], [2, 2]]) {
+  console.log("days", left + 1, "to", right + 1, "->", prefix[right + 1] - prefix[left]);
+}
+```
+
+</Run>
+
+<Callout type="mistake" title="Off by one">
+Without the extra 0 at the front you need a special case for ranges that start at index 0. With it, one formula works for every range.
+</Callout>
+
+## Prefix sums with a hash map
+
+A harder question: **how many subarrays add up to k?** Negative numbers are allowed, so a sliding window doesn't work.
+
+A subarray ending here adds up to `k` exactly when some **earlier** running total was `total - k`. So keep a map of "running total → how many times we've had it", just like in the hashing lesson.
+
+<ArrayTrace title="Count subarrays with sum 4" steps={countSteps} />
+
+## What it costs
+
+| Method | Time | Extra memory |
+|---|---|---|
+| Add up each range when asked | O(n) per question | O(1) |
+| Build prefix sums | O(n), once | O(n) |
+| Range sum after building | O(1) per question | none |
+| Count subarrays with a map | O(n) | O(n) |
+
+<Quiz
+  questions={[
+    {
+      q: "nums = [2, 4, 6]. What is the prefix list (with the leading 0)?",
+      options: ["`[2, 6, 12]`", "`[0, 2, 4, 6]`", "`[0, 2, 6, 12]`", "`[0, 12, 10, 6]`"],
+      answer: 2,
+      why: "Each item is the previous total plus the next number: 0, 2, 6, 12.",
+    },
+    {
+      q: "With prefix = [0, 3, 4, 8, 9, 14], what is the sum of items 2 to 4?",
+      options: ["`10`", "`14`", "`6`", "`11`"],
+      answer: 0,
+      why: "prefix[5] - prefix[2] = 14 - 4 = 10.",
+    },
+    {
+      q: "When are prefix sums worth building?",
+      options: [
+        "When you need one total, once",
+        "When there are many range questions on a list that doesn't change",
+        "When the list changes after every question",
+        "Only for sorted lists",
+      ],
+      answer: 1,
+      why: "The O(n) build pays off over many questions. If the list keeps changing, the totals go out of date.",
+    },
+    {
+      q: "In the counting method, why does the map start with {0: 1}?",
+      options: [
+        "To avoid an empty map error",
+        "Because the first number is 0",
+        "It is optional",
+        "So that subarrays starting at index 0 are counted",
+      ],
+      answer: 3,
+      why: "If the running total itself equals k, we need an \"earlier total\" of 0 to match it.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Running total" level="easy">
+
+Return a new list where item `i` is the sum of `nums[0]` to `nums[i]`. (No leading 0 here.) For `[1, 2, 3, 4]` return `[1, 3, 6, 10]`.
+
+<Py>Name it `running_total(nums)`.</Py>
+<Js>Name it `runningTotal(nums)`.</Js>
+
+<Starter>
+
+```python
+def running_total(nums):
+    pass
+```
+
+```js
+function runningTotal(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, want in [([1, 2, 3, 4], [1, 3, 6, 10]), ([5], [5]), ([], []), ([3, -3, 3], [3, 0, 3])]:
+    got = running_total(list(nums))
+    assert got == want, f"running_total({nums}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, want] of [[[1, 2, 3, 4], [1, 3, 6, 10]], [[5], [5]], [[], []], [[3, -3, 3], [3, 0, 3]]]) {
+  const got = runningTotal([...nums]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `runningTotal(${JSON.stringify(nums)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Keep one variable, `total`, and add each number to it.</Hint>
+
+<Hint>After adding, put the current `total` into the result list.</Hint>
+
+<Solution>
+
+```python
+def running_total(nums):
+    result = []
+    total = 0
+    for x in nums:
+        total += x
+        result.append(total)
+    return result
+```
+
+```js
+function runningTotal(nums) {
+  const result = [];
+  let total = 0;
+  for (const x of nums) {
+    total += x;
+    result.push(total);
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Balance point" level="medium">
+
+Find the **first** index where the sum of everything to the left equals the sum of everything to the right (the item at that index counts for neither side). Return `-1` if there is none. For `[1, 7, 3, 6, 5, 6]` the answer is 3, because 1 + 7 + 3 = 5 + 6.
+
+<Py>Name it `pivot_index(nums)`.</Py>
+<Js>Name it `pivotIndex(nums)`.</Js>
+
+<Starter>
+
+```python
+def pivot_index(nums):
+    pass
+```
+
+```js
+function pivotIndex(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, want in [([1, 7, 3, 6, 5, 6], 3), ([1, 2, 3], -1), ([2, 1, -1], 0), ([5], 0), ([], -1), ([0, 0, 0], 0), ([-1, -1, 0, 1, 1, 0], 5)]:
+    got = pivot_index(list(nums))
+    assert got == want, f"pivot_index({nums}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, want] of [[[1, 7, 3, 6, 5, 6], 3], [[1, 2, 3], -1], [[2, 1, -1], 0], [[5], 0], [[], -1], [[0, 0, 0], 0], [[-1, -1, 0, 1, 1, 0], 5]]) {
+  const got = pivotIndex([...nums]);
+  assert(got === want, `pivotIndex(${JSON.stringify(nums)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Work out the total of the whole list first.</Hint>
+
+<Hint>Walk along keeping `left`, the sum before index i. The right side is `total - left - nums[i]`.</Hint>
+
+<Solution>
+
+```python
+def pivot_index(nums):
+    total = sum(nums)
+    left = 0
+    for i, x in enumerate(nums):
+        if left == total - left - x:
+            return i
+        left += x
+    return -1
+```
+
+```js
+function pivotIndex(nums) {
+  const total = nums.reduce((a, b) => a + b, 0);
+  let left = 0;
+  for (let i = 0; i < nums.length; i++) {
+    if (left === total - left - nums[i]) return i;
+    left += nums[i];
+  }
+  return -1;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Count subarrays with sum k" level="hard">
+
+Return how many subarrays add up to exactly `k`. Numbers may be negative or zero. It must be fast on long lists.
+
+<Py>Name it `count_subarrays(nums, k)`.</Py>
+<Js>Name it `countSubarrays(nums, k)`.</Js>
+
+<Starter>
+
+```python
+def count_subarrays(nums, k):
+    pass
+```
+
+```js
+function countSubarrays(nums, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for nums, k, want in [([1, 2, -1, 3, 2], 4, 2), ([1, 1, 1], 2, 2), ([1, 2, 3], 3, 2), ([0, 0, 0], 0, 6), ([-1, 1, -1], -1, 3), ([], 0, 0), ([5], 3, 0)]:
+    got = count_subarrays(list(nums), k)
+    assert got == want, f"count_subarrays({nums}, {k}) returned {got}, expected {want}"
+big = [1] * 8000
+start = time.perf_counter()
+got = count_subarrays(big, 2)
+seconds = time.perf_counter() - start
+assert got == 7999, f"8,000 ones with k = 2: expected 7999, got {got}"
+assert seconds < 0.3, f"Correct, but too slow: {seconds:.2f} s for 8,000 items. Remember the running totals in a map."
+```
+
+```js
+for (const [nums, k, want] of [[[1, 2, -1, 3, 2], 4, 2], [[1, 1, 1], 2, 2], [[1, 2, 3], 3, 2], [[0, 0, 0], 0, 6], [[-1, 1, -1], -1, 3], [[], 0, 0], [[5], 3, 0]]) {
+  const got = countSubarrays([...nums], k);
+  assert(got === want, `countSubarrays(${JSON.stringify(nums)}, ${k}) returned ${got}, expected ${want}`);
+}
+const big = Array(60000).fill(1);
+const start = performance.now();
+const got = countSubarrays(big, 2);
+const ms = performance.now() - start;
+assert(got === 59999, `60,000 ones with k = 2: expected 59999, got ${got}`);
+assert(ms < 100, `Correct, but too slow: ${Math.round(ms)} ms for 60,000 items. Remember the running totals in a map.`);
+```
+
+</Tests>
+
+<Hint>Keep a running `total` and a map from earlier totals to how many times each appeared. Start it with 0 appearing once.</Hint>
+
+<Hint>For each number: add it to `total`, add the map's value for `total - k` to your answer, **then** record `total` in the map.</Hint>
+
+<Solution>
+
+```python
+def count_subarrays(nums, k):
+    seen = {0: 1}
+    total = 0
+    count = 0
+    for x in nums:
+        total += x
+        count += seen.get(total - k, 0)
+        seen[total] = seen.get(total, 0) + 1
+    return count
+```
+
+```js
+function countSubarrays(nums, k) {
+  const seen = new Map([[0, 1]]);
+  let total = 0;
+  let count = 0;
+  for (const x of nums) {
+    total += x;
+    count += seen.get(total - k) ?? 0;
+    seen.set(total, (seen.get(total) ?? 0) + 1);
+  }
+  return count;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **prefix[i]** is the sum of the first i items; start it with 0.
+- Any range sum is `prefix[right + 1] - prefix[left]`: O(1) after an O(n) build.
+- **Prefix sum + hash map** counts subarrays with a given sum in one pass, even with negative numbers.
+
+</Callout>

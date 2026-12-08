@@ -1,0 +1,616 @@
+You can now load, clean and explore data. In this project you'll use all three to answer **five questions** about 20 rental listings, the way a data analyst would before anyone builds a model:
+
+1. How many listings are there, and what's a typical rent?
+2. Which area is the most expensive?
+3. Do furnished flats cost more, and by how much?
+4. Which listing is the best value for money (the lowest rent per sq ft)?
+5. How strongly does size go with rent?
+
+Press **Run** to see the finished analysis. By the end of the page you'll have written every part of it yourself, in three steps.
+
+<Run title="The finished analysis">
+
+```python
+import math
+
+text = """area,size_sqft,bedrooms,furnished,rent
+Lakeview,1200,2,yes,30000
+Old Town,650,1,no,13000
+Riverside,900,2,no,21000
+Hillside,1100,2,yes,24000
+Station Road,500,1,no,9500
+Lakeview,1600,3,no,33000
+Old Town,1000,2,yes,19500
+Riverside,1400,3,yes,31000
+Hillside,750,1,no,15500
+Station Road,850,2,no,13500
+Lakeview,800,1,yes,24000
+Riverside,600,1,no,15000
+Old Town,1300,3,no,21000
+Hillside,1500,3,yes,29500
+Station Road,1200,2,yes,19000
+Lakeview,2000,4,yes,42000
+Riverside,1100,2,no,23500
+Old Town,700,1,yes,15000
+Hillside,950,2,no,19000
+Station Road,650,1,yes,12000"""
+
+def load(text):
+    lines = [line for line in text.split("\n") if line.strip()]
+    header = [h.strip() for h in lines[0].split(",")]
+    rows = []
+    for line in lines[1:]:
+        row = dict(zip(header, [c.strip() for c in line.split(",")]))
+        for name in ["size_sqft", "bedrooms", "rent"]:
+            row[name] = int(row[name])
+        rows.append(row)
+    return rows
+
+def mean(values):
+    return sum(values) / len(values)
+
+def median(values):
+    s = sorted(values)
+    mid = len(s) // 2
+    return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
+
+def correlation(xs, ys):
+    mx, my = mean(xs), mean(ys)
+    dx, dy = [x - mx for x in xs], [y - my for y in ys]
+    bottom = math.sqrt(sum(a * a for a in dx)) * math.sqrt(sum(b * b for b in dy))
+    return 0 if bottom == 0 else sum(a * b for a, b in zip(dx, dy)) / bottom
+
+def area_summary(listings):
+    groups = {}
+    for row in listings:
+        groups.setdefault(row["area"], []).append(row["rent"])
+    summary = [{"area": a, "count": len(r), "mean_rent": mean(r)} for a, r in groups.items()]
+    return sorted(summary, key=lambda s: s["mean_rent"], reverse=True)
+
+listings = load(text)
+rents = [row["rent"] for row in listings]
+areas = area_summary(listings)
+furnished = mean([r["rent"] for r in listings if r["furnished"] == "yes"])
+unfurnished = mean([r["rent"] for r in listings if r["furnished"] == "no"])
+best = min(listings, key=lambda r: r["rent"] / r["size_sqft"])
+corr = correlation([r["size_sqft"] for r in listings], rents)
+
+print(f"1. {len(listings)} listings. Typical (median) rent: ₹{median(rents):,.0f}")
+print(f"2. Most expensive area: {areas[0]['area']} (mean ₹{areas[0]['mean_rent']:,.0f})")
+print(f"3. Furnished flats cost ₹{furnished - unfurnished:,.0f} more on average")
+print(f"4. Best value: {best['size_sqft']} sq ft in {best['area']} at ₹{best['rent'] / best['size_sqft']:.2f} per sq ft")
+print(f"5. Size vs rent correlation: {corr:.2f}")
+```
+
+```js
+const text = `area,size_sqft,bedrooms,furnished,rent
+Lakeview,1200,2,yes,30000
+Old Town,650,1,no,13000
+Riverside,900,2,no,21000
+Hillside,1100,2,yes,24000
+Station Road,500,1,no,9500
+Lakeview,1600,3,no,33000
+Old Town,1000,2,yes,19500
+Riverside,1400,3,yes,31000
+Hillside,750,1,no,15500
+Station Road,850,2,no,13500
+Lakeview,800,1,yes,24000
+Riverside,600,1,no,15000
+Old Town,1300,3,no,21000
+Hillside,1500,3,yes,29500
+Station Road,1200,2,yes,19000
+Lakeview,2000,4,yes,42000
+Riverside,1100,2,no,23500
+Old Town,700,1,yes,15000
+Hillside,950,2,no,19000
+Station Road,650,1,yes,12000`;
+
+function load(text) {
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
+  const header = lines[0].split(",").map((h) => h.trim());
+  return lines.slice(1).map((line) => {
+    const cells = line.split(",").map((c) => c.trim());
+    const row = Object.fromEntries(header.map((name, i) => [name, cells[i]]));
+    for (const name of ["size_sqft", "bedrooms", "rent"]) row[name] = Number(row[name]);
+    return row;
+  });
+}
+
+const mean = (values) => values.reduce((s, x) => s + x, 0) / values.length;
+
+function median(values) {
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+function correlation(xs, ys) {
+  const mx = mean(xs);
+  const my = mean(ys);
+  const dx = xs.map((x) => x - mx);
+  const dy = ys.map((y) => y - my);
+  const bottom = Math.hypot(...dx) * Math.hypot(...dy);
+  return bottom === 0 ? 0 : dx.reduce((s, a, i) => s + a * dy[i], 0) / bottom;
+}
+
+function areaSummary(listings) {
+  const groups = {};
+  for (const row of listings) (groups[row.area] ??= []).push(row.rent);
+  return Object.entries(groups)
+    .map(([area, r]) => ({ area, count: r.length, meanRent: mean(r) }))
+    .sort((a, b) => b.meanRent - a.meanRent);
+}
+
+const listings = load(text);
+const rents = listings.map((r) => r.rent);
+const areas = areaSummary(listings);
+const furnished = mean(listings.filter((r) => r.furnished === "yes").map((r) => r.rent));
+const unfurnished = mean(listings.filter((r) => r.furnished === "no").map((r) => r.rent));
+const best = listings.reduce((b, r) => (r.rent / r.size_sqft < b.rent / b.size_sqft ? r : b));
+const corr = correlation(listings.map((r) => r.size_sqft), rents);
+const rupees = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+
+console.log(`1. ${listings.length} listings. Typical (median) rent: ${rupees(median(rents))}`);
+console.log(`2. Most expensive area: ${areas[0].area} (mean ${rupees(areas[0].meanRent)})`);
+console.log(`3. Furnished flats cost ${rupees(furnished - unfurnished)} more on average`);
+console.log(`4. Best value: ${best.size_sqft} sq ft in ${best.area} at ₹${(best.rent / best.size_sqft).toFixed(2)} per sq ft`);
+console.log(`5. Size vs rent correlation: ${corr.toFixed(2)}`);
+```
+
+</Run>
+
+<Callout type="tip" title="How to approach a project">
+Before each step, say in plain words what goes **in**, what comes **out**, and work through one example by hand. Then write the code.
+</Callout>
+
+## The rules
+
+- The CSV has five columns: `area`, `size_sqft`, `bedrooms`, `furnished` (`yes` or `no`) and `rent`.
+- `size_sqft`, `bedrooms` and `rent` are whole numbers; `area` and `furnished` stay text.
+- "Typical" means the **median**. "Average" means the **mean**.
+
+## Step 1: load the data
+
+<Task title="Step 1: Load the CSV" level="easy" id="step-1">
+
+Write a function that turns the CSV text into a list of rows (<Py>dictionaries</Py><Js>objects</Js>), with `size_sqft`, `bedrooms` and `rent` converted to whole numbers. Remove spaces around names and values, and skip empty lines.
+
+Name it `load(text)`.
+
+In: `"area,size_sqft,bedrooms,furnished,rent\nLakeview,1200,2,yes,30000\n"` · Out: `[{"area": "Lakeview", "size_sqft": 1200, "bedrooms": 2, "furnished": "yes", "rent": 30000}]`
+
+<Starter>
+
+```python
+def load(text):
+    pass
+```
+
+```js
+function load(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+text = "area,size_sqft,bedrooms,furnished,rent\nLakeview,1200,2,yes,30000\n\nOld Town, 650 ,1,no,13000\n"
+r = load(text)
+want = [
+    {"area": "Lakeview", "size_sqft": 1200, "bedrooms": 2, "furnished": "yes", "rent": 30000},
+    {"area": "Old Town", "size_sqft": 650, "bedrooms": 1, "furnished": "no", "rent": 13000},
+]
+assert r is not None, "return the list of rows"
+r = list(r)
+assert r == want, f"expected\n{want}\ngot\n{r}"
+assert isinstance(r[0]["rent"], int), f'rent should be a number, got {r[0]["rent"]!r}'
+```
+
+```js
+const text = "area,size_sqft,bedrooms,furnished,rent\nLakeview,1200,2,yes,30000\n\nOld Town, 650 ,1,no,13000\n";
+const r = load(text);
+const want = [
+  { area: "Lakeview", size_sqft: 1200, bedrooms: 2, furnished: "yes", rent: 30000 },
+  { area: "Old Town", size_sqft: 650, bedrooms: 1, furnished: "no", rent: 13000 },
+];
+assert(Array.isArray(r), "return the array of rows");
+assert(JSON.stringify(r) === JSON.stringify(want), `expected\n${JSON.stringify(want)}\ngot\n${JSON.stringify(r)}`);
+```
+
+</Tests>
+
+<Hint>This is the "Parse a CSV" task from the Loading data lesson, plus one more loop: for each of the three number columns, convert the value.</Hint>
+
+<Solution>
+
+```python
+def load(text):
+    lines = [line for line in text.split("\n") if line.strip()]
+    header = [h.strip() for h in lines[0].split(",")]
+    rows = []
+    for line in lines[1:]:
+        row = dict(zip(header, [c.strip() for c in line.split(",")]))
+        for name in ["size_sqft", "bedrooms", "rent"]:
+            row[name] = int(row[name])
+        rows.append(row)
+    return rows
+```
+
+```js
+function load(text) {
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
+  const header = lines[0].split(",").map((h) => h.trim());
+  return lines.slice(1).map((line) => {
+    const cells = line.split(",").map((c) => c.trim());
+    const row = Object.fromEntries(header.map((name, i) => [name, cells[i]]));
+    for (const name of ["size_sqft", "bedrooms", "rent"]) row[name] = Number(row[name]);
+    return row;
+  });
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 2: compare the areas
+
+<Task title="Step 2: Area summary" level="medium" id="step-2">
+
+Write a function that returns one entry per area, **most expensive first** (by mean rent). Each entry is a <Py>dictionary</Py><Js>object</Js> with:
+
+- `area`: the area's name
+- `count`: how many listings it has
+- <Py>`mean_rent`</Py><Js>`meanRent`</Js>: the mean of its rents
+
+<Py>Name it `area_summary(listings)`.</Py>
+<Js>Name it `areaSummary(listings)`.</Js>
+
+Out (first entry, for the 20 listings): <Py>`{"area": "Lakeview", "count": 4, "mean_rent": 32250}`</Py><Js>`{ area: "Lakeview", count: 4, meanRent: 32250 }`</Js>
+
+<Starter>
+
+```python
+def area_summary(listings):
+    pass
+```
+
+```js
+function areaSummary(listings) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+L = lambda area, rent: {"area": area, "size_sqft": 1000, "bedrooms": 2, "furnished": "no", "rent": rent}
+listings = [L("Lakeview", 30000), L("Old Town", 13000), L("Riverside", 21000), L("Lakeview", 33000), L("Old Town", 19500), L("Riverside", 31000)]
+r = area_summary(listings)
+want = [
+    {"area": "Lakeview", "count": 2, "mean_rent": 31500},
+    {"area": "Riverside", "count": 2, "mean_rent": 26000},
+    {"area": "Old Town", "count": 2, "mean_rent": 16250},
+]
+assert r is not None and list(r) == want, f"expected\n{want}\ngot\n{r}"
+r = area_summary([L("Hillside", 24000), L("Station Road", 9500), L("Hillside", 15500), L("Station Road", 13500), L("Station Road", 12000)])
+want = [{"area": "Hillside", "count": 2, "mean_rent": 19750}, {"area": "Station Road", "count": 3, "mean_rent": 35000 / 3}]
+assert len(r) == 2 and r[0] == want[0] and r[1]["count"] == 3 and abs(r[1]["mean_rent"] - 35000 / 3) < 1e-9, f"expected {want}, got {r}"
+assert list(area_summary([])) == [], "no listings means an empty list"
+```
+
+```js
+const L = (area, rent) => ({ area, size_sqft: 1000, bedrooms: 2, furnished: "no", rent });
+const listings = [L("Lakeview", 30000), L("Old Town", 13000), L("Riverside", 21000), L("Lakeview", 33000), L("Old Town", 19500), L("Riverside", 31000)];
+let r = areaSummary(listings);
+let want = [
+  { area: "Lakeview", count: 2, meanRent: 31500 },
+  { area: "Riverside", count: 2, meanRent: 26000 },
+  { area: "Old Town", count: 2, meanRent: 16250 },
+];
+assert(JSON.stringify(r) === JSON.stringify(want), `expected\n${JSON.stringify(want)}\ngot\n${JSON.stringify(r)}`);
+r = areaSummary([L("Hillside", 24000), L("Station Road", 9500), L("Hillside", 15500), L("Station Road", 13500), L("Station Road", 12000)]);
+assert(
+  Array.isArray(r) && r.length === 2 && JSON.stringify(r[0]) === JSON.stringify({ area: "Hillside", count: 2, meanRent: 19750 }) && r[1].count === 3 && Math.abs(r[1].meanRent - 35000 / 3) < 1e-9,
+  `expected Hillside (2, 19750) then Station Road (3, about 11667), got ${JSON.stringify(r)}`,
+);
+assert(JSON.stringify(areaSummary([])) === "[]", "no listings means an empty array");
+```
+
+</Tests>
+
+<Hint>Group the rents by area first (the "Group means" task from Exploring data). Then build one entry per group with its count and mean.</Hint>
+
+<Hint>
+<Py>Finally `sorted(entries, key=lambda e: e["mean_rent"], reverse=True)`.</Py>
+<Js>Finally `.sort((a, b) => b.meanRent - a.meanRent)`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def area_summary(listings):
+    groups = {}
+    for row in listings:
+        groups.setdefault(row["area"], []).append(row["rent"])
+    entries = [{"area": area, "count": len(r), "mean_rent": sum(r) / len(r)} for area, r in groups.items()]
+    return sorted(entries, key=lambda e: e["mean_rent"], reverse=True)
+```
+
+```js
+function areaSummary(listings) {
+  const groups = {};
+  for (const row of listings) (groups[row.area] ??= []).push(row.rent);
+  return Object.entries(groups)
+    .map(([area, r]) => ({ area, count: r.length, meanRent: r.reduce((s, x) => s + x, 0) / r.length }))
+    .sort((a, b) => b.meanRent - a.meanRent);
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 3: answer all five questions
+
+<Task title="Step 3: The five answers" level="hard" id="step-3">
+
+Write a function that takes the loaded listings and returns <Py>a dictionary</Py><Js>an object</Js> with the answers:
+
+- `count`: how many listings there are
+- <Py>`median_rent`</Py><Js>`medianRent`</Js>: the median rent
+- <Py>`priciest_area`</Py><Js>`priciestArea`</Js>: the name of the area with the highest mean rent
+- <Py>`furnished_premium`</Py><Js>`furnishedPremium`</Js>: mean rent of furnished flats minus mean rent of unfurnished ones
+- <Py>`best_value`</Py><Js>`bestValue`</Js>: the listing itself (the whole row) with the lowest rent per sq ft; the first one if there's a tie
+- <Py>`size_rent_correlation`</Py><Js>`sizeRentCorrelation`</Js>: the correlation of size and rent, **rounded to 2 decimals**
+
+`mean`, `median`, `correlation` and <Py>`area_summary`</Py><Js>`areaSummary`</Js> are already written for you. There's at least one furnished and one unfurnished listing.
+
+Name it `answers(listings)`.
+
+<Starter>
+
+```python
+import math
+
+def mean(values):
+    return sum(values) / len(values)
+
+def median(values):
+    s = sorted(values)
+    mid = len(s) // 2
+    return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
+
+def correlation(xs, ys):
+    mx, my = mean(xs), mean(ys)
+    dx, dy = [x - mx for x in xs], [y - my for y in ys]
+    bottom = math.sqrt(sum(a * a for a in dx)) * math.sqrt(sum(b * b for b in dy))
+    return 0 if bottom == 0 else sum(a * b for a, b in zip(dx, dy)) / bottom
+
+def area_summary(listings):
+    groups = {}
+    for row in listings:
+        groups.setdefault(row["area"], []).append(row["rent"])
+    entries = [{"area": a, "count": len(r), "mean_rent": mean(r)} for a, r in groups.items()]
+    return sorted(entries, key=lambda e: e["mean_rent"], reverse=True)
+
+def answers(listings):
+    pass
+```
+
+```js
+const mean = (values) => values.reduce((s, x) => s + x, 0) / values.length;
+
+function median(values) {
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+function correlation(xs, ys) {
+  const mx = mean(xs);
+  const my = mean(ys);
+  const dx = xs.map((x) => x - mx);
+  const dy = ys.map((y) => y - my);
+  const bottom = Math.hypot(...dx) * Math.hypot(...dy);
+  return bottom === 0 ? 0 : dx.reduce((s, a, i) => s + a * dy[i], 0) / bottom;
+}
+
+function areaSummary(listings) {
+  const groups = {};
+  for (const row of listings) (groups[row.area] ??= []).push(row.rent);
+  return Object.entries(groups)
+    .map(([area, r]) => ({ area, count: r.length, meanRent: mean(r) }))
+    .sort((a, b) => b.meanRent - a.meanRent);
+}
+
+function answers(listings) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+small = [
+    {"area": "X", "size_sqft": 1000, "bedrooms": 2, "furnished": "yes", "rent": 20000},
+    {"area": "Y", "size_sqft": 500,  "bedrooms": 1, "furnished": "no",  "rent": 8000},
+    {"area": "X", "size_sqft": 800,  "bedrooms": 2, "furnished": "no",  "rent": 14000},
+    {"area": "Y", "size_sqft": 1000, "bedrooms": 2, "furnished": "yes", "rent": 15000},
+]
+r = answers(small)
+assert r is not None, "return a dictionary of answers"
+assert r.get("count") == 4, f"count: expected 4, got {r.get('count')}"
+assert r.get("median_rent") == 14500, f"median_rent: expected 14500, got {r.get('median_rent')}"
+assert r.get("priciest_area") == "X", f"priciest_area: expected 'X' (mean 17000), got {r.get('priciest_area')!r}"
+assert r.get("furnished_premium") == 6500, f"furnished_premium: expected 17500 - 11000 = 6500, got {r.get('furnished_premium')}"
+assert r.get("best_value") == small[3], f"best_value: expected the last listing (15 per sq ft), got {r.get('best_value')}"
+assert r.get("size_rent_correlation") == 0.91, f"size_rent_correlation: expected 0.91, got {r.get('size_rent_correlation')}"
+
+rows = [("Lakeview",1200,2,"yes",30000),("Old Town",650,1,"no",13000),("Riverside",900,2,"no",21000),("Hillside",1100,2,"yes",24000),("Station Road",500,1,"no",9500),("Lakeview",1600,3,"no",33000),("Old Town",1000,2,"yes",19500),("Riverside",1400,3,"yes",31000),("Hillside",750,1,"no",15500),("Station Road",850,2,"no",13500),("Lakeview",800,1,"yes",24000),("Riverside",600,1,"no",15000),("Old Town",1300,3,"no",21000),("Hillside",1500,3,"yes",29500),("Station Road",1200,2,"yes",19000),("Lakeview",2000,4,"yes",42000),("Riverside",1100,2,"no",23500),("Old Town",700,1,"yes",15000),("Hillside",950,2,"no",19000),("Station Road",650,1,"yes",12000)]
+listings = [dict(zip(["area", "size_sqft", "bedrooms", "furnished", "rent"], row)) for row in rows]
+r = answers(listings)
+want = {"count": 20, "median_rent": 20250, "priciest_area": "Lakeview", "furnished_premium": 6200, "best_value": listings[14], "size_rent_correlation": 0.92}
+for key, value in want.items():
+    assert r.get(key) == value, f"for the 20 listings, {key}: expected {value!r}, got {r.get(key)!r}"
+```
+
+```js
+const small = [
+  { area: "X", size_sqft: 1000, bedrooms: 2, furnished: "yes", rent: 20000 },
+  { area: "Y", size_sqft: 500,  bedrooms: 1, furnished: "no",  rent: 8000 },
+  { area: "X", size_sqft: 800,  bedrooms: 2, furnished: "no",  rent: 14000 },
+  { area: "Y", size_sqft: 1000, bedrooms: 2, furnished: "yes", rent: 15000 },
+];
+let r = answers(small);
+assert(r && typeof r === "object", "return an object of answers");
+assert(r.count === 4, `count: expected 4, got ${r.count}`);
+assert(r.medianRent === 14500, `medianRent: expected 14500, got ${r.medianRent}`);
+assert(r.priciestArea === "X", `priciestArea: expected "X" (mean 17000), got ${JSON.stringify(r.priciestArea)}`);
+assert(r.furnishedPremium === 6500, `furnishedPremium: expected 17500 - 11000 = 6500, got ${r.furnishedPremium}`);
+assert(JSON.stringify(r.bestValue) === JSON.stringify(small[3]), `bestValue: expected the last listing (15 per sq ft), got ${JSON.stringify(r.bestValue)}`);
+assert(r.sizeRentCorrelation === 0.91, `sizeRentCorrelation: expected 0.91, got ${r.sizeRentCorrelation}`);
+
+const rows = [["Lakeview",1200,2,"yes",30000],["Old Town",650,1,"no",13000],["Riverside",900,2,"no",21000],["Hillside",1100,2,"yes",24000],["Station Road",500,1,"no",9500],["Lakeview",1600,3,"no",33000],["Old Town",1000,2,"yes",19500],["Riverside",1400,3,"yes",31000],["Hillside",750,1,"no",15500],["Station Road",850,2,"no",13500],["Lakeview",800,1,"yes",24000],["Riverside",600,1,"no",15000],["Old Town",1300,3,"no",21000],["Hillside",1500,3,"yes",29500],["Station Road",1200,2,"yes",19000],["Lakeview",2000,4,"yes",42000],["Riverside",1100,2,"no",23500],["Old Town",700,1,"yes",15000],["Hillside",950,2,"no",19000],["Station Road",650,1,"yes",12000]];
+const listings = rows.map(([area, size_sqft, bedrooms, furnished, rent]) => ({ area, size_sqft, bedrooms, furnished, rent }));
+r = answers(listings);
+const want = { count: 20, medianRent: 20250, priciestArea: "Lakeview", furnishedPremium: 6200, bestValue: listings[14], sizeRentCorrelation: 0.92 };
+for (const [key, value] of Object.entries(want)) {
+  assert(JSON.stringify(r[key]) === JSON.stringify(value), `for the 20 listings, ${key}: expected ${JSON.stringify(value)}, got ${JSON.stringify(r[key])}`);
+}
+```
+
+</Tests>
+
+<Hint>Work one key at a time and print as you go. `count` and the median need only the rent column. The priciest area is the first entry of the area summary.</Hint>
+
+<Hint>For the premium, filter the furnished rows and the unfurnished rows, take the mean rent of each, and subtract. For the best value, keep the row with the smallest `rent / size_sqft` (replace it only when a new one is **strictly** smaller, so ties keep the first).</Hint>
+
+<Hint>
+<Py>`round(x, 2)` rounds to 2 decimals.</Py>
+<Js>`Math.round(x * 100) / 100` rounds to 2 decimals (and stays a number, unlike `toFixed`).</Js>
+</Hint>
+
+<Solution>
+
+```python
+import math
+
+def mean(values):
+    return sum(values) / len(values)
+
+def median(values):
+    s = sorted(values)
+    mid = len(s) // 2
+    return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
+
+def correlation(xs, ys):
+    mx, my = mean(xs), mean(ys)
+    dx, dy = [x - mx for x in xs], [y - my for y in ys]
+    bottom = math.sqrt(sum(a * a for a in dx)) * math.sqrt(sum(b * b for b in dy))
+    return 0 if bottom == 0 else sum(a * b for a, b in zip(dx, dy)) / bottom
+
+def area_summary(listings):
+    groups = {}
+    for row in listings:
+        groups.setdefault(row["area"], []).append(row["rent"])
+    entries = [{"area": a, "count": len(r), "mean_rent": mean(r)} for a, r in groups.items()]
+    return sorted(entries, key=lambda e: e["mean_rent"], reverse=True)
+
+def answers(listings):
+    rents = [row["rent"] for row in listings]
+    furnished = mean([r["rent"] for r in listings if r["furnished"] == "yes"])
+    unfurnished = mean([r["rent"] for r in listings if r["furnished"] == "no"])
+    best = listings[0]
+    for row in listings[1:]:
+        if row["rent"] / row["size_sqft"] < best["rent"] / best["size_sqft"]:
+            best = row
+    return {
+        "count": len(listings),
+        "median_rent": median(rents),
+        "priciest_area": area_summary(listings)[0]["area"],
+        "furnished_premium": furnished - unfurnished,
+        "best_value": best,
+        "size_rent_correlation": round(correlation([r["size_sqft"] for r in listings], rents), 2),
+    }
+```
+
+```js
+const mean = (values) => values.reduce((s, x) => s + x, 0) / values.length;
+
+function median(values) {
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+function correlation(xs, ys) {
+  const mx = mean(xs);
+  const my = mean(ys);
+  const dx = xs.map((x) => x - mx);
+  const dy = ys.map((y) => y - my);
+  const bottom = Math.hypot(...dx) * Math.hypot(...dy);
+  return bottom === 0 ? 0 : dx.reduce((s, a, i) => s + a * dy[i], 0) / bottom;
+}
+
+function areaSummary(listings) {
+  const groups = {};
+  for (const row of listings) (groups[row.area] ??= []).push(row.rent);
+  return Object.entries(groups)
+    .map(([area, r]) => ({ area, count: r.length, meanRent: mean(r) }))
+    .sort((a, b) => b.meanRent - a.meanRent);
+}
+
+function answers(listings) {
+  const rents = listings.map((r) => r.rent);
+  const furnished = mean(listings.filter((r) => r.furnished === "yes").map((r) => r.rent));
+  const unfurnished = mean(listings.filter((r) => r.furnished === "no").map((r) => r.rent));
+  let best = listings[0];
+  for (const row of listings.slice(1)) {
+    if (row.rent / row.size_sqft < best.rent / best.size_sqft) best = row;
+  }
+  return {
+    count: listings.length,
+    medianRent: median(rents),
+    priciestArea: areaSummary(listings)[0].area,
+    furnishedPremium: furnished - unfurnished,
+    bestValue: best,
+    sizeRentCorrelation: Math.round(correlation(listings.map((r) => r.size_sqft), rents) * 100) / 100,
+  };
+}
+```
+
+</Solution>
+
+</Task>
+
+## What the answers tell you
+
+- **Area** and **size** both matter a lot: Lakeview averages about 2.4× Station Road, and size has a 0.92 correlation with rent.
+- Being **furnished** adds roughly ₹6,000.
+- The "best value" flat is a big one in a cheap area. Cheap per sq ft isn't the same as cheap.
+
+These are exactly the features a rent-prediction model should use, and you'll build that model in the linear regression module.
+
+## Make it yours
+
+Try these in the **Run** box at the top of the page:
+
+- Add a sixth answer: the mean rent **per bedroom** count (1, 2, 3, 4).
+- Print a text bar chart of the area summary, with one `█` per ₹1,000.
+- Add five listings of your own, including one with a typo, and see which answers it changes.
+
+<Callout type="recap">
+
+- A real analysis is **load → clean → explore**, each step a small function.
+- Five plain questions, answered with **median, group by, filtering, a ratio and correlation**, already describe the data well.
+- Exploring tells you **which features matter** before you train anything.
+
+</Callout>

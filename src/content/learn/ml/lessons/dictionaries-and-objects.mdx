@@ -1,0 +1,473 @@
+Look at this list: `[120, 3, "Pune", 85]`. What is `120`? The size? The price? You can't tell. Real data has many facts about each thing, and every fact needs a **name**. In this lesson you will learn how to give values names, and how a list of named rows becomes a **dataset**, the thing every ML model learns from.
+
+<KeyTerms
+  terms={[
+    { term: "Dictionary / object", def: "A collection of named values. Python calls it a dictionary (dict), JavaScript an object." },
+    { term: "Key", def: "The name of a value, like \"size\" or \"city\"." },
+    { term: "Value", def: "The data stored under a key, like 120 or \"Pune\"." },
+    { term: "Data point (row)", def: "Everything we know about one thing: one house, one student, one email." },
+    { term: "Dataset", def: "Many data points of the same kind, usually a list of rows. Like a spreadsheet." },
+    { term: "Feature", def: "A column the model uses as input, like size or number of rooms." },
+    { term: "Label", def: "The column we want to predict, like the price." },
+  ]}
+/>
+
+## One data point, with names
+
+Think of a dictionary like a form: each box has a label (the **key**) and something written in it (the **value**).
+
+<Run title="One house">
+
+```python
+house = {
+    "size": 120,       # square metres
+    "rooms": 3,
+    "city": "Pune",
+    "price": 85,       # lakh
+}
+
+print(house["size"])
+print(house["city"])
+
+house["price"] = 90          # change a value
+house["has_garden"] = True   # add a new key
+print(house)
+```
+
+```js
+const house = {
+  size: 120,       // square metres
+  rooms: 3,
+  city: "Pune",
+  price: 85,       // lakh
+};
+
+console.log(house.size);
+console.log(house["city"]); // same as house.city
+
+house.price = 90;          // change a value
+house.hasGarden = true;    // add a new key
+console.log(house);
+```
+
+</Run>
+
+<Js>
+In JavaScript you can read a value with a dot (`house.size`) or with square brackets (`house["size"]`). Brackets are useful when the key is stored in a variable: `const column = "size"; house[column]`.
+</Js>
+
+<Py>
+<Callout type="mistake" title="Common mistake: asking for a key that isn't there">
+`house["garage"]` crashes with a `KeyError` if the house has no `"garage"` key. Use `house.get("garage", 0)` instead: it gives back `0` (or whatever default you choose) when the key is missing.
+</Callout>
+</Py>
+
+<Js>
+<Callout type="mistake" title="Common mistake: asking for a key that isn't there">
+`house.garage` gives `undefined` if the house has no `garage` key, and the mistake can travel silently through your code. Use `house.garage ?? 0` to get a default value (`0` here) when it is missing.
+</Callout>
+</Js>
+
+## A dataset is a list of rows
+
+Put many dictionaries in a list and you have a dataset. It is exactly what a spreadsheet looks like:
+
+| size | rooms | city | price |
+| --- | --- | --- | --- |
+| 120 | 3 | Pune | 85 |
+| 65 | 2 | Nagpur | 40 |
+| 200 | 4 | Pune | 150 |
+
+Each **row** is one dictionary. Each **column** is one key.
+
+<Run title="A tiny dataset">
+
+```python
+houses = [
+    {"size": 120, "rooms": 3, "city": "Pune",   "price": 85},
+    {"size": 65,  "rooms": 2, "city": "Nagpur", "price": 40},
+    {"size": 200, "rooms": 4, "city": "Pune",   "price": 150},
+]
+
+for house in houses:
+    print(house["city"], "→", house["price"], "lakh")
+
+total = 0
+for house in houses:
+    total = total + house["price"]
+print("Average price:", total / len(houses))
+```
+
+```js
+const houses = [
+  { size: 120, rooms: 3, city: "Pune",   price: 85 },
+  { size: 65,  rooms: 2, city: "Nagpur", price: 40 },
+  { size: 200, rooms: 4, city: "Pune",   price: 150 },
+];
+
+for (const house of houses) {
+  console.log(house.city, "→", house.price, "lakh");
+}
+
+let total = 0;
+for (const house of houses) {
+  total = total + house.price;
+}
+console.log("Average price:", total / houses.length);
+```
+
+</Run>
+
+## Features and labels
+
+Suppose we want a model that predicts a house's **price** from its **size** and **rooms**.
+
+- `size` and `rooms` are **features**: what the model gets as input.
+- `price` is the **label**: the answer the model should learn to give.
+
+Most ML code starts by pulling the columns out of the rows:
+
+<Run title="Pull out columns">
+
+```python
+houses = [
+    {"size": 120, "rooms": 3, "price": 85},
+    {"size": 65,  "rooms": 2, "price": 40},
+    {"size": 200, "rooms": 4, "price": 150},
+]
+
+sizes  = [h["size"] for h in houses]
+prices = [h["price"] for h in houses]
+
+print("Feature (size):", sizes)
+print("Label (price): ", prices)
+```
+
+```js
+const houses = [
+  { size: 120, rooms: 3, price: 85 },
+  { size: 65,  rooms: 2, price: 40 },
+  { size: 200, rooms: 4, price: 150 },
+];
+
+const sizes  = houses.map((h) => h.size);
+const prices = houses.map((h) => h.price);
+
+console.log("Feature (size):", sizes);
+console.log("Label (price): ", prices);
+```
+
+</Run>
+
+<Py>`[h["size"] for h in houses]` is a **list comprehension**: "make a list of `h["size"]` for every `h` in `houses`". It does the same as a loop with `append`, in one line.</Py>
+<Js>`houses.map((h) => h.size)` makes a new array by taking `h.size` from every house. It does the same as a loop with `push`, in one line.</Js>
+
+## Going through every key
+
+Sometimes you want every key and value of a row, for example to print it nicely:
+
+<Run title="Every key and value">
+
+```python
+student = {"name": "Asha", "maths": 91, "science": 84}
+
+for key, value in student.items():
+    print(key, "=", value)
+```
+
+```js
+const student = { name: "Asha", maths: 91, science: 84 };
+
+for (const [key, value] of Object.entries(student)) {
+  console.log(key, "=", value);
+}
+```
+
+</Run>
+
+<Callout type="why">
+Every ML library expects data as **rows and columns**. Once you can move between "a list of named rows" and "a list per column", you can prepare data for any model.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does this print?",
+      code: { python: "pet = {\"name\": \"Tommy\", \"age\": 4}\npet[\"age\"] = pet[\"age\"] + 1\nprint(pet[\"age\"])", javascript: "const pet = { name: \"Tommy\", age: 4 };\npet.age = pet.age + 1;\nconsole.log(pet.age);" },
+      options: ["`4`", "`5`", "`\"age\"`", "An error"],
+      answer: 1,
+      why: "pet's age starts at 4, then it is set to 4 + 1 = 5.",
+    },
+    {
+      q: "In a dataset of houses, which of these is usually the label?",
+      options: ["Number of rooms", "Size in square metres", "Sale price, when we want to predict prices", "The city"],
+      answer: 2,
+      why: "The label is the value the model learns to predict. The others are features that describe the house.",
+    },
+    {
+      q: "A dataset has 500 rows and each row has 6 keys. How many data points does it have?",
+      options: ["`6`", "`500`", "`3000`", "`506`"],
+      answer: 1,
+      why: "Each row is one data point. The 6 keys are its columns (features and label).",
+    },
+    {
+      q: "What is the safest way to read a key that might be missing?",
+      options: ["Hope it's there", "Ask for it with a default value (get in Python, ?? in JavaScript)", "Delete the row", "Restart the program"],
+      answer: 1,
+      why: "A default value avoids a crash (Python) or a silent undefined (JavaScript).",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Update a product" level="easy">
+
+`phone` describes one product. Do two things:
+
+1. Store its price in a variable called `price` (read it from the dictionary/object, don't type the number).
+2. Add a new key `in_stock`<Js> (call it `inStock` in JavaScript)</Js> with the value <Py>`True`</Py><Js>`true`</Js>.
+
+<Starter>
+
+```python
+phone = {"brand": "Nova", "storage": 128, "price": 18999}
+
+price = 0
+# add the new key below
+```
+
+```js
+const phone = { brand: "Nova", storage: 128, price: 18999 };
+
+const price = 0;
+// add the new key below
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert price == 18999, f"price is {price}, but the phone costs 18999"
+assert "in_stock" in phone, "phone has no 'in_stock' key yet"
+assert phone["in_stock"] is True, f"phone['in_stock'] is {phone['in_stock']!r}, it should be True"
+```
+
+```js
+assert(price === 18999, `price is ${price}, but the phone costs 18999`);
+assert("inStock" in phone, "phone has no inStock key yet");
+assert(phone.inStock === true, `phone.inStock is ${phone.inStock}, it should be true`);
+```
+
+</Tests>
+
+<Hint>
+<Py>Read a value with `phone["price"]`. Add a key by assigning to it: `phone["new_key"] = value`.</Py>
+<Js>Read a value with `phone.price`. Add a key by assigning to it: `phone.newKey = value`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+phone = {"brand": "Nova", "storage": 128, "price": 18999}
+
+price = phone["price"]
+phone["in_stock"] = True
+```
+
+```js
+const phone = { brand: "Nova", storage: 128, price: 18999 };
+
+const price = phone.price;
+phone.inStock = true;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Average of one column" level="medium">
+
+Write a function that takes a list of rows and the name of a column, and returns the average of that column. You can assume every row has the column and the list is not empty.
+
+<Py>Name it `column_mean(rows, column)`.</Py>
+<Js>Name it `columnMean(rows, column)`.</Js>
+
+For example, for the three houses above, the average of `"price"` is `91.67` (275 / 3).
+
+<Starter>
+
+```python
+def column_mean(rows, column):
+    pass
+```
+
+```js
+function columnMean(rows, column) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+houses = [{"size": 120, "price": 85}, {"size": 65, "price": 40}, {"size": 200, "price": 150}]
+r = column_mean(houses, "price")
+assert r is not None and abs(r - 275 / 3) < 1e-9, f"column_mean(houses, 'price') returned {r}, expected about 91.67"
+r = column_mean(houses, "size")
+assert r is not None and abs(r - 128.33333333333334) < 1e-9, f"column_mean(houses, 'size') returned {r}, expected about 128.33"
+assert column_mean([{"x": 7}], "x") == 7, "with one row, the average is that row's value"
+```
+
+```js
+const houses = [{ size: 120, price: 85 }, { size: 65, price: 40 }, { size: 200, price: 150 }];
+let r = columnMean(houses, "price");
+assert(typeof r === "number" && Math.abs(r - 275 / 3) < 1e-9, `columnMean(houses, "price") returned ${r}, expected about 91.67`);
+r = columnMean(houses, "size");
+assert(typeof r === "number" && Math.abs(r - 128.33333333333334) < 1e-9, `columnMean(houses, "size") returned ${r}, expected about 128.33`);
+assert(columnMean([{ x: 7 }], "x") === 7, "with one row, the average is that row's value");
+```
+
+</Tests>
+
+<Hint>The column name is in a variable, so read it with square brackets: `row[column]`.</Hint>
+
+<Hint>Use the accumulator pattern from the last lesson: start a total at 0, add `row[column]` for each row, then divide by the number of rows.</Hint>
+
+<Solution>
+
+```python
+def column_mean(rows, column):
+    total = 0
+    for row in rows:
+        total = total + row[column]
+    return total / len(rows)
+```
+
+```js
+function columnMean(rows, column) {
+  let total = 0;
+  for (const row of rows) {
+    total = total + row[column];
+  }
+  return total / rows.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Fill in missing values" level="hard">
+
+Real datasets have holes. A very common fix is to fill each missing value with the **average of the values that are there**.
+
+Write a function that takes a list of rows and a column name, and fills the missing values of that column. A value counts as missing when the key is absent or its value is <Py>`None`</Py><Js>`null` or `undefined`</Js>. Change the rows in place, and also return the list.
+
+<Py>Name it `fill_missing(rows, column)`.</Py>
+<Js>Name it `fillMissing(rows, column)`.</Js>
+
+Example: ages `30`, missing, `40`, missing → the average of the known ages is `35`, so both holes become `35`.
+
+<Starter>
+
+```python
+def fill_missing(rows, column):
+    return rows
+```
+
+```js
+function fillMissing(rows, column) {
+  return rows;
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+people = [{"age": 30}, {"age": None}, {"age": 40}, {}]
+result = fill_missing(people, "age")
+ages = [p.get("age") for p in people]
+assert ages == [30, 35, 40, 35], f"ages after filling are {ages}, expected [30, 35, 40, 35]"
+assert result is people, "return the same list you were given (after changing it)"
+rows = [{"x": 1, "y": None}, {"x": None, "y": 4}, {"x": 5, "y": 6}]
+fill_missing(rows, "x")
+assert [r["x"] for r in rows] == [1, 3, 5], f"filling 'x' gave {[r['x'] for r in rows]}, expected [1, 3, 5]"
+assert rows[0]["y"] is None, "only the given column should change"
+```
+
+```js
+const people = [{ age: 30 }, { age: null }, { age: 40 }, {}];
+const result = fillMissing(people, "age");
+const ages = people.map((p) => p.age);
+assert(JSON.stringify(ages) === "[30,35,40,35]", `ages after filling are ${JSON.stringify(ages)}, expected [30,35,40,35]`);
+assert(result === people, "return the same array you were given (after changing it)");
+const rows = [{ x: 1, y: null }, { x: undefined, y: 4 }, { x: 5, y: 6 }];
+fillMissing(rows, "x");
+assert(JSON.stringify(rows.map((r) => r.x)) === "[1,3,5]", `filling "x" gave ${JSON.stringify(rows.map((r) => r.x))}, expected [1,3,5]`);
+assert(rows[0].y === null, "only the given column should change");
+```
+
+</Tests>
+
+<Hint>Do it in two passes. First loop: add up and count only the values that are present. Then work out the average.</Hint>
+
+<Hint>
+<Py>`row.get(column)` gives `None` both when the key is missing and when the value is `None`, so one check covers both: `if row.get(column) is None`.</Py>
+<Js>`row[column] == null` (with two `=`) is true for both `null` and `undefined`, so one check covers a missing key and an empty value.</Js>
+</Hint>
+
+<Hint>Second loop: for each row where the value is missing, set `row[column]` to the average.</Hint>
+
+<Solution>
+
+```python
+def fill_missing(rows, column):
+    total = 0
+    count = 0
+    for row in rows:
+        if row.get(column) is not None:
+            total = total + row[column]
+            count = count + 1
+    average = total / count
+    for row in rows:
+        if row.get(column) is None:
+            row[column] = average
+    return rows
+```
+
+```js
+function fillMissing(rows, column) {
+  let total = 0;
+  let count = 0;
+  for (const row of rows) {
+    if (row[column] != null) {
+      total = total + row[column];
+      count = count + 1;
+    }
+  }
+  const average = total / count;
+  for (const row of rows) {
+    if (row[column] == null) row[column] = average;
+  }
+  return rows;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A dictionary (Python) or object (JavaScript) stores **named values**: key → value.
+- One row = one **data point**. A list of rows = a **dataset**.
+- **Features** are the inputs; the **label** is what we want to predict.
+- Read missing keys safely with a default, and fill missing values before training.
+
+</Callout>

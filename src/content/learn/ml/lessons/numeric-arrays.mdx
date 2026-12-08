@@ -1,0 +1,470 @@
+A real dataset can have a million numbers. Writing a loop every time you want to add tax to every price, or find every mark above 40, gets tiring fast. In this lesson you will learn to work on **a whole column of numbers in one line**. This way of thinking is called **vectorised** code, and it is how every ML library works.
+
+<KeyTerms
+  terms={[
+    { term: "Element", def: "One value inside an array." },
+    { term: "Element-wise", def: "Doing the same operation on every element, pairing them up by position." },
+    { term: "Vectorised code", def: "Code that works on whole arrays at once instead of one element at a time." },
+    { term: "Filter (mask)", def: "Keeping only the elements that pass a test, like marks ≥ 40." },
+    { term: "Aggregate", def: "Squashing many numbers into one: sum, mean, max, min." },
+    { term: "2D array (matrix)", def: "A table of numbers: rows and columns. Rows are data points, columns are features." },
+    { term: "Shape", def: "The size of an array: 5 for five numbers, (3, 2) for 3 rows of 2 columns." },
+  ]}
+/>
+
+<Py>
+In Python, the tool for this is **NumPy**, the library almost all of Python's data science is built on. Every example starts with `import numpy as np`. The first time you run one, your browser downloads NumPy (a few seconds); after that it is instant.
+</Py>
+
+<Js>
+JavaScript has no NumPy built in, but its array methods `map`, `filter` and `reduce` give you the same way of thinking. Later in the course, TensorFlow.js adds fast tensors on top of the same ideas.
+</Js>
+
+## Do maths on every number at once
+
+Add 18% GST to every price:
+
+<Run title="Every element at once">
+
+```python
+import numpy as np
+
+prices = np.array([100, 250, 40, 999])
+with_gst = prices * 1.18
+
+print(with_gst)
+print(with_gst.round(2))
+```
+
+```js
+const prices = [100, 250, 40, 999];
+const withGst = prices.map((p) => p * 1.18);
+
+console.log(withGst);
+console.log(withGst.map((p) => Number(p.toFixed(2))));
+```
+
+</Run>
+
+<Py>`prices * 1.18` multiplies **every** element by 1.18. No loop: NumPy does it for you, and much faster than a Python loop.</Py>
+<Js>`prices.map((p) => p * 1.18)` runs the small function `(p) => p * 1.18` on every element and collects the results in a new array.</Js>
+
+<Js>
+<Callout type="note" title="Why 47.199999999999996?">
+Computers store most decimals as tiny approximations, so `40 * 1.18` comes out a hair below 47.2. It is not a bug in your code; every language does this. Round numbers when you **show** them (the second line does that with `toFixed(2)`), not while you calculate.
+</Callout>
+</Js>
+
+## Combine two arrays, position by position
+
+Each student's total is their theory mark plus their practical mark. The first theory mark goes with the first practical mark, and so on: this is **element-wise**.
+
+<Run title="Element-wise addition">
+
+```python
+import numpy as np
+
+theory    = np.array([60, 45, 72])
+practical = np.array([25, 30, 20])
+
+total = theory + practical
+print(total)
+```
+
+```js
+const theory    = [60, 45, 72];
+const practical = [25, 30, 20];
+
+const total = theory.map((t, i) => t + practical[i]);
+console.log(total);
+```
+
+</Run>
+
+<Py>
+<Callout type="mistake" title="Common mistake: plain lists are not arrays">
+With ordinary Python lists, `+` and `*` do something completely different: `[1, 2] + [3, 4]` gives `[1, 2, 3, 4]` (joined), and `[1, 2] * 2` gives `[1, 2, 1, 2]` (repeated). Turn your lists into NumPy arrays with `np.array(...)` first.
+</Callout>
+</Py>
+
+<Js>
+<Callout type="mistake" title="Common mistake: adding arrays with +">
+In JavaScript, `[1, 2] + [3, 4]` gives the **string** `"1,23,4"`, with no error. To add arrays element by element, always use `map` with the index, as above.
+</Callout>
+</Js>
+
+## Keep only some values
+
+Which marks are passing (40 or more)?
+
+<Run title="Filtering">
+
+```python
+import numpy as np
+
+marks = np.array([35, 82, 40, 19, 67, 90])
+
+passed = marks[marks >= 40]
+print("Passing marks:", passed)
+print("Is each mark passing?", marks >= 40)
+```
+
+```js
+const marks = [35, 82, 40, 19, 67, 90];
+
+const passed = marks.filter((m) => m >= 40);
+console.log("Passing marks:", passed);
+console.log("Is each mark passing?", marks.map((m) => m >= 40));
+```
+
+</Run>
+
+<Py>`marks >= 40` gives an array of `True`/`False`, one per mark. That is called a **mask**. Putting a mask inside `marks[...]` keeps only the elements where the mask is `True`.</Py>
+<Js>`filter` keeps only the elements for which the small function returns `true`.</Js>
+
+## Squash many numbers into one
+
+<Run title="Aggregates">
+
+```python
+import numpy as np
+
+marks = np.array([35, 82, 40, 19, 67, 90])
+
+print("Sum:    ", marks.sum())
+print("Mean:   ", marks.mean())
+print("Highest:", marks.max())
+print("Position of the highest:", marks.argmax())
+```
+
+```js
+const marks = [35, 82, 40, 19, 67, 90];
+
+const sum = marks.reduce((total, m) => total + m, 0);
+console.log("Sum:    ", sum);
+console.log("Mean:   ", sum / marks.length);
+console.log("Highest:", Math.max(...marks));
+console.log("Position of the highest:", marks.indexOf(Math.max(...marks)));
+```
+
+</Run>
+
+## Tables of numbers
+
+ML models take their input as a **table**: one row per data point, one column per feature. Here, each row is a house: `[size, rooms]`.
+
+<Run title="A 2D array">
+
+```python
+import numpy as np
+
+X = np.array([
+    [120, 3],
+    [65,  2],
+    [200, 4],
+])
+
+print("Shape:", X.shape)          # (rows, columns)
+print("Size column:", X[:, 0])    # every row, column 0
+print("Second house:", X[1])      # row 1
+print("Column averages:", X.mean(axis=0))
+```
+
+```js
+const X = [
+  [120, 3],
+  [65,  2],
+  [200, 4],
+];
+
+console.log("Shape:", [X.length, X[0].length]); // [rows, columns]
+console.log("Size column:", X.map((row) => row[0]));
+console.log("Second house:", X[1]);
+```
+
+</Run>
+
+<Py>`X[:, 0]` reads as "all rows, column 0". `X.mean(axis=0)` takes the average **down** each column, giving one average per feature.</Py>
+
+<Callout type="why">
+In ML code you will see `X` (capital: a 2D table of features) and `y` (small: a 1D array of labels) everywhere. Now you know what they are. Training a model is "learn to get from `X` to `y`".
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does this print?",
+      code: { python: "import numpy as np\na = np.array([1, 2, 3])\nprint(a * 10)", javascript: "const a = [1, 2, 3];\nconsole.log(a.map((x) => x * 10));" },
+      options: ["`[10, 20, 30]` (written as `[10 20 30]` by NumPy)", "`[1, 2, 3, 1, 2, 3, ...]` (repeated 10 times)", "`60`", "An error"],
+      answer: 0,
+      why: "The multiplication is applied to every element.",
+    },
+    {
+      q: "What does this print?",
+      code: { python: "import numpy as np\nm = np.array([10, 50, 30, 80])\nprint(m[m > 40])", javascript: "const m = [10, 50, 30, 80];\nconsole.log(m.filter((x) => x > 40));" },
+      options: ["`[50, 80]`", "`[10, 30]`", "`[false, true, false, true]`", "`2`"],
+      answer: 0,
+      why: "Only the elements greater than 40 are kept.",
+    },
+    {
+      q: "A table of features has 1,000 rows (houses) and 5 columns (features). What is its shape?",
+      options: ["`(5, 1000)`", "`(1000, 5)`", "`5000`", "`(1000,)`"],
+      answer: 1,
+      why: "Shape is written as (rows, columns): 1,000 data points, each with 5 features.",
+    },
+    {
+      q: "Which word means \"one operation applied to each element, matched by position\"?",
+      options: ["Aggregate", "Element-wise", "Filter", "Shape"],
+      answer: 1,
+      why: "Element-wise operations pair elements up by position. Aggregates squash many numbers into one.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Add GST to every price" level="easy">
+
+Create `with_gst`<Js> (call it `withGst` in JavaScript)</Js>: every price in `prices` with 18% GST added (multiplied by 1.18). Don't write a loop.
+
+<Starter>
+
+```python
+import numpy as np
+
+prices = np.array([200, 1500, 80, 49])
+
+with_gst = None
+```
+
+```js
+const prices = [200, 1500, 80, 49];
+
+const withGst = null;
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import numpy as np
+assert with_gst is not None, "with_gst is still None"
+expected = [236.0, 1770.0, 94.4, 57.82]
+assert len(with_gst) == 4, f"with_gst has {len(with_gst)} values, expected 4"
+assert np.allclose(with_gst, expected), f"with_gst is {list(np.round(with_gst, 2))}, expected {expected}"
+```
+
+```js
+assert(Array.isArray(withGst), "withGst should be an array");
+const expected = [236, 1770, 94.4, 57.82];
+assert(withGst.length === 4, `withGst has ${withGst.length} values, expected 4`);
+expected.forEach((want, i) => assert(Math.abs(withGst[i] - want) < 1e-9, `withGst[${i}] is ${withGst[i]}, expected ${want}`));
+```
+
+</Tests>
+
+<Hint>
+<Py>A NumPy array times a number multiplies every element: `prices * 1.18`.</Py>
+<Js>Use `map` with a small function that multiplies one price: `prices.map((p) => ...)`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+prices = np.array([200, 1500, 80, 49])
+
+with_gst = prices * 1.18
+```
+
+```js
+const prices = [200, 1500, 80, 49];
+
+const withGst = prices.map((p) => p * 1.18);
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Pass rate" level="medium">
+
+Write a function that takes a list of marks and returns the **pass rate**: the fraction of marks that are 40 or more, as a number between 0 and 1. For an empty list, return `0`.
+
+<Py>Name it `pass_rate(marks)`. It should work whether it gets a list or a NumPy array.</Py>
+<Js>Name it `passRate(marks)`.</Js>
+
+Example: `[35, 82, 40, 19]` → 2 of 4 pass → `0.5`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def pass_rate(marks):
+    pass
+```
+
+```js
+function passRate(marks) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import numpy as np
+r = pass_rate([35, 82, 40, 19])
+assert r is not None and abs(r - 0.5) < 1e-9, f"pass_rate([35, 82, 40, 19]) returned {r}, expected 0.5"
+r = pass_rate(np.array([90, 95, 100]))
+assert r is not None and abs(r - 1.0) < 1e-9, f"everyone passed, expected 1.0 but got {r}"
+r = pass_rate([39, 10])
+assert r is not None and abs(r) < 1e-9, f"nobody passed, expected 0 but got {r}"
+r = pass_rate([])
+assert r == 0, f"an empty list should give 0, got {r}"
+```
+
+```js
+let r = passRate([35, 82, 40, 19]);
+assert(Math.abs(r - 0.5) < 1e-9, `passRate([35, 82, 40, 19]) returned ${r}, expected 0.5`);
+r = passRate([90, 95, 100]);
+assert(Math.abs(r - 1) < 1e-9, `everyone passed, expected 1 but got ${r}`);
+r = passRate([39, 10]);
+assert(r === 0, `nobody passed, expected 0 but got ${r}`);
+r = passRate([]);
+assert(r === 0, `an empty array should give 0, got ${r}`);
+```
+
+</Tests>
+
+<Hint>Check for an empty list first and return 0, otherwise you would divide by zero.</Hint>
+
+<Hint>
+<Py>Turn the input into an array with `np.array(marks)`. Then `marks >= 40` is a mask, and `.mean()` of a mask is the fraction of `True` values (each `True` counts as 1).</Py>
+<Js>`marks.filter((m) => m >= 40).length` counts the passing marks. Divide by `marks.length`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def pass_rate(marks):
+    marks = np.array(marks)
+    if len(marks) == 0:
+        return 0
+    return (marks >= 40).mean()
+```
+
+```js
+function passRate(marks) {
+  if (marks.length === 0) return 0;
+  return marks.filter((m) => m >= 40).length / marks.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Average of every column" level="hard">
+
+Write a function that takes a table (a list of rows, each row a list of numbers, all the same length) and returns a list with the **average of each column**. For an empty table, return an empty list.
+
+<Py>Name it `column_means(rows)`.</Py>
+<Js>Name it `columnMeans(rows)`.</Js>
+
+Example: `[[120, 3], [65, 2], [200, 4]]` → `[128.33…, 3]`.
+
+<Starter>
+
+```python
+import numpy as np
+
+def column_means(rows):
+    pass
+```
+
+```js
+function columnMeans(rows) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import numpy as np
+r = column_means([[120, 3], [65, 2], [200, 4]])
+assert r is not None, "column_means returned None"
+assert len(r) == 2, f"expected 2 averages (one per column), got {len(r)}"
+assert np.allclose(r, [385 / 3, 3]), f"column_means returned {list(r)}, expected [128.33…, 3.0]"
+r = column_means([[1, 2, 3]])
+assert np.allclose(r, [1, 2, 3]), f"one row: the averages are the row itself, got {list(r)}"
+r = column_means([])
+assert len(r) == 0, f"an empty table should give an empty list, got {r}"
+```
+
+```js
+let r = columnMeans([[120, 3], [65, 2], [200, 4]]);
+assert(Array.isArray(r), "columnMeans should return an array");
+assert(r.length === 2, `expected 2 averages (one per column), got ${r.length}`);
+assert(Math.abs(r[0] - 385 / 3) < 1e-9 && Math.abs(r[1] - 3) < 1e-9, `columnMeans returned ${JSON.stringify(r)}, expected [128.33…, 3]`);
+r = columnMeans([[1, 2, 3]]);
+assert(JSON.stringify(r) === "[1,2,3]", `one row: the averages are the row itself, got ${JSON.stringify(r)}`);
+r = columnMeans([]);
+assert(Array.isArray(r) && r.length === 0, `an empty table should give an empty array, got ${JSON.stringify(r)}`);
+```
+
+</Tests>
+
+<Hint>Handle the empty table first.</Hint>
+
+<Hint>
+<Py>NumPy can do the whole thing in one step: turn the rows into a 2D array and take the mean along `axis=0` (down the columns).</Py>
+<Js>The number of columns is `rows[0].length`. For each column index `c`, take `rows.map((row) => row[c])`, add it up with `reduce`, and divide by `rows.length`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+import numpy as np
+
+def column_means(rows):
+    if len(rows) == 0:
+        return []
+    return np.array(rows).mean(axis=0)
+```
+
+```js
+function columnMeans(rows) {
+  if (rows.length === 0) return [];
+  const means = [];
+  for (let c = 0; c < rows[0].length; c++) {
+    const total = rows.map((row) => row[c]).reduce((sum, v) => sum + v, 0);
+    means.push(total / rows.length);
+  }
+  return means;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Vectorised** code works on a whole array at once: no loop needed.
+- **Element-wise** operations pair elements up by position.
+- A **filter** (or mask) keeps only the elements that pass a test.
+- **Aggregates** (sum, mean, max) squash many numbers into one.
+- A **2D array** is a table: rows are data points, columns are features. That is the `X` every model learns from.
+
+</Callout>

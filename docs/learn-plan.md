@@ -1,0 +1,87 @@
+# Neo Learn: plan
+
+Hands-on learning paths inside Neo. The first path is **AI & Machine Learning**, then **DSA**.
+In each path the learner picks **Python or JavaScript**: the concepts are shared and only the code changes.
+
+## Decisions (2026-12-08)
+
+- **Paths:** AI & ML first, DSA later. No C++ or Java paths.
+- **Code runs only in the learner's browser, for free.** There is no execution server.
+  - Python: Pyodide (WebAssembly), loaded from the jsDelivr CDN. Includes numpy, pandas, scikit-learn and matplotlib.
+  - JavaScript: a Web Worker. TensorFlow.js is loaded from the CDN when code uses `tf.`.
+  - Anything that cannot run in the browser (for example PyTorch) gets an "Open in Google Colab" link.
+- **Hosting:** Vercel Hobby and the Supabase free tier. Lesson pages do almost no server work.
+  Vercel Hobby is for non-commercial use only, so paid "Pro" paths would need Vercel Pro.
+- **Content:** MDX files in the repo (`src/content/learn`), not the database. See [learn-authoring.md](learn-authoring.md).
+
+## The learning loop (every lesson)
+
+1. **Key terms**: new words in plain language, before anything else.
+2. **Explanation**: short, with examples, "why this matters" and common mistakes.
+3. **Try it**: editable, runnable examples.
+4. **Quick check**: 3 to 5 questions with explanations.
+5. **Practice**: easy, medium and hard tasks checked by tests, with a hint ladder.
+   The solution unlocks after 3 checks; opening it before solving marks the task "solution seen".
+6. **Build**: a mini project closes each module.
+
+## AI & ML syllabus
+
+| # | Module | Status |
+|---|---|---|
+| 0 | Start here (how the course works; AI vs ML vs deep learning) | ✅ written |
+| 1 | Language basics for ML (values and lists, functions and loops, describing a data point, numeric arrays) + project: class report card | ✅ written |
+| 2 | Maths intuition: vectors, dot product and matrices, slope and derivatives, probability basics + project: tiny similarity search | ✅ written |
+| 3 | Working with data: loading (CSV), cleaning, exploring + project: rent explorer | ✅ written |
+| 4 | What is ML: features and labels, train/test, overfitting, workflow + project: nearest-neighbour baseline | ✅ written |
+| 5 | Linear regression: from scratch, loss, gradient descent, with a library | planned |
+| 6 | Classification: logistic regression, kNN, decision trees | planned |
+| 7 | Measuring a model: confusion matrix, precision/recall, cross-validation | planned |
+| 8 | Unsupervised: k-means, PCA | planned |
+| 9 | Neural networks: neuron, layers, backprop, with a library | planned |
+| 10 | AI and LLMs: embeddings, transformers, prompting, RAG | planned |
+
+Mini projects: class report card, similarity search, dataset exploration, nearest-neighbour baseline,
+house price predictor, spam classifier, model comparison, customer segments, digit recogniser, note search.
+
+## DSA syllabus
+
+| # | Module | Status |
+|---|---|---|
+| 1 | Foundations: Big-O | ✅ written |
+| 2 | Arrays and hashing: arrays, hash maps and sets, two pointers, sliding window, prefix sums, maximum subarray (Kadane) | ✅ written |
+| 3 | Searching and sorting | planned |
+| 4 | Stacks and queues | planned |
+| 5 | Linked lists | planned |
+| 6 | Recursion | planned |
+| 7 | Trees | planned |
+| 8 | Graphs | planned |
+| 9 | Dynamic programming | planned |
+
+Every DSA lesson: key terms, an everyday picture, a step-by-step animation, a cost table, a quiz,
+three tasks (the hard one has a speed test), and an "In short" recap.
+
+## Phases
+
+| Phase | What ships | Status |
+|---|---|---|
+| **1. Foundation** | MDX content system, `/learn` catalog, path and lesson pages, Python/JS runners, Try it, quizzes, graded tasks with hints, guest progress (localStorage) | ✅ done |
+| **2. Accounts** | Progress synced to the account when signed in (guest progress merged on sign-in), `/learn/me` dashboard, streaks, activity calendar | ✅ done |
+| **3. ML content** | Finish module 1 and its project, then modules 2–4. Matplotlib output in the Python runner | lessons done: modules 1–4 and their projects. Matplotlib output still to do |
+| **4. Retention** | Spaced review of key terms and missed questions, placement check, roadmap view, glossary with hover definitions | |
+| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | started: 7 lessons open |
+| **6. Extras** | Lesson discussion threads in the community room, certificates, optional AI tutor (paid API, off by default) | |
+
+## How progress is saved (Phase 2)
+
+- **The browser copy is what the UI reads** (`localStorage`), so everything is instant and works for guests.
+- **Signed in:** `<ProgressSync>` (mounted in `src/app/learn/layout.tsx`) sends the browser copy to
+  `syncLearnProgressAction`. The server merges it into the account copy and returns the result, which is merged back into the browser.
+  This happens on sign-in (so guest progress moves to the account), about 1.5 seconds after each change, and when the tab is hidden.
+- **One row per learner:** `learn_progress (user_id, data jsonb)`, created by `supabase/migrations/0002_learn_progress.sql`.
+  RLS is on with no policies, so only the server (secret key, after the Clerk check) can read or write it.
+  The action uses Clerk's `auth()` (session token only), not `currentUser()`, so syncing makes no calls to Clerk's API.
+- **Merging never loses work** (`mergeProgress` in `progress-model.ts`): solved stays solved, the best quiz score wins,
+  the most attempts win, and for everything else the newest change wins (so "mark as not done" syncs too).
+- **Sign-out** removes the account's copy from the browser. A browser that holds another account's data never uploads it.
+- **Limits:** 20,000 characters of saved code per task, 400 days of activity, 1 MB per learner.
+- **Streaks** use the learner's own time zone. An activity is a lesson completed, a task checked or a quiz finished.

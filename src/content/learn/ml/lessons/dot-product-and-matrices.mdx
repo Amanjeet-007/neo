@@ -1,0 +1,492 @@
+export const dotSteps = (() => {
+  const array = [1.2, 3, 10];
+  const weights = [30, 5, -1];
+  const names = ["size (100 m²)", "rooms", "age (years)"];
+  const steps = [
+    { array, vars: { weights: "[30, 5, -1]", total: 0 }, note: "One house: 120 m², 3 rooms, 10 years old. Each feature has a weight that says how much it matters for the price (in lakh ₹)." },
+  ];
+  let total = 0;
+  for (let i = 0; i < array.length; i++) {
+    const product = Math.round(array[i] * weights[i] * 100) / 100;
+    total = Math.round((total + product) * 100) / 100;
+    steps.push({
+      array,
+      pointers: { i },
+      active: [i],
+      done: [...Array(i).keys()],
+      vars: { weight: weights[i], product, total },
+      note: `${names[i]}: ${array[i]} × ${weights[i]} = ${product}. Add it to the total: ${total}.`,
+    });
+  }
+  steps.push({ array, found: [0, 1, 2], vars: { total }, note: `Dot product = ${total}. The model's guess for this house is ₹${total} lakh. Multiply pairs, add them up: that's all.` });
+  return steps;
+})();
+
+Here is the single most important operation in machine learning: **multiply two lists position by position, then add everything up**. It's called the **dot product**. A linear model's prediction is a dot product. A neural network is mostly dot products. Search and recommendations use it to measure how similar two things are. In this lesson you'll see all three.
+
+<KeyTerms
+  terms={[
+    { term: "Dot product", def: "Multiply matching components of two vectors, then add: [1, 2] · [3, 4] = 1×3 + 2×4 = 11." },
+    { term: "Weight", def: "A number that says how much one feature matters. Learning = finding good weights." },
+    { term: "Weighted sum", def: "Features times their weights, added up. Another name for a dot product." },
+    { term: "Cosine similarity", def: "A dot product scaled to the range −1 to 1. It says whether two vectors point the same way." },
+    { term: "Matrix", def: "A table of numbers: rows and columns. In ML, usually one row per data point." },
+    { term: "Shape", def: "A matrix's size, written rows × columns. 5 houses with 3 features each is 5 × 3." },
+  ]}
+/>
+
+## Multiply pairs, then add
+
+For `a = [2, 6]` and `b = [6, 3]`: 2 × 6 = 12, 6 × 3 = 18, and 12 + 18 = **30**. Both vectors must have the same length. The answer is a single number.
+
+<Run title="Dot product">
+
+```python
+a = [2, 6]
+b = [6, 3]
+
+total = 0
+for x, y in zip(a, b):
+    total += x * y
+print("a · b =", total)
+
+import numpy as np
+print("with NumPy:", np.dot(a, b))
+```
+
+```js
+const a = [2, 6];
+const b = [6, 3];
+
+let total = 0;
+for (let i = 0; i < a.length; i++) {
+  total += a[i] * b[i];
+}
+console.log("a · b =", total);
+```
+
+</Run>
+
+## A dot product is a prediction
+
+Say a model guesses house prices. It has learned one **weight** per feature: +30 lakh per 100 m², +5 lakh per room, and −1 lakh per year of age. Its guess for a house is the dot product of the house's features with the weights:
+
+<ArrayTrace title="Weighted sum, step by step" steps={dotSteps} />
+
+That's a **linear model**, the first model you'll train in this course. "Training" just means finding the weights that make these guesses close to the real prices. (Real models also add one extra number, the **bias**, at the end. You'll meet it in the linear regression module.)
+
+## Do two vectors point the same way?
+
+Four friends rate how much they like **action** and **romance** films, from 0 to 10:
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <svg viewBox="0 0 290 250" className="mx-auto block w-full max-w-sm" role="img" aria-label="Graph with action on the x axis and romance on the y axis. Riya at (5, 1) and Ravi at (10, 2) lie on the same line from the origin. Sam at (4, 2) points almost the same way. Tara at (1, 5) points in a very different direction.">
+    <defs>
+      <marker id="cos-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: "var(--accent)" }} />
+      </marker>
+      <marker id="cos-arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: "var(--muted)" }} />
+      </marker>
+    </defs>
+    <g style={{ stroke: "var(--border)" }} strokeWidth="1">
+      <line x1="30" y1="210" x2="30" y2="20" />
+      <line x1="30" y1="210" x2="260" y2="210" />
+      <line x1="120" y1="207" x2="120" y2="213" />
+      <line x1="210" y1="207" x2="210" y2="213" />
+      <line x1="27" y1="120" x2="33" y2="120" />
+    </g>
+    <g style={{ fill: "var(--muted)" }} fontSize="10" fontFamily="var(--font-mono)">
+      <text x="120" y="226" textAnchor="middle">5</text>
+      <text x="210" y="226" textAnchor="middle">10</text>
+      <text x="20" y="123" textAnchor="middle">5</text>
+      <text x="260" y="243" textAnchor="end">action →</text>
+      <text x="36" y="26">↑ romance</text>
+    </g>
+    <line x1="30" y1="210" x2="210" y2="174" strokeWidth="2" style={{ stroke: "var(--muted)" }} strokeDasharray="5 4" markerEnd="url(#cos-arrow-muted)" />
+    <line x1="30" y1="210" x2="120" y2="192" strokeWidth="2" style={{ stroke: "var(--accent)" }} markerEnd="url(#cos-arrow)" />
+    <line x1="30" y1="210" x2="102" y2="174" strokeWidth="2" style={{ stroke: "var(--accent)" }} markerEnd="url(#cos-arrow)" />
+    <line x1="30" y1="210" x2="48" y2="120" strokeWidth="2" style={{ stroke: "var(--accent)" }} markerEnd="url(#cos-arrow)" />
+    <g style={{ fill: "var(--fg)" }} fontSize="12" fontWeight="600">
+      <text x="214" y="168">Ravi [10, 2]</text>
+      <text x="126" y="202">Riya [5, 1]</text>
+      <text x="108" y="166">Sam [4, 2]</text>
+      <text x="54" y="114">Tara [1, 5]</text>
+    </g>
+  </svg>
+</figure>
+
+Riya and Ravi have **the same taste**: both love action and hardly care for romance. Ravi just gives bigger numbers. Their *distance* is large (about 5.1), but their arrows point **exactly the same way**. For taste, the direction matters more than the length.
+
+**Cosine similarity** measures direction. Take the dot product and divide by both lengths:
+
+<div className="not-prose my-4 rounded-xl border border-border bg-surface px-4 py-3 text-center font-mono text-sm">
+  cosine(a, b) = (a · b) ÷ (length of a × length of b)
+</div>
+
+- **1**: same direction (Riya and Ravi).
+- **0**: nothing in common (at right angles).
+- **−1**: opposite directions.
+
+<Run title="Who has Riya's taste?">
+
+```python
+import math
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+def cosine(a, b):
+    return dot(a, b) / (math.sqrt(dot(a, a)) * math.sqrt(dot(b, b)))
+
+riya = [5, 1]
+friends = {"Ravi": [10, 2], "Sam": [4, 2], "Tara": [1, 5]}
+for name, taste in friends.items():
+    print(name, round(cosine(riya, taste), 2))
+```
+
+```js
+const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+const cosine = (a, b) => dot(a, b) / (Math.sqrt(dot(a, a)) * Math.sqrt(dot(b, b)));
+
+const riya = [5, 1];
+const friends = { Ravi: [10, 2], Sam: [4, 2], Tara: [1, 5] };
+for (const [name, taste] of Object.entries(friends)) {
+  console.log(name, Number(cosine(riya, taste).toFixed(2)));
+}
+```
+
+</Run>
+
+<Py>`dot(a, a)` is each component squared, added up, so `math.sqrt(dot(a, a))` is the vector's length from the last lesson.</Py>
+<Js>`dot(a, a)` is each component squared, added up, so `Math.sqrt(dot(a, a))` is the vector's length from the last lesson.</Js>
+
+## Matrices: many vectors stacked
+
+A **matrix** is a table of numbers. In ML, each **row** is one data point and each **column** is one feature. Three houses with 3 features each make a 3 × 3 matrix.
+
+To predict all the prices at once, take the dot product of **every row** with the weights. That's called multiplying the matrix by the vector, and it gives one prediction per row.
+
+<Run title="Predict every house at once">
+
+```python
+houses = [
+    [1.2, 3, 10],   # 120 m², 3 rooms, 10 years old
+    [0.8, 2, 25],
+    [2.0, 4, 2],
+]
+weights = [30, 5, -1]
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+print([round(dot(row, weights), 2) for row in houses])
+
+import numpy as np
+X = np.array(houses)
+print("shape:", X.shape)
+print("with NumPy:", X @ np.array(weights))
+```
+
+```js
+const houses = [
+  [1.2, 3, 10], // 120 m², 3 rooms, 10 years old
+  [0.8, 2, 25],
+  [2.0, 4, 2],
+];
+const weights = [30, 5, -1];
+
+const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+
+console.log(houses.map((row) => Number(dot(row, weights).toFixed(2))));
+console.log("shape:", houses.length, "×", houses[0].length);
+```
+
+</Run>
+
+<Py>In NumPy, `@` means "matrix multiply". `X @ w` is exactly the list of row-by-weights dot products. It is how real ML code predicts thousands of rows in one line.</Py>
+
+<Callout type="mistake" title="Common mistake: lengths that don't match">
+A dot product needs vectors of the **same length**. With a matrix, the vector needs one number per **column**. <Py>Plain `zip` silently stops at the shorter list, so the result is wrong but no error appears. NumPy raises an error instead, which is safer.</Py><Js>A plain loop over the shorter vector silently ignores the extra numbers, and a loop over the longer one adds `NaN`. Check the lengths yourself.</Js>
+</Callout>
+
+<Callout type="why">
+A neural network layer is a matrix times a vector, followed by a small twist. When people say AI needs powerful chips (GPUs), it's because GPUs can do millions of these multiply-and-add steps at the same time.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is [1, 2, 3] · [4, 5, 6]?",
+      options: ["`[4, 10, 18]`", "`32`", "`21`", "`90`"],
+      answer: 1,
+      why: "1×4 + 2×5 + 3×6 = 4 + 10 + 18 = 32. A dot product gives one number, not a list.",
+    },
+    {
+      q: "Two vectors point in exactly the same direction, but one is three times longer. What is their cosine similarity?",
+      options: ["`3`", "`1`", "`0`", "`1/3`"],
+      answer: 1,
+      why: "Cosine similarity ignores length and only looks at direction. Same direction means 1.",
+    },
+    {
+      q: "A matrix has 5 rows and 3 columns. How many numbers must the weight vector have?",
+      options: ["`5`", "`3`", "`15`", "`8`"],
+      answer: 1,
+      why: "Each row is dotted with the weights, so the weights need one number per column: 3.",
+    },
+    {
+      q: "And how many numbers does that matrix × vector give back?",
+      options: ["`1`", "`3`", "`5`", "`15`"],
+      answer: 2,
+      why: "One dot product per row, so 5 numbers: one prediction for each data point.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Dot product" level="easy">
+
+Write a function that returns the dot product of two vectors of the same length. Two empty vectors have a dot product of `0`.
+
+Name it `dot(a, b)`.
+
+Example: `[2, 6]` and `[6, 3]` → `30`.
+
+<Starter>
+
+```python
+def dot(a, b):
+    pass
+```
+
+```js
+function dot(a, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = dot([2, 6], [6, 3])
+assert r == 30, f"dot([2, 6], [6, 3]) returned {r}, expected 30"
+r = dot([1, 2, 3], [4, 5, 6])
+assert r == 32, f"dot([1, 2, 3], [4, 5, 6]) returned {r}, expected 32"
+r = dot([1, -1], [1, 1])
+assert r == 0, f"dot([1, -1], [1, 1]) returned {r}, expected 0 (1 - 1)"
+assert dot([], []) == 0, "two empty vectors have a dot product of 0"
+```
+
+```js
+let r = dot([2, 6], [6, 3]);
+assert(r === 30, `dot([2, 6], [6, 3]) returned ${r}, expected 30`);
+r = dot([1, 2, 3], [4, 5, 6]);
+assert(r === 32, `dot([1, 2, 3], [4, 5, 6]) returned ${r}, expected 32`);
+r = dot([1, -1], [1, 1]);
+assert(r === 0, `dot([1, -1], [1, 1]) returned ${r}, expected 0 (1 - 1)`);
+assert(dot([], []) === 0, "two empty vectors have a dot product of 0");
+```
+
+</Tests>
+
+<Hint>Start a total at 0. For each position, multiply the two numbers there and add the result to the total.</Hint>
+
+<Solution>
+
+```python
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+```
+
+```js
+function dot(a, b) {
+  let total = 0;
+  for (let i = 0; i < a.length; i++) total += a[i] * b[i];
+  return total;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Predict every row" level="medium">
+
+A model has one weight per feature. Write a function that takes a matrix (a list of rows) and the weights, and returns a list with one prediction per row: the dot product of that row with the weights.
+
+<Py>Name it `predict_all(rows, weights)`.</Py>
+<Js>Name it `predictAll(rows, weights)`.</Js>
+
+Example: rows `[[1, 2], [3, 4]]` and weights `[10, 1]` → `[12, 34]`.
+
+<Starter>
+
+```python
+def predict_all(rows, weights):
+    pass
+```
+
+```js
+function predictAll(rows, weights) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = predict_all([[1, 2], [3, 4]], [10, 1])
+assert r is not None and list(r) == [12, 34], f"predict_all([[1, 2], [3, 4]], [10, 1]) returned {r}, expected [12, 34]"
+r = predict_all([[1.2, 3, 10], [0.8, 2, 25], [2.0, 4, 2]], [30, 5, -1])
+expected = [41, 9, 78]
+assert r is not None and len(r) == 3 and all(abs(a - b) < 1e-9 for a, b in zip(r, expected)), f"the three houses gave {r}, expected [41, 9, 78]"
+r = predict_all([], [1, 2])
+assert r is not None and list(r) == [], f"no rows means no predictions, got {r}"
+```
+
+```js
+let r = predictAll([[1, 2], [3, 4]], [10, 1]);
+assert(JSON.stringify(r) === "[12,34]", `predictAll([[1, 2], [3, 4]], [10, 1]) returned ${JSON.stringify(r)}, expected [12,34]`);
+r = predictAll([[1.2, 3, 10], [0.8, 2, 25], [2.0, 4, 2]], [30, 5, -1]);
+const expected = [41, 9, 78];
+assert(Array.isArray(r) && r.length === 3 && r.every((v, i) => Math.abs(v - expected[i]) < 1e-9), `the three houses gave ${JSON.stringify(r)}, expected [41, 9, 78]`);
+r = predictAll([], [1, 2]);
+assert(JSON.stringify(r) === "[]", `no rows means no predictions, got ${JSON.stringify(r)}`);
+```
+
+</Tests>
+
+<Hint>First write a `dot` helper (like the easy task). Then apply it to every row.</Hint>
+
+<Hint>
+<Py>`[dot(row, weights) for row in rows]`</Py>
+<Js>`rows.map((row) => dot(row, weights))`</Js>
+</Hint>
+
+<Solution>
+
+```python
+def predict_all(rows, weights):
+    def dot(a, b):
+        return sum(x * y for x, y in zip(a, b))
+    return [dot(row, weights) for row in rows]
+```
+
+```js
+function predictAll(rows, weights) {
+  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+  return rows.map((row) => dot(row, weights));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Cosine similarity" level="hard">
+
+Write a function that returns the cosine similarity of two vectors: their dot product divided by the product of their lengths. If either vector has length 0 (all zeros, or empty), return `0` instead of dividing by zero.
+
+<Py>Name it `cosine_similarity(a, b)`.</Py>
+<Js>Name it `cosineSimilarity(a, b)`.</Js>
+
+Examples: `[5, 1]` and `[10, 2]` → `1`. `[1, 0]` and `[0, 1]` → `0`. `[1, 2]` and `[-1, -2]` → `-1`.
+
+<Starter>
+
+```python
+import math
+
+def cosine_similarity(a, b):
+    pass
+```
+
+```js
+function cosineSimilarity(a, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def close(got, want):
+    return got is not None and abs(got - want) < 1e-9
+r = cosine_similarity([5, 1], [10, 2])
+assert close(r, 1), f"cosine_similarity([5, 1], [10, 2]) returned {r}, expected 1 (same direction)"
+r = cosine_similarity([1, 0], [0, 1])
+assert close(r, 0), f"cosine_similarity([1, 0], [0, 1]) returned {r}, expected 0 (right angle)"
+r = cosine_similarity([1, 2], [-1, -2])
+assert close(r, -1), f"cosine_similarity([1, 2], [-1, -2]) returned {r}, expected -1 (opposite)"
+r = cosine_similarity([5, 1], [1, 5])
+assert close(r, 10 / 26), f"cosine_similarity([5, 1], [1, 5]) returned {r}, expected about 0.385"
+r = cosine_similarity([0, 0], [1, 2])
+assert r == 0, f"a zero vector has no direction: expected 0, got {r}"
+r = cosine_similarity([], [])
+assert r == 0, f"empty vectors: expected 0, got {r}"
+```
+
+```js
+const close = (got, want) => typeof got === "number" && Math.abs(got - want) < 1e-9;
+let r = cosineSimilarity([5, 1], [10, 2]);
+assert(close(r, 1), `cosineSimilarity([5, 1], [10, 2]) returned ${r}, expected 1 (same direction)`);
+r = cosineSimilarity([1, 0], [0, 1]);
+assert(close(r, 0), `cosineSimilarity([1, 0], [0, 1]) returned ${r}, expected 0 (right angle)`);
+r = cosineSimilarity([1, 2], [-1, -2]);
+assert(close(r, -1), `cosineSimilarity([1, 2], [-1, -2]) returned ${r}, expected -1 (opposite)`);
+r = cosineSimilarity([5, 1], [1, 5]);
+assert(close(r, 10 / 26), `cosineSimilarity([5, 1], [1, 5]) returned ${r}, expected about 0.385`);
+r = cosineSimilarity([0, 0], [1, 2]);
+assert(r === 0, `a zero vector has no direction: expected 0, got ${r}`);
+r = cosineSimilarity([], []);
+assert(r === 0, `empty vectors: expected 0, got ${r}`);
+```
+
+</Tests>
+
+<Hint>You need three things: `a · b`, the length of `a` and the length of `b`. The length of `v` is the square root of `v · v`.</Hint>
+
+<Hint>Compute the bottom part (length × length) first. If it's 0, return 0 before dividing.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def cosine_similarity(a, b):
+    def dot(u, v):
+        return sum(x * y for x, y in zip(u, v))
+    bottom = math.sqrt(dot(a, a)) * math.sqrt(dot(b, b))
+    if bottom == 0:
+        return 0
+    return dot(a, b) / bottom
+```
+
+```js
+function cosineSimilarity(a, b) {
+  const dot = (u, v) => u.reduce((sum, x, i) => sum + x * v[i], 0);
+  const bottom = Math.sqrt(dot(a, a)) * Math.sqrt(dot(b, b));
+  if (bottom === 0) return 0;
+  return dot(a, b) / bottom;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Dot product**: multiply matching numbers, add them up. One number comes out.
+- A model's prediction is a **weighted sum**: features · weights. Learning means finding the weights.
+- **Cosine similarity** = dot product ÷ both lengths: 1 same direction, 0 unrelated, −1 opposite.
+- A **matrix** is rows of data points. Matrix × weights = one prediction per row.
+
+</Callout>

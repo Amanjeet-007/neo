@@ -1,0 +1,423 @@
+export const fixedSteps = (() => {
+  const array = [2, 1, 5, 1, 3, 2];
+  const k = 3;
+  const cells = (from, to) => [...Array(to - from + 1).keys()].map((d) => d + from);
+  let sum = array[0] + array[1] + array[2];
+  let best = sum;
+  let bestStart = 0;
+  const steps = [
+    { array, pointers: { L: 0, R: 2 }, active: cells(0, 2), vars: { sum, best }, note: `Find the ${k} neighbours with the biggest total. Add the first window once: 2 + 1 + 5 = ${sum}.` },
+  ];
+  for (let R = k; R < array.length; R++) {
+    const L = R - k + 1;
+    sum += array[R] - array[L - 1];
+    const better = sum > best;
+    if (better) {
+      best = sum;
+      bestStart = L;
+    }
+    steps.push({ array, pointers: { L, R }, active: cells(L, R), vars: { sum, best }, note: `Slide one step: add ${array[R]} (coming in), subtract ${array[L - 1]} (leaving). The sum is ${sum}${better ? ", a new best." : "."}` });
+  }
+  steps.push({ array, found: cells(bestStart, bestStart + k - 1), vars: { best }, note: `The best window adds up to ${best}. Each step did one add and one subtract, however big the window is.` });
+  return steps;
+})();
+
+export const uniqueSteps = (() => {
+  const array = "abcadb".split("");
+  const cells = (from, to) => [...Array(to - from + 1).keys()].map((d) => d + from);
+  const steps = [];
+  let L = 0;
+  let best = 0;
+  let bestStart = 0;
+  for (let R = 0; R < array.length; R++) {
+    const letter = array[R];
+    const at = array.slice(L, R).indexOf(letter);
+    if (at >= 0) {
+      steps.push({ array, pointers: { L, R }, active: [L + at, R], vars: { best }, note: `"${letter}" is already inside the window. Move L just past the old "${letter}".` });
+      L = L + at + 1;
+    }
+    if (R - L + 1 > best) {
+      best = R - L + 1;
+      bestStart = L;
+    }
+    steps.push({ array, pointers: { L, R }, active: cells(L, R), vars: { length: R - L + 1, best }, note: `The window "${array.slice(L, R + 1).join("")}" has no repeated letter.` });
+  }
+  steps.push({ array, found: cells(bestStart, bestStart + best - 1), vars: { best }, note: `Longest stretch without a repeat: ${best} letters. L and R only ever move forward.` });
+  return steps;
+})();
+
+A **window** is a run of neighbouring items, from index L to index R. Many questions ask about such runs: the best 7 days of sales, the longest stretch of text without a repeated letter, the shortest run that reaches a target.
+
+The slow way starts again from scratch for every possible run. The **sliding window** keeps what it already knows and only updates what changed at the two edges.
+
+<KeyTerms
+  terms={[
+    { term: "Subarray", def: "A run of neighbouring items. [1, 5, 1] is a subarray of [2, 1, 5, 1]; [2, 5] is not." },
+    { term: "Substring", def: "The same idea for text: neighbouring letters." },
+    { term: "Window", def: "The subarray you are looking at now, marked by its left edge L and right edge R." },
+    { term: "Fixed-size window", def: "The window always holds k items. It moves one step at a time." },
+    { term: "Variable window", def: "The window grows and shrinks to keep a rule true." },
+  ]}
+/>
+
+## Shape 1: a window of fixed size
+
+When the window slides one step, only **one item comes in and one goes out**. So the new sum is the old sum, plus the new item, minus the old one.
+
+<ArrayTrace title="Biggest sum of 3 neighbours" steps={fixedSteps} />
+
+<Callout type="why" title="Why this is faster">
+Adding up every window from scratch takes about n × k steps. Sliding takes about n. For a million readings and a window of 1,000, that is a billion steps against a million.
+</Callout>
+
+## Shape 2: a window that grows and shrinks
+
+Here the size is the answer. The rule: **move R forward to grow; when the window breaks the rule, move L forward until it's fine again.**
+
+<ArrayTrace title="Longest stretch without a repeated letter" steps={uniqueSteps} />
+
+Both edges only move forward, so the whole walk is O(n), even though it looks like two loops.
+
+## Try it
+
+<Run title="Best three days of sales">
+
+```python
+sales = [120, 80, 200, 150, 90, 210, 170]
+k = 3
+
+window = sum(sales[:k])
+best = window
+for right in range(k, len(sales)):
+    window += sales[right] - sales[right - k]
+    print("days", right - k + 2, "to", right + 1, "->", window)
+    best = max(best, window)
+
+print("best 3 days:", best)
+```
+
+```js
+const sales = [120, 80, 200, 150, 90, 210, 170];
+const k = 3;
+
+let windowSum = sales.slice(0, k).reduce((a, b) => a + b, 0);
+let best = windowSum;
+for (let right = k; right < sales.length; right++) {
+  windowSum += sales[right] - sales[right - k];
+  console.log("days", right - k + 2, "to", right + 1, "->", windowSum);
+  best = Math.max(best, windowSum);
+}
+
+console.log("best 3 days:", best);
+```
+
+</Run>
+
+<Callout type="warning" title="Shrinking needs a one-way rule">
+"Shrink while the sum is big enough" works only when every number is **positive**: adding items can only raise the sum and removing them can only lower it. With negative numbers that stops being true. Prefix sums, the next lesson, handle that case.
+</Callout>
+
+## What it costs
+
+| Method | Time | Extra memory |
+|---|---|---|
+| Add up every window from scratch | O(n × k) | O(1) |
+| Sliding window, fixed size | O(n) | O(1) |
+| Sliding window with a set of what is inside | O(n) | up to O(n) |
+
+<Quiz
+  questions={[
+    {
+      q: "A window of 4 slides one step to the right. How many items change?",
+      options: ["All 4", "2: one comes in, one goes out", "1", "3"],
+      answer: 1,
+      why: "The three in the middle stay. Only the new right item and the old left item matter.",
+    },
+    {
+      q: "Which of these is a subarray of [4, 7, 2, 9]?",
+      options: ["`[4, 2]`", "`[9, 2]`", "`[7, 2, 9]`", "`[4, 9]`"],
+      answer: 2,
+      why: "A subarray is made of neighbours in their original order. Only [7, 2, 9] is.",
+    },
+    {
+      q: "The shrinking loop is inside the growing loop. Why is the total still O(n)?",
+      options: [
+        "L and R each move forward at most n times in total",
+        "The inner loop never runs",
+        "The window is always small",
+        "It is actually O(n²)",
+      ],
+      answer: 0,
+      why: "L never goes back, so across the whole run the inner loop does at most n steps altogether.",
+    },
+    {
+      q: "Sales are [5, 1, 9, 2] and k = 2. What is the best window sum?",
+      options: ["`6`", "`14`", "`10`", "`11`"],
+      answer: 3,
+      why: "The windows are 5+1 = 6, 1+9 = 10 and 9+2 = 11.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Best window of size k" level="easy">
+
+Return the largest sum of `k` neighbouring numbers. Return <Py>`None`</Py><Js>`null`</Js> if `k` is less than 1 or bigger than the list. Numbers may be negative.
+
+<Py>Name it `max_window_sum(nums, k)`.</Py>
+<Js>Name it `maxWindowSum(nums, k)`.</Js>
+
+<Starter>
+
+```python
+def max_window_sum(nums, k):
+    pass
+```
+
+```js
+function maxWindowSum(nums, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, k, want in [([2, 1, 5, 1, 3, 2], 3, 9), ([4, 2, 7], 1, 7), ([4, 2, 7], 3, 13), ([-5, -2, -8], 2, -7), ([1, 2], 3, None), ([1, 2], 0, None)]:
+    got = max_window_sum(list(nums), k)
+    assert got == want, f"max_window_sum({nums}, {k}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, k, want] of [[[2, 1, 5, 1, 3, 2], 3, 9], [[4, 2, 7], 1, 7], [[4, 2, 7], 3, 13], [[-5, -2, -8], 2, -7], [[1, 2], 3, null], [[1, 2], 0, null]]) {
+  const got = maxWindowSum([...nums], k);
+  assert(got === want, `maxWindowSum(${JSON.stringify(nums)}, ${k}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Handle the bad values of k first. Then add up the first k numbers.</Hint>
+
+<Hint>For each new right index, add `nums[right]` and subtract `nums[right - k]`. Keep the biggest sum seen. Don't start "best" at 0: all the numbers might be negative.</Hint>
+
+<Solution>
+
+```python
+def max_window_sum(nums, k):
+    if k < 1 or k > len(nums):
+        return None
+    window = sum(nums[:k])
+    best = window
+    for right in range(k, len(nums)):
+        window += nums[right] - nums[right - k]
+        best = max(best, window)
+    return best
+```
+
+```js
+function maxWindowSum(nums, k) {
+  if (k < 1 || k > nums.length) return null;
+  let windowSum = 0;
+  for (let i = 0; i < k; i++) windowSum += nums[i];
+  let best = windowSum;
+  for (let right = k; right < nums.length; right++) {
+    windowSum += nums[right] - nums[right - k];
+    best = Math.max(best, windowSum);
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Longest stretch without repeats" level="medium">
+
+Return the **length** of the longest substring that has no repeated character. For `"abcadb"` the answer is 4 (`"bcad"`).
+
+<Py>Name it `longest_unique(text)`.</Py>
+<Js>Name it `longestUnique(text)`.</Js>
+
+<Starter>
+
+```python
+def longest_unique(text):
+    pass
+```
+
+```js
+function longestUnique(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, want in [("abcadb", 4), ("abcabcbb", 3), ("bbbb", 1), ("", 0), ("abcdef", 6), ("abba", 2), ("dvdf", 3)]:
+    got = longest_unique(text)
+    assert got == want, f"longest_unique({text!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [text, want] of [["abcadb", 4], ["abcabcbb", 3], ["bbbb", 1], ["", 0], ["abcdef", 6], ["abba", 2], ["dvdf", 3]]) {
+  const got = longestUnique(text);
+  assert(got === want, `longestUnique(${JSON.stringify(text)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Keep a <Py>set</Py><Js>`Set`</Js> of the characters inside the window.</Hint>
+
+<Hint>Before adding `text[R]`, remove `text[L]` and move L forward for as long as `text[R]` is still in the set. Then add it and compare the window's length with your best.</Hint>
+
+<Solution>
+
+```python
+def longest_unique(text):
+    inside = set()
+    L = 0
+    best = 0
+    for R, letter in enumerate(text):
+        while letter in inside:
+            inside.remove(text[L])
+            L += 1
+        inside.add(letter)
+        best = max(best, R - L + 1)
+    return best
+```
+
+```js
+function longestUnique(text) {
+  const inside = new Set();
+  let L = 0;
+  let best = 0;
+  for (let R = 0; R < text.length; R++) {
+    while (inside.has(text[R])) {
+      inside.delete(text[L]);
+      L++;
+    }
+    inside.add(text[R]);
+    best = Math.max(best, R - L + 1);
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Shortest run that reaches a target" level="hard">
+
+All numbers are **positive**. Return the length of the **shortest** subarray whose sum is at least `target`, or `0` if even the whole list is too small. It must be fast on long lists.
+
+<Py>Name it `shortest_at_least(nums, target)`.</Py>
+<Js>Name it `shortestAtLeast(nums, target)`.</Js>
+
+<Starter>
+
+```python
+def shortest_at_least(nums, target):
+    pass
+```
+
+```js
+function shortestAtLeast(nums, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for nums, target, want in [([2, 3, 1, 2, 4, 3], 7, 2), ([1, 4, 4], 4, 1), ([1, 1, 1], 10, 0), ([5], 5, 1), ([1, 2, 3, 4], 10, 4), ([], 1, 0)]:
+    got = shortest_at_least(list(nums), target)
+    assert got == want, f"shortest_at_least({nums}, {target}) returned {got}, expected {want}"
+big = [1] * 8000
+start = time.perf_counter()
+got = shortest_at_least(big, 4000)
+seconds = time.perf_counter() - start
+assert got == 4000, f"8,000 ones with target 4000: expected 4000, got {got}"
+assert seconds < 0.3, f"Correct, but too slow: {seconds:.2f} s for 8,000 items. Move L forward instead of starting again."
+```
+
+```js
+for (const [nums, target, want] of [[[2, 3, 1, 2, 4, 3], 7, 2], [[1, 4, 4], 4, 1], [[1, 1, 1], 10, 0], [[5], 5, 1], [[1, 2, 3, 4], 10, 4], [[], 1, 0]]) {
+  const got = shortestAtLeast([...nums], target);
+  assert(got === want, `shortestAtLeast(${JSON.stringify(nums)}, ${target}) returned ${got}, expected ${want}`);
+}
+const big = Array(60000).fill(1);
+const start = performance.now();
+const got = shortestAtLeast(big, 30000);
+const ms = performance.now() - start;
+assert(got === 30000, `60,000 ones with target 30000: expected 30000, got ${got}`);
+assert(ms < 100, `Correct, but too slow: ${Math.round(ms)} ms for 60,000 items. Move L forward instead of starting again.`);
+```
+
+</Tests>
+
+<Hint>Grow the window by moving R, keeping a running total.</Hint>
+
+<Hint>While the total is at least `target`: record the length, then subtract `nums[L]` and move L forward.</Hint>
+
+<Solution>
+
+```python
+def shortest_at_least(nums, target):
+    best = 0
+    total = 0
+    L = 0
+    for R, value in enumerate(nums):
+        total += value
+        while total >= target and L <= R:
+            length = R - L + 1
+            if best == 0 or length < best:
+                best = length
+            total -= nums[L]
+            L += 1
+    return best
+```
+
+```js
+function shortestAtLeast(nums, target) {
+  let best = 0;
+  let total = 0;
+  let L = 0;
+  for (let R = 0; R < nums.length; R++) {
+    total += nums[R];
+    while (total >= target && L <= R) {
+      const length = R - L + 1;
+      if (best === 0 || length < best) best = length;
+      total -= nums[L];
+      L++;
+    }
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **sliding window** is a run of neighbours that you update at its edges instead of rebuilding.
+- **Fixed size**: add the item coming in, remove the item going out.
+- **Variable size**: grow with R; shrink with L when the rule breaks (or while it still holds, for "shortest").
+- L and R only move forward, so it is **O(n)**.
+
+</Callout>

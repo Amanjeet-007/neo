@@ -1,0 +1,411 @@
+export const kadaneSteps = (() => {
+  const array = [-2, 1, -3, 4, -1, 2, 1, -5, 4];
+  const cells = (from, to) => [...Array(to - from + 1).keys()].map((d) => d + from);
+  let current = array[0];
+  let best = array[0];
+  let start = 0;
+  let bestStart = 0;
+  let bestEnd = 0;
+  const steps = [
+    { array, pointers: { i: 0 }, active: [0], vars: { current, best }, note: `Find the run of neighbours with the biggest total. Both "current" and "best" start as the first item, ${array[0]}.` },
+  ];
+  for (let i = 1; i < array.length; i++) {
+    const x = array[i];
+    const fresh = current + x < x;
+    const note = fresh
+      ? `The old run totals ${current}. Carrying it would only drag ${x} down, so start a new run here.`
+      : `Extend the run: ${current} + ${x} = ${current + x}.`;
+    if (fresh) start = i;
+    current = fresh ? x : current + x;
+    const better = current > best;
+    if (better) {
+      best = current;
+      bestStart = start;
+      bestEnd = i;
+    }
+    steps.push({ array, pointers: { i }, active: cells(start, i), vars: { current, best }, note: better ? `${note} That is a new best.` : note });
+  }
+  steps.push({ array, found: cells(bestStart, bestEnd), vars: { best }, note: `The best run is [${array.slice(bestStart, bestEnd + 1).join(", ")}] with a total of ${best}. We read each item once.` });
+  return steps;
+})();
+
+A share price goes up and down each day. **Over which run of days did it gain the most?** This is the *maximum subarray* problem. Checking every possible run is O(n²). **Kadane's algorithm** does it in one pass.
+
+<KeyTerms
+  terms={[
+    { term: "Maximum subarray", def: "The run of neighbouring items with the largest total." },
+    { term: "Current", def: "The best total of a run that ends exactly at this item." },
+    { term: "Best", def: "The largest total seen anywhere so far." },
+    { term: "Kadane's algorithm", def: "The one-pass method that updates current and best at every item." },
+  ]}
+/>
+
+## The one decision
+
+At each item there are only two choices:
+
+1. **Extend** the run that ended just before: `current + x`.
+2. **Start fresh** from this item: `x`.
+
+Take whichever is bigger. A run whose total is negative is never worth carrying forward.
+
+```python
+current = max(x, current + x)
+best = max(best, current)
+```
+
+```js
+current = Math.max(x, current + x);
+best = Math.max(best, current);
+```
+
+<ArrayTrace title="Kadane's algorithm" steps={kadaneSteps} />
+
+## Try it
+
+<Run title="The best run of days">
+
+```python
+changes = [3, -2, 5, -6, 4, 2]
+
+current = best = changes[0]
+for x in changes[1:]:
+    current = max(x, current + x)
+    best = max(best, current)
+    print("change", x, "| current", current, "| best", best)
+
+print("largest total gain:", best)
+```
+
+```js
+const changes = [3, -2, 5, -6, 4, 2];
+
+let current = changes[0];
+let best = changes[0];
+for (const x of changes.slice(1)) {
+  current = Math.max(x, current + x);
+  best = Math.max(best, current);
+  console.log("change", x, "| current", current, "| best", best);
+}
+
+console.log("largest total gain:", best);
+```
+
+</Run>
+
+<Callout type="mistake" title="Starting at 0">
+If `best` starts at 0 and every number is negative, the answer comes out as 0, which no run adds up to. Start both values with the **first item**.
+</Callout>
+
+<Callout type="note" title="Your first taste of dynamic programming">
+Kadane builds the answer for "ends here" from the answer for "ended just before". Reusing smaller answers like this is the idea behind dynamic programming, which has its own module later.
+</Callout>
+
+## What it costs
+
+| Method | Time | Extra memory |
+|---|---|---|
+| Try every run | O(n²) | O(1) |
+| Kadane's algorithm | O(n) | O(1) |
+
+<Quiz
+  questions={[
+    {
+      q: "current is -4 and the next item is 3. What is the new current?",
+      options: ["`-1`", "`-4`", "`3`", "`7`"],
+      answer: 2,
+      why: "max(3, -4 + 3) = 3. A negative run is dropped and a new one starts.",
+    },
+    {
+      q: "What is the largest subarray sum of [-5, -2, -9]?",
+      options: ["`-2`", "`0`", "`-16`", "`-7`"],
+      answer: 0,
+      why: "The run must contain at least one item, so the best is the single item -2.",
+    },
+    {
+      q: "How much extra memory does Kadane's algorithm need?",
+      options: ["O(n)", "O(1)", "O(n²)", "O(log n)"],
+      answer: 1,
+      why: "Only two numbers, current and best, however long the list is.",
+    },
+    {
+      q: "What is the largest subarray sum of [4, -1, 3]?",
+      options: ["`4`", "`3`", "`7`", "`6`"],
+      answer: 3,
+      why: "The whole list: 4 - 1 + 3 = 6. A small dip is worth carrying when more gain follows.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Largest subarray sum" level="easy">
+
+Return the largest total of any subarray. The list has at least one number.
+
+<Py>Name it `max_subarray(nums)`.</Py>
+<Js>Name it `maxSubarray(nums)`.</Js>
+
+<Starter>
+
+```python
+def max_subarray(nums):
+    pass
+```
+
+```js
+function maxSubarray(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, want in [([-2, 1, -3, 4, -1, 2, 1, -5, 4], 6), ([1], 1), ([5, 4, -1, 7, 8], 23), ([-5, -2, -9], -2), ([0, 0], 0)]:
+    got = max_subarray(list(nums))
+    assert got == want, f"max_subarray({nums}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, want] of [[[-2, 1, -3, 4, -1, 2, 1, -5, 4], 6], [[1], 1], [[5, 4, -1, 7, 8], 23], [[-5, -2, -9], -2], [[0, 0], 0]]) {
+  const got = maxSubarray([...nums]);
+  assert(got === want, `maxSubarray(${JSON.stringify(nums)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Set `current` and `best` to the first number.</Hint>
+
+<Hint>For every later number: `current` is the bigger of the number itself and `current` plus the number.</Hint>
+
+<Solution>
+
+```python
+def max_subarray(nums):
+    current = best = nums[0]
+    for x in nums[1:]:
+        current = max(x, current + x)
+        best = max(best, current)
+    return best
+```
+
+```js
+function maxSubarray(nums) {
+  let current = nums[0];
+  let best = nums[0];
+  for (let i = 1; i < nums.length; i++) {
+    current = Math.max(nums[i], current + nums[i]);
+    best = Math.max(best, current);
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Best day to buy and sell" level="medium">
+
+`prices[i]` is the price on day i. Buy once and sell on a **later** day. Return the largest profit, or `0` if no trade makes money.
+
+<Py>Name it `best_profit(prices)`.</Py>
+<Js>Name it `bestProfit(prices)`.</Js>
+
+<Starter>
+
+```python
+def best_profit(prices):
+    pass
+```
+
+```js
+function bestProfit(prices) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for prices, want in [([7, 1, 5, 3, 6, 4], 5), ([7, 6, 4, 3, 1], 0), ([2, 4, 1], 2), ([5], 0), ([], 0), ([3, 3, 3], 0)]:
+    got = best_profit(list(prices))
+    assert got == want, f"best_profit({prices}) returned {got}, expected {want}"
+```
+
+```js
+for (const [prices, want] of [[[7, 1, 5, 3, 6, 4], 5], [[7, 6, 4, 3, 1], 0], [[2, 4, 1], 2], [[5], 0], [[], 0], [[3, 3, 3], 0]]) {
+  const got = bestProfit([...prices]);
+  assert(got === want, `bestProfit(${JSON.stringify(prices)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>If you sell today, the best day to have bought is the cheapest day before today.</Hint>
+
+<Hint>Walk once, keeping the lowest price so far and the best profit so far.</Hint>
+
+<Solution>
+
+```python
+def best_profit(prices):
+    lowest = None
+    best = 0
+    for price in prices:
+        if lowest is None or price < lowest:
+            lowest = price
+        best = max(best, price - lowest)
+    return best
+```
+
+```js
+function bestProfit(prices) {
+  let lowest = Infinity;
+  let best = 0;
+  for (const price of prices) {
+    lowest = Math.min(lowest, price);
+    best = Math.max(best, price - lowest);
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Where is the best run?" level="hard">
+
+Return `[total, start, end]`: the largest subarray total, and the first and last index of a run that has it. If several runs tie, any one of them is accepted. The list has at least one number, and your function must be fast on long lists.
+
+<Py>Name it `best_run(nums)`.</Py>
+<Js>Name it `bestRun(nums)`.</Js>
+
+<Starter>
+
+```python
+def best_run(nums):
+    pass
+```
+
+```js
+function bestRun(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+def check(nums, want):
+    got = best_run(list(nums))
+    assert got is not None and len(got) == 3, f"best_run should return [total, start, end], got {got}"
+    total, start, end = got
+    assert total == want, f"best_run({nums}): total is {total}, expected {want}"
+    assert 0 <= start <= end < len(nums) and sum(nums[start:end + 1]) == want, f"best_run({nums}): indexes {start}..{end} don't add up to {want}"
+
+check([-2, 1, -3, 4, -1, 2, 1, -5, 4], 6)
+check([3], 3)
+check([-5, -2, -9], -2)
+check([5, -9, 6], 6)
+check([1, 2, 3], 6)
+big = [1] * 8000
+start = time.perf_counter()
+got = best_run(big)
+seconds = time.perf_counter() - start
+assert got[0] == 8000, f"8,000 ones: expected a total of 8000, got {got[0]}"
+assert seconds < 0.3, f"Correct, but too slow: {seconds:.2f} s for 8,000 items. One pass is enough."
+```
+
+```js
+function check(nums, want) {
+  const got = bestRun([...nums]);
+  assert(Array.isArray(got) && got.length === 3, `bestRun should return [total, start, end], got ${JSON.stringify(got)}`);
+  const [total, start, end] = got;
+  assert(total === want, `bestRun(${JSON.stringify(nums)}): total is ${total}, expected ${want}`);
+  const real = nums.slice(start, end + 1).reduce((a, b) => a + b, 0);
+  assert(0 <= start && start <= end && end < nums.length && real === want, `bestRun(${JSON.stringify(nums)}): indexes ${start}..${end} don't add up to ${want}`);
+}
+check([-2, 1, -3, 4, -1, 2, 1, -5, 4], 6);
+check([3], 3);
+check([-5, -2, -9], -2);
+check([5, -9, 6], 6);
+check([1, 2, 3], 6);
+const big = Array(60000).fill(1);
+const start = performance.now();
+const got = bestRun(big);
+const ms = performance.now() - start;
+assert(got[0] === 60000, `60,000 ones: expected a total of 60000, got ${got[0]}`);
+assert(ms < 100, `Correct, but too slow: ${Math.round(ms)} ms for 60,000 items. One pass is enough.`);
+```
+
+</Tests>
+
+<Hint>Besides `current` and `best`, remember where the current run started.</Hint>
+
+<Hint>When you start fresh, set the current start to `i`. When `current` beats `best`, copy the current start and `i` as the answer's indexes.</Hint>
+
+<Solution>
+
+```python
+def best_run(nums):
+    current = best = nums[0]
+    start = best_start = best_end = 0
+    for i in range(1, len(nums)):
+        if current < 0:
+            current = nums[i]
+            start = i
+        else:
+            current += nums[i]
+        if current > best:
+            best, best_start, best_end = current, start, i
+    return [best, best_start, best_end]
+```
+
+```js
+function bestRun(nums) {
+  let current = nums[0];
+  let best = nums[0];
+  let start = 0;
+  let bestStart = 0;
+  let bestEnd = 0;
+  for (let i = 1; i < nums.length; i++) {
+    if (current < 0) {
+      current = nums[i];
+      start = i;
+    } else {
+      current += nums[i];
+    }
+    if (current > best) {
+      best = current;
+      bestStart = start;
+      bestEnd = i;
+    }
+  }
+  return [best, bestStart, bestEnd];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- At each item: **extend** the previous run or **start fresh**, whichever is bigger.
+- Keep **current** (best run ending here) and **best** (best anywhere).
+- Start both with the first item, so all-negative lists work.
+- One pass: **O(n)** time, **O(1)** memory.
+
+</Callout>

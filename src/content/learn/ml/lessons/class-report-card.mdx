@@ -1,0 +1,465 @@
+Time to use everything from this module together: **lists, functions, loops, conditions and dictionaries**. You will build a report card for a whole class, in three steps. Each step is a task, and each one gives you the code from the step before, so you can always keep going.
+
+This is what you are building. Press **Run** to see the finished report; by the end of this page you will have written every part of it yourself.
+
+<Run title="The finished report">
+
+```python
+students = [
+    {"name": "Asha",  "marks": [78, 85, 92]},
+    {"name": "Bilal", "marks": [62, 70, 58]},
+    {"name": "Chen",  "marks": [90, 94, 88]},
+    {"name": "Divya", "marks": [45, 52, 40]},
+    {"name": "Eitan", "marks": [71, 69, 80]},
+    {"name": "Farah", "marks": [88, 76, 84]},
+]
+
+def average_of(student):
+    return sum(student["marks"]) / len(student["marks"])
+
+def grade_for(average):
+    if average >= 85: return "A"
+    if average >= 70: return "B"
+    if average >= 50: return "C"
+    return "F"
+
+print(f"{'Name':<8}{'Average':>8}  Grade")
+print("-" * 23)
+for s in students:
+    avg = average_of(s)
+    print(f"{s['name']:<8}{avg:>8.1f}  {grade_for(avg)}")
+```
+
+```js
+const students = [
+  { name: "Asha",  marks: [78, 85, 92] },
+  { name: "Bilal", marks: [62, 70, 58] },
+  { name: "Chen",  marks: [90, 94, 88] },
+  { name: "Divya", marks: [45, 52, 40] },
+  { name: "Eitan", marks: [71, 69, 80] },
+  { name: "Farah", marks: [88, 76, 84] },
+];
+
+function averageOf(student) {
+  return student.marks.reduce((sum, m) => sum + m, 0) / student.marks.length;
+}
+
+function gradeFor(average) {
+  if (average >= 85) return "A";
+  if (average >= 70) return "B";
+  if (average >= 50) return "C";
+  return "F";
+}
+
+console.log("Name".padEnd(8) + "Average".padStart(8) + "  Grade");
+console.log("-".repeat(23));
+for (const s of students) {
+  const avg = averageOf(s);
+  console.log(s.name.padEnd(8) + avg.toFixed(1).padStart(8) + "  " + gradeFor(avg));
+}
+```
+
+</Run>
+
+<Callout type="tip" title="How to approach a project">
+Big programs are just small functions working together. Before writing code for each step, say in plain words what goes **in**, what comes **out**, and one example. If you can't, re-read the step.
+</Callout>
+
+## The rules
+
+- A student's **average** is the mean of their marks.
+- **Grades:** an average of 85 or more is `A`, 70 or more is `B`, 50 or more is `C`, anything lower is `F`.
+- Averages in the report are **rounded to 1 decimal place**.
+
+## Step 1: one student's average
+
+<Task title="Step 1: A student's average" level="easy" id="step-1">
+
+Write a function that takes **one** student (a dictionary/object with `name` and `marks`) and returns the average of their marks. Don't round it.
+
+<Py>Name it `average_of(student)`.</Py>
+<Js>Name it `averageOf(student)`.</Js>
+
+In: `{"name": "Asha", "marks": [78, 85, 92]}` · Out: `85.0`
+
+<Starter>
+
+```python
+def average_of(student):
+    pass
+```
+
+```js
+function averageOf(student) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = average_of({"name": "Asha", "marks": [78, 85, 92]})
+assert r == 85, f"average_of(Asha) returned {r}, expected 85.0"
+r = average_of({"name": "Bilal", "marks": [62, 70, 58]})
+assert r is not None and abs(r - 190 / 3) < 1e-9, f"average_of(Bilal) returned {r}, expected about 63.33"
+r = average_of({"name": "Solo", "marks": [50]})
+assert r == 50, f"a student with one mark should have that mark as average, got {r}"
+```
+
+```js
+let r = averageOf({ name: "Asha", marks: [78, 85, 92] });
+assert(r === 85, `averageOf(Asha) returned ${r}, expected 85`);
+r = averageOf({ name: "Bilal", marks: [62, 70, 58] });
+assert(Math.abs(r - 190 / 3) < 1e-9, `averageOf(Bilal) returned ${r}, expected about 63.33`);
+r = averageOf({ name: "Solo", marks: [50] });
+assert(r === 50, `a student with one mark should have that mark as average, got ${r}`);
+```
+
+</Tests>
+
+<Hint>The marks are inside the student: <Py>`student["marks"]`</Py><Js>`student.marks`</Js>. Then it is the same mean you wrote two lessons ago.</Hint>
+
+<Solution>
+
+```python
+def average_of(student):
+    return sum(student["marks"]) / len(student["marks"])
+```
+
+```js
+function averageOf(student) {
+  return student.marks.reduce((sum, m) => sum + m, 0) / student.marks.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 2: the report rows
+
+<Task title="Step 2: Build the report" level="medium" id="step-2">
+
+Write a function that takes the list of students and returns a **new list**, one entry per student, in the same order. Each entry is a dictionary/object with three keys:
+
+- `name`: the student's name
+- `average`: their average, **rounded to 1 decimal place**
+- `grade`: their grade letter (use the **unrounded** average for the grade)
+
+`average_of` and `grade_for`<Js> (`averageOf` and `gradeFor`)</Js> are already written for you in the starting code. Use them.
+
+Name it `report(students)`.
+
+In: the six students from the top · Out (first entry): `{"name": "Asha", "average": 85.0, "grade": "A"}`
+
+<Starter>
+
+```python
+def average_of(student):
+    return sum(student["marks"]) / len(student["marks"])
+
+def grade_for(average):
+    if average >= 85: return "A"
+    if average >= 70: return "B"
+    if average >= 50: return "C"
+    return "F"
+
+def report(students):
+    pass
+```
+
+```js
+function averageOf(student) {
+  return student.marks.reduce((sum, m) => sum + m, 0) / student.marks.length;
+}
+
+function gradeFor(average) {
+  if (average >= 85) return "A";
+  if (average >= 70) return "B";
+  if (average >= 50) return "C";
+  return "F";
+}
+
+function report(students) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+students = [
+    {"name": "Asha",  "marks": [78, 85, 92]},
+    {"name": "Bilal", "marks": [62, 70, 58]},
+    {"name": "Chen",  "marks": [90, 94, 88]},
+    {"name": "Divya", "marks": [45, 52, 40]},
+    {"name": "Eitan", "marks": [71, 69, 80]},
+    {"name": "Farah", "marks": [88, 76, 84]},
+]
+r = report(students)
+assert isinstance(r, list), "report should return a list"
+assert len(r) == 6, f"expected 6 rows, got {len(r)}"
+expected = [("Asha", 85.0, "A"), ("Bilal", 63.3, "C"), ("Chen", 90.7, "A"), ("Divya", 45.7, "F"), ("Eitan", 73.3, "B"), ("Farah", 82.7, "B")]
+for row, (name, avg, grade) in zip(r, expected):
+    assert row.get("name") == name, f"expected the row for {name}, got {row}"
+    assert row.get("average") == avg, f"{name}: average should be {avg} (rounded to 1 decimal), got {row.get('average')}"
+    assert row.get("grade") == grade, f"{name}: grade should be {grade}, got {row.get('grade')}"
+assert report([]) == [], "no students should give an empty list"
+```
+
+```js
+const students = [
+  { name: "Asha",  marks: [78, 85, 92] },
+  { name: "Bilal", marks: [62, 70, 58] },
+  { name: "Chen",  marks: [90, 94, 88] },
+  { name: "Divya", marks: [45, 52, 40] },
+  { name: "Eitan", marks: [71, 69, 80] },
+  { name: "Farah", marks: [88, 76, 84] },
+];
+const r = report(students);
+assert(Array.isArray(r), "report should return an array");
+assert(r.length === 6, `expected 6 rows, got ${r.length}`);
+const expected = [["Asha", 85, "A"], ["Bilal", 63.3, "C"], ["Chen", 90.7, "A"], ["Divya", 45.7, "F"], ["Eitan", 73.3, "B"], ["Farah", 82.7, "B"]];
+expected.forEach(([name, avg, grade], i) => {
+  const row = r[i] ?? {};
+  assert(row.name === name, `expected the row for ${name}, got ${JSON.stringify(row)}`);
+  assert(row.average === avg, `${name}: average should be ${avg} (rounded to 1 decimal, as a number), got ${JSON.stringify(row.average)}`);
+  assert(row.grade === grade, `${name}: grade should be ${grade}, got ${row.grade}`);
+});
+assert(Array.isArray(report([])) && report([]).length === 0, "no students should give an empty array");
+```
+
+</Tests>
+
+<Hint>Start with an empty list. Loop over the students, build one row per student, and add it to the list.</Hint>
+
+<Hint>
+<Py>`round(x, 1)` rounds to 1 decimal place.</Py>
+<Js>`Math.round(x * 10) / 10` rounds to 1 decimal place and keeps it a number. (`toFixed(1)` gives a string, which is not what the report needs.)</Js>
+</Hint>
+
+<Solution>
+
+```python
+def average_of(student):
+    return sum(student["marks"]) / len(student["marks"])
+
+def grade_for(average):
+    if average >= 85: return "A"
+    if average >= 70: return "B"
+    if average >= 50: return "C"
+    return "F"
+
+def report(students):
+    rows = []
+    for s in students:
+        avg = average_of(s)
+        rows.append({"name": s["name"], "average": round(avg, 1), "grade": grade_for(avg)})
+    return rows
+```
+
+```js
+function averageOf(student) {
+  return student.marks.reduce((sum, m) => sum + m, 0) / student.marks.length;
+}
+
+function gradeFor(average) {
+  if (average >= 85) return "A";
+  if (average >= 70) return "B";
+  if (average >= 50) return "C";
+  return "F";
+}
+
+function report(students) {
+  return students.map((s) => {
+    const avg = averageOf(s);
+    return { name: s.name, average: Math.round(avg * 10) / 10, grade: gradeFor(avg) };
+  });
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 3: the class summary
+
+<Task title="Step 3: Class summary" level="hard" id="step-3">
+
+Write a function that takes the list of students (at least one) and returns **one** dictionary/object that summarises the class:
+
+- `top`: the name of the student with the highest average (if two are equal, the one who comes first)
+- `class_average`<Js> (`classAverage`)</Js>: the mean of all the students' averages, rounded to 1 decimal place
+- `grade_counts`<Js> (`gradeCounts`)</Js>: how many students got each grade, with **all four** grades present even when the count is 0
+
+<Py>Name it `class_summary(students)`.</Py>
+<Js>Name it `classSummary(students)`.</Js>
+
+For the six students at the top, the answer is: top `Chen`, class average `73.4`, grade counts A: 2, B: 2, C: 1, F: 1.
+
+<Starter>
+
+```python
+def average_of(student):
+    return sum(student["marks"]) / len(student["marks"])
+
+def grade_for(average):
+    if average >= 85: return "A"
+    if average >= 70: return "B"
+    if average >= 50: return "C"
+    return "F"
+
+def class_summary(students):
+    pass
+```
+
+```js
+function averageOf(student) {
+  return student.marks.reduce((sum, m) => sum + m, 0) / student.marks.length;
+}
+
+function gradeFor(average) {
+  if (average >= 85) return "A";
+  if (average >= 70) return "B";
+  if (average >= 50) return "C";
+  return "F";
+}
+
+function classSummary(students) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+students = [
+    {"name": "Asha",  "marks": [78, 85, 92]},
+    {"name": "Bilal", "marks": [62, 70, 58]},
+    {"name": "Chen",  "marks": [90, 94, 88]},
+    {"name": "Divya", "marks": [45, 52, 40]},
+    {"name": "Eitan", "marks": [71, 69, 80]},
+    {"name": "Farah", "marks": [88, 76, 84]},
+]
+r = class_summary(students)
+assert isinstance(r, dict), "class_summary should return a dictionary"
+assert r.get("top") == "Chen", f"top should be 'Chen', got {r.get('top')!r}"
+assert r.get("class_average") == 73.4, f"class_average should be 73.4, got {r.get('class_average')}"
+assert r.get("grade_counts") == {"A": 2, "B": 2, "C": 1, "F": 1}, f"grade_counts should be {{'A': 2, 'B': 2, 'C': 1, 'F': 1}}, got {r.get('grade_counts')}"
+r = class_summary([{"name": "Zoe", "marks": [55]}, {"name": "Yan", "marks": [55]}])
+assert r.get("top") == "Zoe", f"on a tie, the first student should be top, got {r.get('top')!r}"
+assert r.get("grade_counts") == {"A": 0, "B": 0, "C": 2, "F": 0}, f"all four grades must be present, got {r.get('grade_counts')}"
+```
+
+```js
+const students = [
+  { name: "Asha",  marks: [78, 85, 92] },
+  { name: "Bilal", marks: [62, 70, 58] },
+  { name: "Chen",  marks: [90, 94, 88] },
+  { name: "Divya", marks: [45, 52, 40] },
+  { name: "Eitan", marks: [71, 69, 80] },
+  { name: "Farah", marks: [88, 76, 84] },
+];
+let r = classSummary(students) ?? {};
+assert(r.top === "Chen", `top should be "Chen", got ${JSON.stringify(r.top)}`);
+assert(r.classAverage === 73.4, `classAverage should be 73.4, got ${r.classAverage}`);
+const counts = (c) => JSON.stringify(["A", "B", "C", "F"].map((g) => c?.[g]));
+assert(counts(r.gradeCounts) === "[2,2,1,1]", `gradeCounts should be { A: 2, B: 2, C: 1, F: 1 }, got ${JSON.stringify(r.gradeCounts)}`);
+r = classSummary([{ name: "Zoe", marks: [55] }, { name: "Yan", marks: [55] }]) ?? {};
+assert(r.top === "Zoe", `on a tie, the first student should be top, got ${JSON.stringify(r.top)}`);
+assert(counts(r.gradeCounts) === "[0,0,2,0]", `all four grades must be present, got ${JSON.stringify(r.gradeCounts)}`);
+```
+
+</Tests>
+
+<Hint>Start the grade counts with every grade at 0: <Py>`{"A": 0, "B": 0, "C": 0, "F": 0}`</Py><Js>`{ A: 0, B: 0, C: 0, F: 0 }`</Js>. Then add 1 for each student's grade.</Hint>
+
+<Hint>For the top student, keep track of the best average seen so far and whose it was. Only replace it when a new average is **strictly** greater: that keeps the first one on a tie.</Hint>
+
+<Hint>You can do all three in one loop: work out each student's average once, then update the total, the best, and the counts.</Hint>
+
+<Solution>
+
+```python
+def average_of(student):
+    return sum(student["marks"]) / len(student["marks"])
+
+def grade_for(average):
+    if average >= 85: return "A"
+    if average >= 70: return "B"
+    if average >= 50: return "C"
+    return "F"
+
+def class_summary(students):
+    counts = {"A": 0, "B": 0, "C": 0, "F": 0}
+    total = 0
+    top_name = None
+    top_avg = None
+    for s in students:
+        avg = average_of(s)
+        total = total + avg
+        counts[grade_for(avg)] += 1
+        if top_avg is None or avg > top_avg:
+            top_name, top_avg = s["name"], avg
+    return {
+        "top": top_name,
+        "class_average": round(total / len(students), 1),
+        "grade_counts": counts,
+    }
+```
+
+```js
+function averageOf(student) {
+  return student.marks.reduce((sum, m) => sum + m, 0) / student.marks.length;
+}
+
+function gradeFor(average) {
+  if (average >= 85) return "A";
+  if (average >= 70) return "B";
+  if (average >= 50) return "C";
+  return "F";
+}
+
+function classSummary(students) {
+  const gradeCounts = { A: 0, B: 0, C: 0, F: 0 };
+  let total = 0;
+  let top = null;
+  let topAvg = -Infinity;
+  for (const s of students) {
+    const avg = averageOf(s);
+    total = total + avg;
+    gradeCounts[gradeFor(avg)] += 1;
+    if (avg > topAvg) {
+      top = s.name;
+      topAvg = avg;
+    }
+  }
+  return { top, classAverage: Math.round((total / students.length) * 10) / 10, gradeCounts };
+}
+```
+
+</Solution>
+
+</Task>
+
+## Make it yours
+
+Finished all three? Try one of these in the **Run** box at the top of the page:
+
+- Add a seventh student and see how the report changes.
+- Print a star (`*`) next to every student whose average is above the class average.
+- Add a "most improved" line: the student whose last mark minus first mark is the largest.
+
+<Callout type="recap">
+
+- You split a big job into **three small functions**, each with a clear input and output.
+- Each step **reused** the one before: that is how real programs (and ML pipelines) are built.
+- You now know every building block you need for the maths and data modules ahead.
+
+</Callout>

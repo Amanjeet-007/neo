@@ -1,0 +1,436 @@
+You have been using vectors for a while without the name: a list of numbers like `[2, 6]` **is** a vector. In this lesson you will see why ML people love them: a vector is also a **point** you can draw, and the **distance** between two points tells you how similar two things are. That single idea powers recommendations, search, and the k-nearest-neighbours model you will build later.
+
+<KeyTerms
+  terms={[
+    { term: "Vector", def: "An ordered list of numbers, like [2, 6]. In ML, usually one data point's features." },
+    { term: "Component", def: "One number inside a vector. [2, 6] has components 2 and 6." },
+    { term: "Dimension", def: "How many components a vector has. [2, 6] is 2-dimensional (2D)." },
+    { term: "Scalar", def: "A single plain number, like 3. Multiplying a vector by a scalar stretches it." },
+    { term: "Length (magnitude)", def: "How long the arrow is, worked out with Pythagoras' rule." },
+    { term: "Distance", def: "The length of the gap between two points. Small distance = similar." },
+  ]}
+/>
+
+## One list, three pictures
+
+Take two students. For each, we know **hours studied** and **hours slept** last night:
+
+- Asha: `[2, 6]`
+- Ben: `[6, 3]`
+
+Each list can be seen as a **point** on a graph, or as an **arrow** from the corner (0, 0) to that point:
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <svg viewBox="0 0 260 250" className="mx-auto block w-full max-w-xs" role="img" aria-label="Graph: Asha at (2, 6) and Ben at (6, 3), drawn as arrows from the origin, with a dashed line of length 5 between them.">
+    <defs>
+      <marker id="vec-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: "var(--accent)" }} />
+      </marker>
+    </defs>
+    <g style={{ stroke: "var(--border)" }} strokeWidth="1">
+      <line x1="30" y1="210" x2="30" y2="10" />
+      <line x1="30" y1="210" x2="240" y2="210" />
+      <line x1="80" y1="207" x2="80" y2="213" />
+      <line x1="180" y1="207" x2="180" y2="213" />
+      <line x1="27" y1="60" x2="33" y2="60" />
+      <line x1="27" y1="135" x2="33" y2="135" />
+    </g>
+    <g style={{ fill: "var(--muted)" }} fontSize="10" fontFamily="var(--font-mono)">
+      <text x="80" y="226" textAnchor="middle">2</text>
+      <text x="180" y="226" textAnchor="middle">6</text>
+      <text x="20" y="63" textAnchor="middle">6</text>
+      <text x="20" y="138" textAnchor="middle">3</text>
+      <text x="240" y="243" textAnchor="end">hours studied →</text>
+      <text x="36" y="18">↑ hours slept</text>
+    </g>
+    <line x1="30" y1="210" x2="80" y2="60" strokeWidth="2" style={{ stroke: "var(--accent)" }} markerEnd="url(#vec-arrow)" />
+    <line x1="30" y1="210" x2="180" y2="135" strokeWidth="2" style={{ stroke: "var(--accent)" }} markerEnd="url(#vec-arrow)" />
+    <line x1="80" y1="60" x2="180" y2="135" strokeWidth="2" strokeDasharray="5 4" style={{ stroke: "var(--fg)" }} />
+    <g style={{ fill: "var(--fg)" }} fontSize="12" fontWeight="600">
+      <text x="88" y="54">Asha [2, 6]</text>
+      <text x="166" y="128" textAnchor="end">Ben [6, 3]</text>
+      <text x="140" y="88">distance 5</text>
+    </g>
+  </svg>
+</figure>
+
+Two numbers make a 2D vector, which we can draw. Real data points often have 10, 100 or 1,000 components. We can't draw those, but **the maths is exactly the same**.
+
+## Adding and stretching
+
+Adding two vectors is element-wise addition, which you already know. Multiplying by a scalar multiplies every component.
+
+<Run title="Add and scale">
+
+```python
+a = [2, 6]
+b = [6, 3]
+
+added  = [a[0] + b[0], a[1] + b[1]]
+double = [2 * x for x in a]
+print("a + b =", added)
+print("2 × a =", double)
+
+import numpy as np
+print("with NumPy:", np.array(a) + np.array(b), 2 * np.array(a))
+```
+
+```js
+const a = [2, 6];
+const b = [6, 3];
+
+const added  = a.map((x, i) => x + b[i]);
+const double = a.map((x) => 2 * x);
+console.log("a + b =", added);
+console.log("2 × a =", double);
+```
+
+</Run>
+
+## How long is an arrow?
+
+For the arrow `[3, 4]`, go 3 across and 4 up. Pythagoras' rule says the arrow's length is √(3² + 4²) = √25 = **5**.
+
+For any number of components it is the same recipe: **square each component, add them up, take the square root.**
+
+<Run title="Length of a vector">
+
+```python
+import math
+
+v = [3, 4]
+length = math.sqrt(sum(x * x for x in v))
+print("length of", v, "=", length)
+
+w = [1, 2, 2]   # 3D works the same way
+print("length of", w, "=", math.sqrt(sum(x * x for x in w)))
+```
+
+```js
+const v = [3, 4];
+const length = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+console.log("length of", v, "=", length);
+
+const w = [1, 2, 2]; // 3D works the same way
+console.log("length of", w, "=", Math.hypot(...w)); // Math.hypot does the whole recipe
+```
+
+</Run>
+
+## Distance = how different two things are
+
+The distance between two points is the length of the gap between them: **subtract, then take the length**. Between Asha `[2, 6]` and Ben `[6, 3]`, the gap is `[4, -3]`, and its length is **5**. That's the dashed line in the picture.
+
+<Run title="Who is most similar?">
+
+```python
+import math
+
+def distance(p, q):
+    return math.sqrt(sum((a - b) ** 2 for a, b in zip(p, q)))
+
+students = {"Asha": [2, 6], "Ben": [6, 3], "Chitra": [3, 7]}
+new_student = [3, 6]
+
+for name, point in students.items():
+    print(name, "is", round(distance(new_student, point), 2), "away")
+```
+
+```js
+function distance(p, q) {
+  return Math.sqrt(p.reduce((s, a, i) => s + (a - q[i]) ** 2, 0));
+}
+
+const students = { Asha: [2, 6], Ben: [6, 3], Chitra: [3, 7] };
+const newStudent = [3, 6];
+
+for (const [name, point] of Object.entries(students)) {
+  console.log(name, "is", Number(distance(newStudent, point).toFixed(2)), "away");
+}
+```
+
+</Run>
+
+The new student is closest to Asha and Chitra (distance 1) and far from Ben. If we knew Asha's and Chitra's exam results, a good guess for the new student would be "something like theirs". That is exactly how the **k-nearest neighbours** model works, which you'll build in the classification module.
+
+<Callout type="mistake" title="Common mistake: features on different scales">
+If one feature is salary in rupees (like 50,000) and another is age (like 30), the salary differences are so big that age stops mattering in the distance. Scale your features first, for example with the min-max scaling from the "Values, variables and lists" lesson, so that every feature counts fairly.
+</Callout>
+
+<Callout type="why">
+Search engines, music and video recommendations, and the "embeddings" behind modern AI all turn things (songs, sentences, photos) into vectors, then look for the **nearest** ones. You'll see this again in the last module.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is [1, 2] + [3, 4] as vectors?",
+      options: ["`[1, 2, 3, 4]`", "`[4, 6]`", "`10`", "`[3, 8]`"],
+      answer: 1,
+      why: "Vector addition is element-wise: 1 + 3 = 4 and 2 + 4 = 6.",
+    },
+    {
+      q: "What is the length of the vector [6, 8]?",
+      options: ["`14`", "`10`", "`48`", "`100`"],
+      answer: 1,
+      why: "√(6² + 8²) = √(36 + 64) = √100 = 10.",
+    },
+    {
+      q: "Point A is at distance 2 from point C, and point B is at distance 9 from C. Which is more similar to C?",
+      options: ["A", "B", "They are equally similar", "You can't tell"],
+      answer: 0,
+      why: "A smaller distance means more similar.",
+    },
+    {
+      q: "A data point has 12 features. How many dimensions does its vector have?",
+      options: ["`2`", "`3`", "`12`", "`144`"],
+      answer: 2,
+      why: "Each feature is one component, so the vector is 12-dimensional. The maths is the same as in 2D.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Add two vectors" level="easy">
+
+Write a function that adds two vectors of the same length, element by element, and returns the result as a new list.
+
+<Py>Name it `add_vectors(a, b)`.</Py>
+<Js>Name it `addVectors(a, b)`.</Js>
+
+Example: `[2, 6]` and `[6, 3]` → `[8, 9]`.
+
+<Starter>
+
+```python
+def add_vectors(a, b):
+    pass
+```
+
+```js
+function addVectors(a, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = add_vectors([2, 6], [6, 3])
+assert list(r) == [8, 9], f"add_vectors([2, 6], [6, 3]) returned {r}, expected [8, 9]"
+r = add_vectors([1, 2, 3], [10, 20, 30])
+assert list(r) == [11, 22, 33], f"it should work for any length: got {r}, expected [11, 22, 33]"
+assert list(add_vectors([], [])) == [], "two empty vectors add up to an empty vector"
+```
+
+```js
+let r = addVectors([2, 6], [6, 3]);
+assert(JSON.stringify(r) === "[8,9]", `addVectors([2, 6], [6, 3]) returned ${JSON.stringify(r)}, expected [8, 9]`);
+r = addVectors([1, 2, 3], [10, 20, 30]);
+assert(JSON.stringify(r) === "[11,22,33]", `it should work for any length: got ${JSON.stringify(r)}, expected [11, 22, 33]`);
+assert(JSON.stringify(addVectors([], [])) === "[]", "two empty vectors add up to an empty vector");
+```
+
+</Tests>
+
+<Hint>
+<Py>Walk through both lists together with `zip(a, b)` and add each pair, or use a list comprehension: `[x + y for x, y in zip(a, b)]`.</Py>
+<Js>`a.map((x, i) => x + b[i])` pairs each element of `a` with the element of `b` at the same position.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def add_vectors(a, b):
+    return [x + y for x, y in zip(a, b)]
+```
+
+```js
+function addVectors(a, b) {
+  return a.map((x, i) => x + b[i]);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Length of any vector" level="medium">
+
+Write a function that returns the length (magnitude) of a vector with **any** number of components. The length of an empty vector is `0`.
+
+Name it `magnitude(v)`.
+
+Examples: `[3, 4]` → `5`, `[1, 2, 2]` → `3`.
+
+<Starter>
+
+```python
+import math
+
+def magnitude(v):
+    pass
+```
+
+```js
+function magnitude(v) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import math
+r = magnitude([3, 4])
+assert r is not None and abs(r - 5) < 1e-9, f"magnitude([3, 4]) returned {r}, expected 5"
+r = magnitude([1, 2, 2])
+assert r is not None and abs(r - 3) < 1e-9, f"magnitude([1, 2, 2]) returned {r}, expected 3"
+r = magnitude([-6, 8])
+assert r is not None and abs(r - 10) < 1e-9, f"negative components count too: magnitude([-6, 8]) should be 10, got {r}"
+assert magnitude([]) == 0, "an empty vector has length 0"
+```
+
+```js
+let r = magnitude([3, 4]);
+assert(Math.abs(r - 5) < 1e-9, `magnitude([3, 4]) returned ${r}, expected 5`);
+r = magnitude([1, 2, 2]);
+assert(Math.abs(r - 3) < 1e-9, `magnitude([1, 2, 2]) returned ${r}, expected 3`);
+r = magnitude([-6, 8]);
+assert(Math.abs(r - 10) < 1e-9, `negative components count too: magnitude([-6, 8]) should be 10, got ${r}`);
+assert(magnitude([]) === 0, "an empty vector has length 0");
+```
+
+</Tests>
+
+<Hint>Square each component, add the squares up, then take the square root.</Hint>
+
+<Hint>
+<Py>`math.sqrt(x)` is the square root. Squaring a negative number gives a positive one, so negatives work automatically.</Py>
+<Js>`Math.sqrt(x)` is the square root. Squaring a negative number gives a positive one, so negatives work automatically.</Js>
+</Hint>
+
+<Solution>
+
+```python
+import math
+
+def magnitude(v):
+    return math.sqrt(sum(x * x for x in v))
+```
+
+```js
+function magnitude(v) {
+  return Math.sqrt(v.reduce((sum, x) => sum + x * x, 0));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Find the nearest point" level="hard">
+
+This is the heart of the k-nearest-neighbours model. Write a function that takes one `point` and a list of `points`, and returns the **index** of the point in the list that is closest to `point`. If two are equally close, return the smaller index. If the list is empty, return <Py>`None`</Py><Js>`null`</Js>.
+
+Name it `nearest(point, points)`.
+
+Example: `nearest([3, 6], [[6, 3], [2, 6], [3, 7]])` → `1` (both `[2, 6]` and `[3, 7]` are at distance 1, and index 1 comes first).
+
+<Starter>
+
+```python
+import math
+
+def nearest(point, points):
+    pass
+```
+
+```js
+function nearest(point, points) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = nearest([3, 6], [[6, 3], [2, 6], [3, 7]])
+assert r == 1, f"nearest([3, 6], ...) returned {r}, expected 1"
+r = nearest([0, 0], [[5, 5], [1, 1], [-2, 0]])
+assert r == 1, f"nearest([0, 0], [[5, 5], [1, 1], [-2, 0]]) returned {r}, expected 1"
+r = nearest([10, 10, 10], [[0, 0, 0], [9, 9, 9], [10, 10, 11]])
+assert r == 2, f"it should work in 3D too: expected 2, got {r}"
+assert nearest([1, 1], []) is None, "an empty list should give None"
+```
+
+```js
+let r = nearest([3, 6], [[6, 3], [2, 6], [3, 7]]);
+assert(r === 1, `nearest([3, 6], ...) returned ${r}, expected 1`);
+r = nearest([0, 0], [[5, 5], [1, 1], [-2, 0]]);
+assert(r === 1, `nearest([0, 0], [[5, 5], [1, 1], [-2, 0]]) returned ${r}, expected 1`);
+r = nearest([10, 10, 10], [[0, 0, 0], [9, 9, 9], [10, 10, 11]]);
+assert(r === 2, `it should work in 3D too: expected 2, got ${r}`);
+assert(nearest([1, 1], []) === null, "an empty array should give null");
+```
+
+</Tests>
+
+<Hint>First write a small `distance(p, q)` function inside or above `nearest`. You saw one in the "Who is most similar?" example.</Hint>
+
+<Hint>Then it's the "keep the best so far" pattern: remember the best index and its distance, and only replace them when a new distance is **strictly** smaller.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def nearest(point, points):
+    def distance(p, q):
+        return math.sqrt(sum((a - b) ** 2 for a, b in zip(p, q)))
+
+    best_index = None
+    best_distance = None
+    for i, candidate in enumerate(points):
+        d = distance(point, candidate)
+        if best_distance is None or d < best_distance:
+            best_index, best_distance = i, d
+    return best_index
+```
+
+```js
+function nearest(point, points) {
+  const distance = (p, q) => Math.sqrt(p.reduce((s, a, i) => s + (a - q[i]) ** 2, 0));
+
+  let bestIndex = null;
+  let bestDistance = Infinity;
+  points.forEach((candidate, i) => {
+    const d = distance(point, candidate);
+    if (d < bestDistance) {
+      bestIndex = i;
+      bestDistance = d;
+    }
+  });
+  return bestIndex;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **vector** is a list of numbers, and also a point and an arrow.
+- Add vectors element by element; multiply by a **scalar** to stretch them.
+- **Length** = square, add, square root. **Distance** = the length of the difference.
+- Small distance means **similar**: the idea behind nearest neighbours, recommendations and search.
+
+</Callout>

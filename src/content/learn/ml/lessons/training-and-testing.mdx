@@ -1,0 +1,478 @@
+export const splitSteps = (() => {
+  const rents = [29800, 38500, 22500, 40200, 36000, 37300, 34500, 39500];
+  const test = [3, 7];
+  const train = [0, 1, 2, 4, 5, 6];
+  return [
+    { array: rents, note: "Eight rents we already know. If we show all of them to the model, we have nothing left to quiz it with." },
+    { array: rents, active: [3], found: [3], note: "So we put some aside. Here: every 4th row. This one goes to the test set." },
+    { array: rents, found: test, note: "The next 4th row goes there too." },
+    { array: rents, found: test, done: train, vars: { train: train.length, test: test.length }, note: "The rest is the training set. The model learns from these only." },
+    { array: rents, found: test, dim: train, note: "Afterwards the model predicts the hidden rows. We know the true rents, so we can measure how far off it is." },
+  ];
+})();
+
+Imagine an exam where the questions are exactly the ones in your homework, with the answers you already saw. Full marks would prove you can **remember**, not that you **understand**. A model is the same. To know whether it learned something useful, you must test it on examples it has **never seen**.
+
+<KeyTerms
+  terms={[
+    { term: "Training set", def: "The rows the model learns from." },
+    { term: "Test set", def: "Rows kept hidden from the model, used only to measure it." },
+    { term: "Error", def: "How far a prediction is from the true label." },
+    { term: "MAE", def: "Mean absolute error: the average size of the errors, ignoring their sign." },
+    { term: "Generalise", def: "To work well on new data, not only on the data used for training." },
+    { term: "Leakage", def: "Information from the test set sneaking into training, which makes the score look better than it is." },
+  ]}
+/>
+
+## First, a way to measure "wrong"
+
+For a number like rent, take the distance between the prediction and the truth, then average those distances:
+
+<Run title="Mean absolute error">
+
+```python
+actual    = [30000, 21000, 13000]
+predicted = [28000, 24000, 13500]
+
+errors = [abs(a - p) for a, p in zip(actual, predicted)]
+print("errors:", errors)
+print("MAE:   ", round(sum(errors) / len(errors)))
+```
+
+```js
+const actual = [30000, 21000, 13000];
+const predicted = [28000, 24000, 13500];
+
+const errors = actual.map((a, i) => Math.abs(a - predicted[i]));
+console.log("errors:", errors);
+console.log("MAE:   ", Math.round(errors.reduce((s, e) => s + e, 0) / errors.length));
+```
+
+</Run>
+
+An MAE of 1,833 reads as: "on average this model is ₹1,833 off". It is in rupees, so you can judge whether that is good enough.
+
+Why `abs`? Without it, +2,000 and −2,000 would cancel to 0 and a bad model would look perfect.
+
+## Hide some of the data
+
+<ArrayTrace title="Splitting into training and test sets" steps={splitSteps} />
+
+A common choice is about **three quarters for training, one quarter for testing**. Here is the whole idea on 24 listings. The rate model learns from 18 of them and is measured on both groups:
+
+<Run title="Train on one part, test on the other">
+
+```python
+flats = [  # (size in sq ft, rent)
+    (1065, 29800), (1390, 38500), (640, 22500), (1905, 40200),
+    (1915, 36000), (1710, 37300), (1400, 34500), (1895, 39500),
+    (745, 18300),  (970, 24200),  (605, 12400), (1145, 32000),
+    (685, 23000),  (1825, 35500), (1475, 27800), (1995, 35100),
+    (1850, 36800), (615, 19600),  (735, 23800), (1280, 26600),
+    (760, 23800),  (885, 25300),  (1575, 40300), (1680, 41400),
+]
+
+train = [f for i, f in enumerate(flats) if i % 4 != 3]
+test  = [f for i, f in enumerate(flats) if i % 4 == 3]
+
+rate = sum(r for s, r in train) / sum(s for s, r in train)  # learn from train only
+
+def mae(rows):
+    return sum(abs(rent - rate * size) for size, rent in rows) / len(rows)
+
+print("train rows:", len(train), " test rows:", len(test))
+print("error on training rows:", round(mae(train)))
+print("error on test rows:    ", round(mae(test)))
+```
+
+```js
+const flats = [ // [size in sq ft, rent]
+  [1065, 29800], [1390, 38500], [640, 22500], [1905, 40200],
+  [1915, 36000], [1710, 37300], [1400, 34500], [1895, 39500],
+  [745, 18300],  [970, 24200],  [605, 12400], [1145, 32000],
+  [685, 23000],  [1825, 35500], [1475, 27800], [1995, 35100],
+  [1850, 36800], [615, 19600],  [735, 23800], [1280, 26600],
+  [760, 23800],  [885, 25300],  [1575, 40300], [1680, 41400],
+];
+
+const train = flats.filter((_, i) => i % 4 !== 3);
+const test = flats.filter((_, i) => i % 4 === 3);
+
+const sum = (values) => values.reduce((s, x) => s + x, 0);
+const rate = sum(train.map(([, r]) => r)) / sum(train.map(([s]) => s)); // learn from train only
+
+const mae = (rows) => sum(rows.map(([size, rent]) => Math.abs(rent - rate * size))) / rows.length;
+
+console.log("train rows:", train.length, " test rows:", test.length);
+console.log("error on training rows:", Math.round(mae(train)));
+console.log("error on test rows:    ", Math.round(mae(test)));
+```
+
+</Run>
+
+The training error is about **₹4,800**, the test error about **₹6,000**. The second one is the honest number: it says what to expect for a flat the model has never met. Test error is usually a bit worse than training error, because the model was tuned to the training rows.
+
+## How you split matters
+
+"Every 4th row" works only if the rows are in no particular order. Look what happens with a table whose areas repeat in a fixed pattern:
+
+<Run title="A split gone wrong, and the fix">
+
+```python
+import random
+
+areas = ["Lakeview", "Old Town", "Riverside", "Hillside", "Station Road"] * 4
+
+test = [a for i, a in enumerate(areas) if i % 5 == 4]
+print("every 5th row:", test)
+
+shuffled = areas[:]
+random.Random(7).shuffle(shuffled)      # 7 is the seed
+print("after shuffling:", shuffled[:5])
+```
+
+```js
+const names = ["Lakeview", "Old Town", "Riverside", "Hillside", "Station Road"];
+const areas = [...names, ...names, ...names, ...names];
+
+console.log("every 5th row:", areas.filter((_, i) => i % 5 === 4));
+
+// A tiny seeded shuffle: the same seed always gives the same order.
+function shuffle(values, seed) {
+  const out = [...values];
+  for (let i = out.length - 1; i > 0; i--) {
+    seed = (seed * 48271) % 2147483647;
+    const j = seed % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+console.log("after shuffling:", shuffle(areas, 7).slice(0, 5));
+```
+
+</Run>
+
+Every test row was Station Road, the cheapest area. The model would be judged on one kind of flat only. Real projects **shuffle first, then split**, with a fixed **seed** so the split is the same each time you run it.
+
+<Callout type="mistake" title="Common mistake: leakage">
+Filling missing sizes with the median of **all** rows, then splitting, lets the test rows influence the training data. Split **first**. Work out medians, averages and every other learned number from the training set, then apply those same numbers to the test set.
+</Callout>
+
+<Callout type="why" title="Look at the test set as little as possible">
+If you keep changing your model until the test score improves, you are slowly fitting it to the test set, and the score stops being honest. The workflow lesson shows the fix: a third set called **validation**.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Why do we keep a test set hidden during training?",
+      options: [
+        "To make training faster",
+        "To measure how the model does on data it has never seen",
+        "Because some rows are broken",
+        "To save memory",
+      ],
+      answer: 1,
+      why: "Only unseen rows can show whether the model learned a pattern or just remembered the examples.",
+    },
+    {
+      q: "Predictions are [10, 20] and the true values are [14, 16]. What is the MAE?",
+      options: ["0", "8", "4", "2"],
+      answer: 2,
+      why: "The errors are 4 and 4 once the sign is ignored, so the mean is 4. Without abs they would cancel to 0.",
+    },
+    {
+      q: "A model has a training error of 200 and a test error of 9,000. What is going on?",
+      options: [
+        "It is a great model",
+        "The test set is too big",
+        "The training data was shuffled",
+        "It fits the training rows but does not generalise",
+      ],
+      answer: 3,
+      why: "A huge gap between the two means it learned details that only hold for the training rows.",
+    },
+    {
+      q: "A table of flats is sorted by area, and you want a fair test set. What should you do before splitting?",
+      options: ["Shuffle the rows with a seed", "Delete the area column", "Train on the test set too", "Nothing, any split is fine"],
+      answer: 0,
+      why: "Without shuffling, some areas would be only in training and others only in the test set. (If you predict the future from the past, split by date instead.)",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Mean absolute error" level="easy">
+
+Return the mean absolute error between two equally long, non-empty lists of numbers.
+
+Name it `mae(actual, predicted)`.
+
+Example: `mae([10, 20, 30], [12, 18, 30])` → errors are 2, 2, 0 → about `1.33`.
+
+<Starter>
+
+```python
+def mae(actual, predicted):
+    pass
+```
+
+```js
+function mae(actual, predicted) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = mae([10, 20, 30], [12, 18, 30])
+assert r is not None and abs(r - 4 / 3) < 1e-9, f"mae([10, 20, 30], [12, 18, 30]) returned {r}, expected about 1.33. Did you use abs?"
+r = mae([5, 5], [5, 5])
+assert r == 0, f"perfect predictions should give 0, got {r}"
+r = mae([100], [40])
+assert r == 60, f"mae([100], [40]) returned {r}, expected 60"
+r = mae([40], [100])
+assert r == 60, f"predicting too high counts the same as too low, got {r}"
+```
+
+```js
+let r = mae([10, 20, 30], [12, 18, 30]);
+assert(Math.abs(r - 4 / 3) < 1e-9, `mae([10, 20, 30], [12, 18, 30]) returned ${r}, expected about 1.33. Did you use Math.abs?`);
+r = mae([5, 5], [5, 5]);
+assert(r === 0, `perfect predictions should give 0, got ${r}`);
+r = mae([100], [40]);
+assert(r === 60, `mae([100], [40]) returned ${r}, expected 60`);
+r = mae([40], [100]);
+assert(r === 60, `predicting too high counts the same as too low, got ${r}`);
+```
+
+</Tests>
+
+<Hint>One error per position: `abs(actual - predicted)`. Then add them and divide by how many there are.</Hint>
+
+<Solution>
+
+```python
+def mae(actual, predicted):
+    return sum(abs(a - p) for a, p in zip(actual, predicted)) / len(actual)
+```
+
+```js
+function mae(actual, predicted) {
+  return actual.reduce((s, a, i) => s + Math.abs(a - predicted[i]), 0) / actual.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Split every k-th row" level="medium">
+
+Split rows into a training set and a test set. Every **k-th** row (the k-th, the 2k-th, and so on) goes to the test set; all others go to training. Keep the original order.
+
+<Py>Name it `split_every(rows, k)` and `return train, test`.</Py>
+<Js>Name it `splitEvery(rows, k)` and `return [train, test]`.</Js>
+
+Example: `[1, 2, 3, 4, 5, 6, 7]` with `k = 3` → train `[1, 2, 4, 5, 7]`, test `[3, 6]`.
+
+<Starter>
+
+```python
+def split_every(rows, k):
+    pass
+```
+
+```js
+function splitEvery(rows, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = split_every([1, 2, 3, 4, 5, 6, 7], 3)
+assert r is not None, "return train and test"
+train, test = r
+assert test == [3, 6], f"with k = 3 the test set should be [3, 6], got {test}"
+assert train == [1, 2, 4, 5, 7], f"the training set should be [1, 2, 4, 5, 7], got {train}"
+train, test = split_every(["a", "b", "c", "d"], 2)
+assert (train, test) == (["a", "c"], ["b", "d"]), f"with k = 2 got train={train}, test={test}"
+train, test = split_every([1, 2], 4)
+assert (train, test) == ([1, 2], []), f"fewer than k rows means an empty test set, got train={train}, test={test}"
+```
+
+```js
+const check = (rows, k, want) => {
+  const r = splitEvery(rows, k);
+  assert(JSON.stringify(r) === JSON.stringify(want), `splitEvery(${JSON.stringify(rows)}, ${k}) returned ${JSON.stringify(r)}, expected ${JSON.stringify(want)}`);
+};
+check([1, 2, 3, 4, 5, 6, 7], 3, [[1, 2, 4, 5, 7], [3, 6]]);
+check(["a", "b", "c", "d"], 2, [["a", "c"], ["b", "d"]]);
+check([1, 2], 4, [[1, 2], []]);
+```
+
+</Tests>
+
+<Hint>Positions are counted from 0, so the k-th row is at position `k - 1`.</Hint>
+
+<Hint>A row at position `i` is a test row when `i % k` equals `k - 1`.</Hint>
+
+<Solution>
+
+```python
+def split_every(rows, k):
+    train = [row for i, row in enumerate(rows) if i % k != k - 1]
+    test = [row for i, row in enumerate(rows) if i % k == k - 1]
+    return train, test
+```
+
+```js
+function splitEvery(rows, k) {
+  const train = rows.filter((_, i) => i % k !== k - 1);
+  const test = rows.filter((_, i) => i % k === k - 1);
+  return [train, test];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="An honest evaluation" level="hard">
+
+Put it together. Rows are <Py>pairs `(size, rent)`</Py><Js>pairs `[size, rent]`</Js>. Split every k-th row into a test set, learn the rate (total rent ÷ total size) from the **training rows only**, and report the MAE on both sets.
+
+<Py>Name it `evaluate_rate_model(rows, k)` and return `{"train": ..., "test": ...}`.</Py>
+<Js>Name it `evaluateRateModel(rows, k)` and return `{ train: ..., test: ... }`.</Js>
+
+The starter already contains `mae` and the split from the tasks above.
+
+<Starter>
+
+```python
+def mae(actual, predicted):
+    return sum(abs(a - p) for a, p in zip(actual, predicted)) / len(actual)
+
+def split_every(rows, k):
+    train = [row for i, row in enumerate(rows) if i % k != k - 1]
+    test = [row for i, row in enumerate(rows) if i % k == k - 1]
+    return train, test
+
+def evaluate_rate_model(rows, k):
+    pass
+```
+
+```js
+function mae(actual, predicted) {
+  return actual.reduce((s, a, i) => s + Math.abs(a - predicted[i]), 0) / actual.length;
+}
+
+function splitEvery(rows, k) {
+  return [rows.filter((_, i) => i % k !== k - 1), rows.filter((_, i) => i % k === k - 1)];
+}
+
+function evaluateRateModel(rows, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rows = [(500, 10000), (1000, 22000), (1500, 33000), (1000, 30000)]
+r = evaluate_rate_model(rows, 4)
+assert isinstance(r, dict) and "train" in r and "test" in r, 'return {"train": ..., "test": ...}'
+assert abs(r["test"] - 25000 / 3) < 1e-6, f'test error returned {r["test"]}, expected about 8333. Learn the rate from the training rows only.'
+assert abs(r["train"] - 5000 / 9) < 1e-6, f'train error returned {r["train"]}, expected about 556'
+rows = [
+    (1065, 29800), (1390, 38500), (640, 22500), (1905, 40200), (1915, 36000), (1710, 37300),
+    (1400, 34500), (1895, 39500), (745, 18300), (970, 24200), (605, 12400), (1145, 32000),
+    (685, 23000), (1825, 35500), (1475, 27800), (1995, 35100), (1850, 36800), (615, 19600),
+    (735, 23800), (1280, 26600), (760, 23800), (885, 25300), (1575, 40300), (1680, 41400),
+]
+r = evaluate_rate_model(rows, 4)
+assert abs(r["train"] - 4824.88) < 0.01 and abs(r["test"] - 5976.57) < 0.01, f"on the 24 listings got {r}, expected train about 4825 and test about 5977"
+```
+
+```js
+let r = evaluateRateModel([[500, 10000], [1000, 22000], [1500, 33000], [1000, 30000]], 4);
+assert(r && typeof r.train === "number" && typeof r.test === "number", "return { train: ..., test: ... }");
+assert(Math.abs(r.test - 25000 / 3) < 1e-6, `test error returned ${r.test}, expected about 8333. Learn the rate from the training rows only.`);
+assert(Math.abs(r.train - 5000 / 9) < 1e-6, `train error returned ${r.train}, expected about 556`);
+const rows = [
+  [1065, 29800], [1390, 38500], [640, 22500], [1905, 40200], [1915, 36000], [1710, 37300],
+  [1400, 34500], [1895, 39500], [745, 18300], [970, 24200], [605, 12400], [1145, 32000],
+  [685, 23000], [1825, 35500], [1475, 27800], [1995, 35100], [1850, 36800], [615, 19600],
+  [735, 23800], [1280, 26600], [760, 23800], [885, 25300], [1575, 40300], [1680, 41400],
+];
+r = evaluateRateModel(rows, 4);
+assert(Math.abs(r.train - 4824.88) < 0.01 && Math.abs(r.test - 5976.57) < 0.01, `on the 24 listings got ${JSON.stringify(r)}, expected train about 4825 and test about 5977`);
+```
+
+</Tests>
+
+<Hint>Order matters: split first, then learn the rate from `train`, then measure twice.</Hint>
+
+<Hint>For one set: `actual` is the list of its rents, and `predicted` is `rate × size` for each of its rows.</Hint>
+
+<Solution>
+
+```python
+def mae(actual, predicted):
+    return sum(abs(a - p) for a, p in zip(actual, predicted)) / len(actual)
+
+def split_every(rows, k):
+    train = [row for i, row in enumerate(rows) if i % k != k - 1]
+    test = [row for i, row in enumerate(rows) if i % k == k - 1]
+    return train, test
+
+def evaluate_rate_model(rows, k):
+    train, test = split_every(rows, k)
+    rate = sum(rent for size, rent in train) / sum(size for size, rent in train)
+
+    def score(part):
+        return mae([rent for size, rent in part], [rate * size for size, rent in part])
+
+    return {"train": score(train), "test": score(test)}
+```
+
+```js
+function mae(actual, predicted) {
+  return actual.reduce((s, a, i) => s + Math.abs(a - predicted[i]), 0) / actual.length;
+}
+
+function splitEvery(rows, k) {
+  return [rows.filter((_, i) => i % k !== k - 1), rows.filter((_, i) => i % k === k - 1)];
+}
+
+function evaluateRateModel(rows, k) {
+  const [train, test] = splitEvery(rows, k);
+  const rate = train.reduce((s, [, rent]) => s + rent, 0) / train.reduce((s, [size]) => s + size, 0);
+  const score = (part) => mae(part.map(([, rent]) => rent), part.map(([size]) => rate * size));
+  return { train: score(train), test: score(test) };
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Judge a model on data it has **never seen**: split into a **training set** and a **test set**.
+- **MAE** says how far off the predictions are, on average, in the label's own units.
+- **Test error** is the honest one; training error is usually lower.
+- **Shuffle** before splitting, and never let test rows influence training (**leakage**).
+
+</Callout>

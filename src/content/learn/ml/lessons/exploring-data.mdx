@@ -1,0 +1,617 @@
+The data is loaded and clean. Before building any model, **get to know it**. What's a normal rent? Which areas cost more? Does a bigger flat really cost more, and by how much? Exploring answers these with a few numbers and simple charts. It often tells you which features matter, catches mistakes that cleaning missed, and sometimes answers the question without any model at all.
+
+<KeyTerms
+  terms={[
+    { term: "Summary statistics", def: "A few numbers that describe a column: count, min, max, mean, median." },
+    { term: "Median", def: "The middle value after sorting. Unlike the mean, extreme values barely move it." },
+    { term: "Group by", def: "Split rows into groups by a column (like area), then summarise each group." },
+    { term: "Histogram", def: "A chart of how many values fall into each range (bin)." },
+    { term: "Scatter plot", def: "One dot per row, placed by two columns, to see whether they move together." },
+    { term: "Correlation", def: "A number from −1 to 1 that says how closely two columns rise and fall together." },
+  ]}
+/>
+
+All the examples use these 10 clean listings:
+
+<Run title="The data">
+
+```python
+listings = [
+    {"area": "Lakeview",     "size_sqft": 1200, "furnished": "yes", "rent": 30000},
+    {"area": "Old Town",     "size_sqft": 650,  "furnished": "no",  "rent": 13000},
+    {"area": "Riverside",    "size_sqft": 900,  "furnished": "no",  "rent": 21000},
+    {"area": "Hillside",     "size_sqft": 1100, "furnished": "yes", "rent": 24000},
+    {"area": "Station Road", "size_sqft": 500,  "furnished": "no",  "rent": 9500},
+    {"area": "Lakeview",     "size_sqft": 1600, "furnished": "no",  "rent": 33000},
+    {"area": "Old Town",     "size_sqft": 1000, "furnished": "yes", "rent": 19500},
+    {"area": "Riverside",    "size_sqft": 1400, "furnished": "yes", "rent": 31000},
+    {"area": "Hillside",     "size_sqft": 750,  "furnished": "no",  "rent": 15500},
+    {"area": "Station Road", "size_sqft": 850,  "furnished": "no",  "rent": 13500},
+]
+print(len(listings), "listings,", len(listings[0]), "columns:", list(listings[0]))
+```
+
+```js
+const listings = [
+  { area: "Lakeview",     size_sqft: 1200, furnished: "yes", rent: 30000 },
+  { area: "Old Town",     size_sqft: 650,  furnished: "no",  rent: 13000 },
+  { area: "Riverside",    size_sqft: 900,  furnished: "no",  rent: 21000 },
+  { area: "Hillside",     size_sqft: 1100, furnished: "yes", rent: 24000 },
+  { area: "Station Road", size_sqft: 500,  furnished: "no",  rent: 9500 },
+  { area: "Lakeview",     size_sqft: 1600, furnished: "no",  rent: 33000 },
+  { area: "Old Town",     size_sqft: 1000, furnished: "yes", rent: 19500 },
+  { area: "Riverside",    size_sqft: 1400, furnished: "yes", rent: 31000 },
+  { area: "Hillside",     size_sqft: 750,  furnished: "no",  rent: 15500 },
+  { area: "Station Road", size_sqft: 850,  furnished: "no",  rent: 13500 },
+];
+console.log(listings.length, "listings,", Object.keys(listings[0]).length, "columns:", Object.keys(listings[0]));
+```
+
+</Run>
+
+## Describe one column
+
+Five numbers give you a feel for any numeric column: **count, min, max, mean and median**.
+
+<Run title="Summary statistics">
+
+```python
+rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500]
+
+def median(values):
+    s = sorted(values)
+    mid = len(s) // 2
+    return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
+
+print("count: ", len(rents))
+print("min:   ", min(rents))
+print("max:   ", max(rents))
+print("mean:  ", sum(rents) / len(rents))
+print("median:", median(rents))
+```
+
+```js
+const rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500];
+
+function median(values) {
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+console.log("count: ", rents.length);
+console.log("min:   ", Math.min(...rents));
+console.log("max:   ", Math.max(...rents));
+console.log("mean:  ", rents.reduce((s, x) => s + x, 0) / rents.length);
+console.log("median:", median(rents));
+```
+
+</Run>
+
+The mean (21,000) and median (20,250) are close, so no extreme listing is pulling the average. If the mean were much bigger than the median, a few very expensive flats would be hiding in the data.
+
+## Compare groups
+
+"Which area is the most expensive?" means: **group** the rows by area, then take the mean rent of each group.
+
+<Run title="Mean rent by area, as a bar chart">
+
+```python
+listings = [
+    ("Lakeview", 30000), ("Old Town", 13000), ("Riverside", 21000), ("Hillside", 24000), ("Station Road", 9500),
+    ("Lakeview", 33000), ("Old Town", 19500), ("Riverside", 31000), ("Hillside", 15500), ("Station Road", 13500),
+]
+
+groups = {}
+for area, rent in listings:
+    groups.setdefault(area, []).append(rent)
+
+means = {area: sum(r) / len(r) for area, r in groups.items()}
+for area, mean in sorted(means.items(), key=lambda item: item[1], reverse=True):
+    bar = "█" * round(mean / 1000)
+    print(f"{area:<13}{bar} {mean:,.0f}")
+```
+
+```js
+const listings = [
+  ["Lakeview", 30000], ["Old Town", 13000], ["Riverside", 21000], ["Hillside", 24000], ["Station Road", 9500],
+  ["Lakeview", 33000], ["Old Town", 19500], ["Riverside", 31000], ["Hillside", 15500], ["Station Road", 13500],
+];
+
+const groups = {};
+for (const [area, rent] of listings) {
+  (groups[area] ??= []).push(rent);
+}
+
+const means = Object.entries(groups).map(([area, r]) => [area, r.reduce((s, x) => s + x, 0) / r.length]);
+means.sort((a, b) => b[1] - a[1]);
+for (const [area, mean] of means) {
+  const bar = "█".repeat(Math.round(mean / 1000));
+  console.log(area.padEnd(13) + bar + " " + mean.toLocaleString("en-IN"));
+}
+```
+
+</Run>
+
+Each `█` is ₹1,000. You can read the answer straight off the chart: Lakeview costs almost three times as much as Station Road. That makes **area** a feature worth giving a model.
+
+## How are the values spread?
+
+A **histogram** counts how many values fall into each range. Here, ranges of ₹5,000:
+
+<Run title="A histogram of rents">
+
+```python
+rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500]
+width = 5000
+
+counts = {}
+for r in rents:
+    start = (r // width) * width
+    counts[start] = counts.get(start, 0) + 1
+
+for start in range(min(counts), max(counts) + width, width):
+    n = counts.get(start, 0)
+    print(f"{start:>6}–{start + width - 1:<6}| {'█' * n} {n}")
+```
+
+```js
+const rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500];
+const width = 5000;
+
+const counts = {};
+for (const r of rents) {
+  const start = Math.floor(r / width) * width;
+  counts[start] = (counts[start] ?? 0) + 1;
+}
+
+const starts = Object.keys(counts).map(Number);
+for (let start = Math.min(...starts); start <= Math.max(...starts); start += width) {
+  const n = counts[start] ?? 0;
+  console.log(`${String(start).padStart(6)}–${String(start + width - 1).padEnd(6)}| ${"█".repeat(n)} ${n}`);
+}
+```
+
+</Run>
+
+Most flats rent for 10,000–25,000, a group sits at 30,000+, and nothing is in 25,000–29,999. A gap like that is a hint: maybe there are two kinds of listing (ordinary and premium) hiding in one dataset.
+
+## Do two columns move together?
+
+Plot **size** against **rent**, one dot per listing:
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <svg viewBox="0 0 270 245" className="mx-auto block w-full max-w-sm" role="img" aria-label="Scatter plot of size against rent for 10 listings. The dots rise from bottom left (500 sq ft, ₹9,500) to top right (1,600 sq ft, ₹33,000) in a fairly straight band.">
+    <g style={{ stroke: "var(--border)" }} strokeWidth="1">
+      <line x1="40" y1="210" x2="40" y2="20" />
+      <line x1="40" y1="210" x2="255" y2="210" />
+      <line x1="55" y1="207" x2="55" y2="213" />
+      <line x1="130" y1="207" x2="130" y2="213" />
+      <line x1="205" y1="207" x2="205" y2="213" />
+      <line x1="37" y1="178.3" x2="43" y2="178.3" />
+      <line x1="37" y1="115" x2="43" y2="115" />
+      <line x1="37" y1="51.7" x2="43" y2="51.7" />
+    </g>
+    <g style={{ fill: "var(--muted)" }} fontSize="10" fontFamily="var(--font-mono)">
+      <text x="55" y="226" textAnchor="middle">500</text>
+      <text x="130" y="226" textAnchor="middle">1000</text>
+      <text x="205" y="226" textAnchor="middle">1500</text>
+      <text x="33" y="181.3" textAnchor="end">10k</text>
+      <text x="33" y="118" textAnchor="end">20k</text>
+      <text x="33" y="54.7" textAnchor="end">30k</text>
+      <text x="255" y="242" textAnchor="end">size (sq ft) →</text>
+      <text x="46" y="26">↑ rent (₹)</text>
+    </g>
+    <g style={{ fill: "var(--accent)", stroke: "var(--surface)" }} strokeWidth="2">
+      <circle cx="160" cy="51.7" r="5" />
+      <circle cx="77.5" cy="159.3" r="5" />
+      <circle cx="115" cy="108.7" r="5" />
+      <circle cx="145" cy="89.7" r="5" />
+      <circle cx="55" cy="181.5" r="5" />
+      <circle cx="220" cy="32.7" r="5" />
+      <circle cx="130" cy="118.2" r="5" />
+      <circle cx="190" cy="45.3" r="5" />
+      <circle cx="92.5" cy="143.5" r="5" />
+      <circle cx="107.5" cy="156.2" r="5" />
+    </g>
+  </svg>
+</figure>
+
+The dots climb from bottom-left to top-right in a fairly tight band: bigger flats cost more. **Correlation** puts a number on it:
+
+- **close to 1**: when one goes up, the other goes up too;
+- **close to −1**: when one goes up, the other goes down;
+- **close to 0**: no straight-line link.
+
+Here's the neat part: correlation is the **cosine similarity** you learned in the maths module. Subtract each column's mean (so the values are "above or below average"), then take the cosine of the two columns:
+
+<Run title="Correlation">
+
+```python
+import math
+
+def correlation(xs, ys):
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    dx = [x - mx for x in xs]          # above or below the average size
+    dy = [y - my for y in ys]          # above or below the average rent
+    top = sum(a * b for a, b in zip(dx, dy))
+    bottom = math.sqrt(sum(a * a for a in dx)) * math.sqrt(sum(b * b for b in dy))
+    return top / bottom
+
+sizes = [1200, 650, 900, 1100, 500, 1600, 1000, 1400, 750, 850]
+rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500]
+bedrooms = [2, 1, 2, 2, 1, 3, 2, 3, 1, 2]
+
+print("size vs rent:    ", round(correlation(sizes, rents), 2))
+print("bedrooms vs rent:", round(correlation(bedrooms, rents), 2))
+```
+
+```js
+function correlation(xs, ys) {
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const mx = mean(xs);
+  const my = mean(ys);
+  const dx = xs.map((x) => x - mx); // above or below the average size
+  const dy = ys.map((y) => y - my); // above or below the average rent
+  const top = dx.reduce((s, a, i) => s + a * dy[i], 0);
+  const bottom = Math.hypot(...dx) * Math.hypot(...dy);
+  return top / bottom;
+}
+
+const sizes = [1200, 650, 900, 1100, 500, 1600, 1000, 1400, 750, 850];
+const rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500];
+const bedrooms = [2, 1, 2, 2, 1, 3, 2, 3, 1, 2];
+
+console.log("size vs rent:    ", Number(correlation(sizes, rents).toFixed(2)));
+console.log("bedrooms vs rent:", Number(correlation(bedrooms, rents).toFixed(2)));
+```
+
+</Run>
+
+Size and rent: about **0.96**, a very strong link. Size will be the most useful feature when you build a rent predictor in the linear regression module.
+
+<Callout type="mistake" title="Common mistake: correlation is not cause">
+Ice cream sales and drownings are correlated, but ice cream doesn't cause drowning: hot weather drives both. Correlation says two columns **move together**, not **why**. It also only sees straight-line links; a U-shaped relationship can have a correlation near 0.
+</Callout>
+
+<Py>
+
+### The pandas way
+
+<Run title="Explore with pandas">
+
+```python
+import pandas as pd
+
+df = pd.DataFrame({
+    "area": ["Lakeview", "Old Town", "Riverside", "Hillside", "Station Road", "Lakeview", "Old Town", "Riverside", "Hillside", "Station Road"],
+    "size_sqft": [1200, 650, 900, 1100, 500, 1600, 1000, 1400, 750, 850],
+    "furnished": ["yes", "no", "no", "yes", "no", "no", "yes", "yes", "no", "no"],
+    "rent": [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500],
+})
+
+print(df["rent"].describe())                           # count, mean, min, max, quartiles…
+print(df.groupby("area")["rent"].mean().sort_values())  # group by
+print(df["size_sqft"].corr(df["rent"]))                 # correlation
+```
+
+</Run>
+
+In a notebook, `df.plot.scatter(x="size_sqft", y="rent")` or `df["rent"].hist()` draws the charts in one line.
+
+</Py>
+
+<Quiz
+  questions={[
+    {
+      q: "A column's mean is 45,000 but its median is 20,000. What does that suggest?",
+      options: [
+        "A few very large values are pulling the mean up",
+        "Most values are around 45,000",
+        "The data has no outliers",
+        "The column is sorted",
+      ],
+      answer: 0,
+      why: "The median is the typical value. A mean far above it means a few big values are dragging the average up.",
+    },
+    {
+      q: "You want the average rent for furnished and for unfurnished flats. Which tool is that?",
+      options: ["Group by", "A histogram", "Correlation", "Sorting"],
+      answer: 0,
+      why: "Split the rows into groups by the furnished column, then take the mean rent of each group.",
+    },
+    {
+      q: "The correlation between a flat's floor number and its rent is −0.05. What does that mean?",
+      options: [
+        "There's almost no straight-line link",
+        "Higher floors are much cheaper",
+        "Higher floors are much more expensive",
+        "Floor number causes rent",
+      ],
+      answer: 0,
+      why: "A value near 0 means the two columns don't rise or fall together in a straight line.",
+    },
+    {
+      q: "In a histogram of rents with bins of 5,000, one bar is labelled 15000–19999 and has height 4. What does it mean?",
+      options: [
+        "4 listings have a rent from 15,000 to 19,999",
+        "The average rent is 4",
+        "4% of rents are 15,000",
+        "The rent is 15,000 for 4 months",
+      ],
+      answer: 0,
+      why: "Each bar counts how many values fall in its range.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Median" level="easy">
+
+Return the median of a non-empty list of numbers: the middle value after sorting, or the mean of the two middle values when the count is even. Don't change the list you were given.
+
+Name it `median(values)`.
+
+Examples: `[3, 1, 2]` → `2`. `[4, 1, 3, 2]` → `2.5`.
+
+<Starter>
+
+```python
+def median(values):
+    pass
+```
+
+```js
+function median(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert median([3, 1, 2]) == 2, f"median([3, 1, 2]) returned {median([3, 1, 2])}, expected 2"
+assert median([4, 1, 3, 2]) == 2.5, f"median([4, 1, 3, 2]) returned {median([4, 1, 3, 2])}, expected 2.5"
+assert median([7]) == 7, "the median of one value is that value"
+rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500]
+assert median(rents) == 20250, f"median of the 10 rents returned {median(rents)}, expected 20250"
+assert rents[0] == 30000, "the original list was sorted. Sort a copy instead."
+```
+
+```js
+assert(median([3, 1, 2]) === 2, `median([3, 1, 2]) returned ${median([3, 1, 2])}, expected 2`);
+assert(median([4, 1, 3, 2]) === 2.5, `median([4, 1, 3, 2]) returned ${median([4, 1, 3, 2])}, expected 2.5`);
+assert(median([7]) === 7, "the median of one value is that value");
+assert(median([100, 20, 3]) === 20, `median([100, 20, 3]) returned ${median([100, 20, 3])}, expected 20. Did you sort numbers as text?`);
+const rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500];
+assert(median(rents) === 20250, `median of the 10 rents returned ${median(rents)}, expected 20250`);
+assert(rents[0] === 30000, "the original array was sorted. Sort a copy instead.");
+```
+
+</Tests>
+
+<Hint>Sort a copy<Py> with `sorted(values)`</Py><Js> with `[...values].sort((a, b) => a - b)`</Js>. The middle index is the length divided by 2, rounded down.</Hint>
+
+<Solution>
+
+```python
+def median(values):
+    s = sorted(values)
+    mid = len(s) // 2
+    return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
+```
+
+```js
+function median(values) {
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Group means" level="medium">
+
+Given rows, the name of a column to group by (`key`) and a numeric column (`value`), return a <Py>dictionary</Py><Js>plain object</Js> that maps each group to the **mean** of its values. Groups appear in the order they're first seen.
+
+<Py>Name it `group_mean(rows, key, value)`.</Py>
+<Js>Name it `groupMean(rows, key, value)`.</Js>
+
+Example: `group_mean(listings, "furnished", "rent")` on the lesson's 10 listings → `{"yes": 26125, "no": 17583.33…}`.
+
+<Starter>
+
+```python
+def group_mean(rows, key, value):
+    pass
+```
+
+```js
+function groupMean(rows, key, value) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+listings = [
+    {"area": "Lakeview", "furnished": "yes", "rent": 30000}, {"area": "Old Town", "furnished": "no", "rent": 13000},
+    {"area": "Riverside", "furnished": "no", "rent": 21000}, {"area": "Hillside", "furnished": "yes", "rent": 24000},
+    {"area": "Station Road", "furnished": "no", "rent": 9500}, {"area": "Lakeview", "furnished": "no", "rent": 33000},
+    {"area": "Old Town", "furnished": "yes", "rent": 19500}, {"area": "Riverside", "furnished": "yes", "rent": 31000},
+    {"area": "Hillside", "furnished": "no", "rent": 15500}, {"area": "Station Road", "furnished": "no", "rent": 13500},
+]
+r = group_mean(listings, "area", "rent")
+want = {"Lakeview": 31500, "Old Town": 16250, "Riverside": 26000, "Hillside": 19750, "Station Road": 11500}
+assert r == want, f'group_mean(listings, "area", "rent") returned {r}, expected {want}'
+assert list(r) == list(want), f"groups should be in the order they first appear: {list(want)}, got {list(r)}"
+r = group_mean(listings, "furnished", "rent")
+assert r is not None and r.get("yes") == 26125 and abs(r.get("no", 0) - 105500 / 6) < 1e-9, f'group_mean(listings, "furnished", "rent") returned {r}'
+assert group_mean([], "area", "rent") == {}, "no rows means an empty dictionary"
+```
+
+```js
+const listings = [
+  { area: "Lakeview", furnished: "yes", rent: 30000 }, { area: "Old Town", furnished: "no", rent: 13000 },
+  { area: "Riverside", furnished: "no", rent: 21000 }, { area: "Hillside", furnished: "yes", rent: 24000 },
+  { area: "Station Road", furnished: "no", rent: 9500 }, { area: "Lakeview", furnished: "no", rent: 33000 },
+  { area: "Old Town", furnished: "yes", rent: 19500 }, { area: "Riverside", furnished: "yes", rent: 31000 },
+  { area: "Hillside", furnished: "no", rent: 15500 }, { area: "Station Road", furnished: "no", rent: 13500 },
+];
+let r = groupMean(listings, "area", "rent");
+const want = { Lakeview: 31500, "Old Town": 16250, Riverside: 26000, Hillside: 19750, "Station Road": 11500 };
+assert(JSON.stringify(r) === JSON.stringify(want), `groupMean(listings, "area", "rent") returned ${JSON.stringify(r)}, expected ${JSON.stringify(want)}`);
+r = groupMean(listings, "furnished", "rent");
+assert(r && r.yes === 26125 && Math.abs(r.no - 105500 / 6) < 1e-9, `groupMean(listings, "furnished", "rent") returned ${JSON.stringify(r)}`);
+assert(JSON.stringify(groupMean([], "area", "rent")) === "{}", "no rows means an empty object");
+```
+
+</Tests>
+
+<Hint>First collect the values of each group: a <Py>dictionary</Py><Js>object</Js> from group name to a list of values. Then turn each list into its mean.</Hint>
+
+<Hint>
+<Py>`groups.setdefault(row[key], []).append(row[value])` adds a value, creating the list the first time. Python dictionaries keep the order keys were added.</Py>
+<Js>`(groups[row[key]] ??= []).push(row[value])` adds a value, creating the array the first time. Then build the result with `Object.fromEntries(Object.entries(groups).map(...))`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def group_mean(rows, key, value):
+    groups = {}
+    for row in rows:
+        groups.setdefault(row[key], []).append(row[value])
+    return {name: sum(vals) / len(vals) for name, vals in groups.items()}
+```
+
+```js
+function groupMean(rows, key, value) {
+  const groups = {};
+  for (const row of rows) {
+    (groups[row[key]] ??= []).push(row[value]);
+  }
+  return Object.fromEntries(
+    Object.entries(groups).map(([name, vals]) => [name, vals.reduce((s, x) => s + x, 0) / vals.length]),
+  );
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Correlation" level="hard">
+
+Return the correlation of two equally long lists of numbers. Subtract each list's mean, then return the cosine similarity of the two centred lists. If either list has no spread at all (every value the same), return `0`.
+
+Name it `correlation(xs, ys)`.
+
+Examples: `[1, 2, 3]` and `[2, 4, 6]` → `1`. `[1, 2, 3, 4, 5]` and `[2, 4, 5, 4, 5]` → about `0.775`.
+
+<Starter>
+
+```python
+import math
+
+def correlation(xs, ys):
+    pass
+```
+
+```js
+function correlation(xs, ys) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def near(got, want, tol=1e-9):
+    return isinstance(got, (int, float)) and abs(got - want) < tol
+r = correlation([1, 2, 3], [2, 4, 6])
+assert near(r, 1), f"correlation([1, 2, 3], [2, 4, 6]) returned {r}, expected 1"
+r = correlation([1, 2, 3], [30, 20, 10])
+assert near(r, -1), f"correlation([1, 2, 3], [30, 20, 10]) returned {r}, expected -1"
+r = correlation([1, 2, 3, 4, 5], [2, 4, 5, 4, 5])
+assert near(r, 6 / 60 ** 0.5), f"correlation([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]) returned {r}, expected about 0.775"
+sizes = [1200, 650, 900, 1100, 500, 1600, 1000, 1400, 750, 850]
+rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500]
+r = correlation(sizes, rents)
+assert near(r, 0.96097, 1e-4), f"size vs rent returned {r}, expected about 0.961"
+r = correlation([5, 5, 5], [1, 2, 3])
+assert r == 0, f"a list with no spread should give 0, got {r}"
+```
+
+```js
+const near = (got, want, tol = 1e-9) => typeof got === "number" && Math.abs(got - want) < tol;
+let r = correlation([1, 2, 3], [2, 4, 6]);
+assert(near(r, 1), `correlation([1, 2, 3], [2, 4, 6]) returned ${r}, expected 1`);
+r = correlation([1, 2, 3], [30, 20, 10]);
+assert(near(r, -1), `correlation([1, 2, 3], [30, 20, 10]) returned ${r}, expected -1`);
+r = correlation([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]);
+assert(near(r, 6 / Math.sqrt(60)), `correlation([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]) returned ${r}, expected about 0.775`);
+const sizes = [1200, 650, 900, 1100, 500, 1600, 1000, 1400, 750, 850];
+const rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500];
+r = correlation(sizes, rents);
+assert(near(r, 0.96097, 1e-4), `size vs rent returned ${r}, expected about 0.961`);
+r = correlation([5, 5, 5], [1, 2, 3]);
+assert(r === 0, `a list with no spread should give 0, got ${r}`);
+```
+
+</Tests>
+
+<Hint>Step 1: the mean of each list. Step 2: new lists with the mean subtracted from every value (`dx` and `dy`).</Hint>
+
+<Hint>Step 3: top = dot product of `dx` and `dy`; bottom = length of `dx` × length of `dy`. If bottom is 0, return 0; otherwise return top ÷ bottom.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def correlation(xs, ys):
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    dx = [x - mx for x in xs]
+    dy = [y - my for y in ys]
+    top = sum(a * b for a, b in zip(dx, dy))
+    bottom = math.sqrt(sum(a * a for a in dx)) * math.sqrt(sum(b * b for b in dy))
+    return 0 if bottom == 0 else top / bottom
+```
+
+```js
+function correlation(xs, ys) {
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const mx = mean(xs);
+  const my = mean(ys);
+  const dx = xs.map((x) => x - mx);
+  const dy = ys.map((y) => y - my);
+  const top = dx.reduce((s, a, i) => s + a * dy[i], 0);
+  const bottom = Math.sqrt(dx.reduce((s, a) => s + a * a, 0)) * Math.sqrt(dy.reduce((s, b) => s + b * b, 0));
+  return bottom === 0 ? 0 : top / bottom;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Start with **count, min, max, mean, median** for each number column. Mean far from median? Look for extreme values.
+- **Group by** answers "which group is higher?" questions; a text **bar chart** makes the answer obvious.
+- A **histogram** shows how values are spread, including gaps and clusters.
+- **Correlation** (−1 to 1) measures straight-line links, and it's the cosine similarity of centred columns. It is not cause.
+
+</Callout>

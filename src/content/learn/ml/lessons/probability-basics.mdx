@@ -1,0 +1,497 @@
+A model rarely says "this email **is** spam". It says "this email is spam with probability **0.92**". Data is noisy, and probability is the language for "how sure are we?". This lesson covers the three ideas you'll use again and again: **probability as a fraction**, **spread** (how scattered numbers are), and **conditional probability** (chance, given what you already know), the idea behind spam filters.
+
+<KeyTerms
+  terms={[
+    { term: "Probability", def: "How likely something is, from 0 (never) to 1 (certain). 0.25 means 1 time in 4." },
+    { term: "Event", def: "The thing whose chance we want, like \"rolling a 6\" or \"the email is spam\"." },
+    { term: "Mean", def: "The average. Also called the expected value: what you get on average in the long run." },
+    { term: "Spread", def: "How scattered the values are around the mean." },
+    { term: "Standard deviation", def: "The usual size of a value's distance from the mean. Small = tightly packed." },
+    { term: "Conditional probability", def: "The chance of A when you already know B is true. Written P(A | B), read \"A given B\"." },
+  ]}
+/>
+
+## Probability is a fraction
+
+<div className="not-prose my-4 rounded-xl border border-border bg-surface px-4 py-3 text-center font-mono text-sm">
+  probability = times it happens ÷ total
+</div>
+
+- A fair dice has 6 sides, one of them a 6: P(6) = 1 ÷ 6 ≈ **0.17**.
+- Out of 200 emails, 30 were spam: P(spam) = 30 ÷ 200 = **0.15**.
+
+The second one comes from **data**, not from a rule. That's how ML works: it estimates probabilities by counting what happened before. The more data, the better the estimate:
+
+<Run title="Roll a dice many times">
+
+```python
+import random
+
+for rolls in [10, 100, 10_000]:
+    sixes = sum(1 for _ in range(rolls) if random.randint(1, 6) == 6)
+    print(f"{rolls:>6} rolls: P(6) ≈ {sixes / rolls:.3f}")
+
+print("   exact: P(6) =", round(1 / 6, 3))
+```
+
+```js
+for (const rolls of [10, 100, 10_000]) {
+  let sixes = 0;
+  for (let i = 0; i < rolls; i++) {
+    const roll = 1 + Math.floor(Math.random() * 6);
+    if (roll === 6) sixes++;
+  }
+  console.log(`${String(rolls).padStart(6)} rolls: P(6) ≈ ${(sixes / rolls).toFixed(3)}`);
+}
+console.log("   exact: P(6) =", Number((1 / 6).toFixed(3)));
+```
+
+</Run>
+
+Run it a few times. With 10 rolls the answer jumps around; with 10,000 it's always close to 0.167. Small datasets give shaky estimates.
+
+## Same average, different story
+
+Two classes both have an average mark of **70**:
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <svg viewBox="0 0 270 240" className="mx-auto block w-full max-w-sm" role="img" aria-label="Dot plot. Class A's marks 68, 70, 70 and 72 sit tightly around 70. Class B's marks 40, 60, 80 and 100 are spread far apart. Both have a mean of 70.">
+    <line x1="135" y1="40" x2="135" y2="96" strokeWidth="1.5" strokeDasharray="4 4" style={{ stroke: "var(--muted)" }} />
+    <line x1="135" y1="122" x2="135" y2="180" strokeWidth="1.5" strokeDasharray="4 4" style={{ stroke: "var(--muted)" }} />
+    <g style={{ fill: "var(--fg)" }} fontSize="11" fontWeight="600">
+      <text x="30" y="32">Class A · standard deviation 1.4</text>
+      <text x="30" y="112">Class B · standard deviation 22.4</text>
+    </g>
+    <g style={{ fill: "var(--accent)" }}>
+      <circle cx="128" cy="62" r="5" />
+      <circle cx="135" cy="62" r="5" />
+      <circle cx="135" cy="50" r="5" />
+      <circle cx="142" cy="62" r="5" />
+      <circle cx="30" cy="142" r="5" />
+      <circle cx="100" cy="142" r="5" />
+      <circle cx="170" cy="142" r="5" />
+      <circle cx="240" cy="142" r="5" />
+    </g>
+    <g style={{ stroke: "var(--border)" }} strokeWidth="1">
+      <line x1="30" y1="185" x2="240" y2="185" />
+      <line x1="30" y1="182" x2="30" y2="188" />
+      <line x1="82.5" y1="182" x2="82.5" y2="188" />
+      <line x1="135" y1="182" x2="135" y2="188" />
+      <line x1="187.5" y1="182" x2="187.5" y2="188" />
+      <line x1="240" y1="182" x2="240" y2="188" />
+    </g>
+    <g style={{ fill: "var(--muted)" }} fontSize="10" fontFamily="var(--font-mono)" textAnchor="middle">
+      <text x="30" y="201">40</text>
+      <text x="82.5" y="201">55</text>
+      <text x="135" y="201">70</text>
+      <text x="187.5" y="201">85</text>
+      <text x="240" y="201">100</text>
+      <text x="135" y="226">marks · dashed line = mean (70)</text>
+    </g>
+  </svg>
+</figure>
+
+The mean alone hides the difference. The **standard deviation** measures the spread:
+
+1. Find the mean.
+2. For each value, take its distance from the mean and **square** it (so negatives don't cancel out).
+3. Average those squares. That's the **variance**.
+4. Take the square root. That's the **standard deviation**, back in the same units as the marks.
+
+<Run title="Mean and spread">
+
+```python
+import math
+
+def mean(values):
+    return sum(values) / len(values)
+
+def std_dev(values):
+    m = mean(values)
+    variance = sum((x - m) ** 2 for x in values) / len(values)
+    return math.sqrt(variance)
+
+class_a = [68, 70, 72, 70]
+class_b = [40, 100, 60, 80]
+print("A: mean", mean(class_a), " std dev", round(std_dev(class_a), 1))
+print("B: mean", mean(class_b), " std dev", round(std_dev(class_b), 1))
+
+import numpy as np
+print("NumPy agrees:", round(np.std(class_b), 1))
+```
+
+```js
+const mean = (values) => values.reduce((s, x) => s + x, 0) / values.length;
+
+function stdDev(values) {
+  const m = mean(values);
+  const variance = values.reduce((s, x) => s + (x - m) ** 2, 0) / values.length;
+  return Math.sqrt(variance);
+}
+
+const classA = [68, 70, 72, 70];
+const classB = [40, 100, 60, 80];
+console.log("A: mean", mean(classA), " std dev", Number(stdDev(classA).toFixed(1)));
+console.log("B: mean", mean(classB), " std dev", Number(stdDev(classB).toFixed(1)));
+```
+
+</Run>
+
+<Callout type="note" title="Divide by n or by n − 1?">
+Some books divide by `n − 1` instead of `n` (the "sample" standard deviation). For big datasets the difference is tiny. In this course we divide by `n`, the same as <Py>NumPy's `np.std`</Py><Js>most ML libraries</Js> by default.
+</Callout>
+
+## Chance, given what you know
+
+Here are 10 emails, marked spam or not:
+
+<Run title="Does “free” mean spam?">
+
+```python
+emails = [
+    ("Win a FREE phone now", True),
+    ("Free entry, claim your prize", True),
+    ("Lunch at 1?", False),
+    ("Free pizza in the office today", False),
+    ("Your free trial ends soon", False),
+    ("Claim your free gift card", True),
+    ("Meeting notes attached", False),
+    ("URGENT: verify your account", True),
+    ("Can you send the report?", False),
+    ("Weekend plans?", False),
+]
+
+spam = [e for e in emails if e[1]]
+has_free = [e for e in emails if "free" in e[0].lower()]
+both = [e for e in has_free if e[1]]
+
+print("P(spam)        =", len(spam), "/", len(emails), "=", len(spam) / len(emails))
+print("P(spam | free) =", len(both), "/", len(has_free), "=", len(both) / len(has_free))
+print("P(free | spam) =", len(both), "/", len(spam), "=", len(both) / len(spam))
+```
+
+```js
+const emails = [
+  ["Win a FREE phone now", true],
+  ["Free entry, claim your prize", true],
+  ["Lunch at 1?", false],
+  ["Free pizza in the office today", false],
+  ["Your free trial ends soon", false],
+  ["Claim your free gift card", true],
+  ["Meeting notes attached", false],
+  ["URGENT: verify your account", true],
+  ["Can you send the report?", false],
+  ["Weekend plans?", false],
+];
+
+const spam = emails.filter(([, isSpam]) => isSpam);
+const hasFree = emails.filter(([text]) => text.toLowerCase().includes("free"));
+const both = hasFree.filter(([, isSpam]) => isSpam);
+
+console.log("P(spam)        =", spam.length, "/", emails.length, "=", spam.length / emails.length);
+console.log("P(spam | free) =", both.length, "/", hasFree.length, "=", both.length / hasFree.length);
+console.log("P(free | spam) =", both.length, "/", spam.length, "=", both.length / spam.length);
+```
+
+</Run>
+
+Any email has a 0.4 chance of being spam. But **given** it contains "free", the chance rises to 0.6. To get P(spam | free), we **only look at the emails with "free"** and count how many of them are spam.
+
+That's the whole trick: a condition **shrinks the group you count in**. Spam filters combine many clues like this (the words "free", "claim", "urgent"…), and you'll build one in the classification module.
+
+<Callout type="mistake" title="Common mistake: flipping the condition">
+P(spam | free) and P(free | spam) are **different questions**. The first counts inside the "free" emails (3 of 5 are spam: 0.6). The second counts inside the spam emails (3 of 4 say "free": 0.75). Always ask: "which group am I counting inside?"
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "A bag has 3 red and 7 blue marbles. What is the probability of picking red?",
+      options: ["`0.3`", "`3/7`", "`0.7`", "`3`"],
+      answer: 0,
+      why: "3 red out of 10 marbles in total: 3 ÷ 10 = 0.3.",
+    },
+    {
+      q: "Two cities have the same average temperature. City X has a standard deviation of 2 °C, city Y of 10 °C. What does that tell you?",
+      options: [
+        "Y's weather swings much more",
+        "Y is hotter",
+        "X is hotter",
+        "Nothing: the averages are equal",
+      ],
+      answer: 0,
+      why: "Standard deviation is about spread, not about how hot it is. A bigger value means temperatures are often far from the average.",
+    },
+    {
+      q: "Of 50 students who studied, 40 passed. Of 50 who didn't study, 20 passed. What is P(pass | studied)?",
+      options: ["`0.6`", "`0.8`", "`0.4`", "`40`"],
+      answer: 1,
+      why: "Count only inside the students who studied: 40 of 50 passed, so 0.8.",
+    },
+    {
+      q: "Why does a 10-roll experiment give a worse estimate of P(6) than a 10,000-roll one?",
+      options: [
+        "Small samples are easily thrown off by luck",
+        "The dice gets tired",
+        "10 is not divisible by 6",
+        "It doesn't: both are equally good",
+      ],
+      answer: 0,
+      why: "With few data points, a couple of lucky or unlucky rolls change the fraction a lot. More data averages the luck out.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Probability from data" level="easy">
+
+Given a list of outcomes and one `event`, return the fraction of outcomes that are equal to the event. If the list is empty, return `0`.
+
+Name it `probability(outcomes, event)`.
+
+Example: `["H", "T", "H", "H"]` and `"H"` → `0.75`.
+
+<Starter>
+
+```python
+def probability(outcomes, event):
+    pass
+```
+
+```js
+function probability(outcomes, event) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = probability(["H", "T", "H", "H"], "H")
+assert r == 0.75, f'probability(["H", "T", "H", "H"], "H") returned {r}, expected 0.75'
+r = probability([1, 6, 3, 6, 2, 5, 6, 4], 6)
+assert r == 0.375, f"three 6s in eight rolls: expected 0.375, got {r}"
+r = probability(["sunny", "rain"], "snow")
+assert r == 0, f"an event that never happens has probability 0, got {r}"
+assert probability([], "H") == 0, "an empty list should give 0"
+```
+
+```js
+let r = probability(["H", "T", "H", "H"], "H");
+assert(r === 0.75, `probability(["H", "T", "H", "H"], "H") returned ${r}, expected 0.75`);
+r = probability([1, 6, 3, 6, 2, 5, 6, 4], 6);
+assert(r === 0.375, `three 6s in eight rolls: expected 0.375, got ${r}`);
+r = probability(["sunny", "rain"], "snow");
+assert(r === 0, `an event that never happens has probability 0, got ${r}`);
+assert(probability([], "H") === 0, "an empty list should give 0");
+```
+
+</Tests>
+
+<Hint>Count how many outcomes equal the event, then divide by the number of outcomes. Check for the empty list first, so you never divide by 0.</Hint>
+
+<Solution>
+
+```python
+def probability(outcomes, event):
+    if not outcomes:
+        return 0
+    return outcomes.count(event) / len(outcomes)
+```
+
+```js
+function probability(outcomes, event) {
+  if (outcomes.length === 0) return 0;
+  return outcomes.filter((o) => o === event).length / outcomes.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Standard deviation" level="medium">
+
+Return the standard deviation of a non-empty list of numbers, dividing by `n` as in the lesson.
+
+<Py>Name it `std_dev(values)`.</Py>
+<Js>Name it `stdDev(values)`.</Js>
+
+Examples: `[68, 70, 72, 70]` → about `1.414`. `[5, 5, 5]` → `0`.
+
+<Starter>
+
+```python
+import math
+
+def std_dev(values):
+    pass
+```
+
+```js
+function stdDev(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def near(got, want):
+    return isinstance(got, (int, float)) and abs(got - want) < 1e-9
+r = std_dev([68, 70, 72, 70])
+assert near(r, 2 ** 0.5), f"std_dev([68, 70, 72, 70]) returned {r}, expected about 1.414"
+r = std_dev([40, 100, 60, 80])
+assert near(r, 500 ** 0.5), f"std_dev([40, 100, 60, 80]) returned {r}, expected about 22.36"
+r = std_dev([2, 4, 4, 4, 5, 5, 7, 9])
+assert near(r, 2), f"std_dev([2, 4, 4, 4, 5, 5, 7, 9]) returned {r}, expected 2"
+r = std_dev([5, 5, 5])
+assert near(r, 0), f"identical values have no spread: expected 0, got {r}"
+```
+
+```js
+const near = (got, want) => typeof got === "number" && Math.abs(got - want) < 1e-9;
+let r = stdDev([68, 70, 72, 70]);
+assert(near(r, Math.SQRT2), `stdDev([68, 70, 72, 70]) returned ${r}, expected about 1.414`);
+r = stdDev([40, 100, 60, 80]);
+assert(near(r, Math.sqrt(500)), `stdDev([40, 100, 60, 80]) returned ${r}, expected about 22.36`);
+r = stdDev([2, 4, 4, 4, 5, 5, 7, 9]);
+assert(near(r, 2), `stdDev([2, 4, 4, 4, 5, 5, 7, 9]) returned ${r}, expected 2`);
+r = stdDev([5, 5, 5]);
+assert(near(r, 0), `identical values have no spread: expected 0, got ${r}`);
+```
+
+</Tests>
+
+<Hint>Follow the four steps: mean, squared distances, their average (variance), square root.</Hint>
+
+<Hint>Divide the sum of squared distances by `n`, the number of values, not by `n − 1`.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def std_dev(values):
+    m = sum(values) / len(values)
+    variance = sum((x - m) ** 2 for x in values) / len(values)
+    return math.sqrt(variance)
+```
+
+```js
+function stdDev(values) {
+  const m = values.reduce((s, x) => s + x, 0) / values.length;
+  const variance = values.reduce((s, x) => s + (x - m) ** 2, 0) / values.length;
+  return Math.sqrt(variance);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Conditional probability" level="hard">
+
+Each row is a <Py>dictionary</Py><Js>object</Js> of true/false facts, like `{"spam": True, "free": False}`. Return P(`event` | `given`): among the rows where `given` is true, the fraction where `event` is also true. If no row has `given` true, return <Py>`None`</Py><Js>`null`</Js>.
+
+<Py>Name it `p_given(rows, event, given)`.</Py>
+<Js>Name it `pGiven(rows, event, given)`.</Js>
+
+<Starter>
+
+```python
+def p_given(rows, event, given):
+    pass
+```
+
+```js
+function pGiven(rows, event, given) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+T, F = True, False
+emails = [
+    {"spam": T, "free": T}, {"spam": T, "free": T}, {"spam": F, "free": F},
+    {"spam": F, "free": T}, {"spam": F, "free": T}, {"spam": T, "free": T},
+    {"spam": F, "free": F}, {"spam": T, "free": F}, {"spam": F, "free": F},
+    {"spam": F, "free": F},
+]
+r = p_given(emails, "spam", "free")
+assert r == 0.6, f"P(spam | free) should be 3 / 5 = 0.6, got {r}"
+r = p_given(emails, "free", "spam")
+assert r == 0.75, f"P(free | spam) should be 3 / 4 = 0.75, got {r}. Count inside the rows where the second key is true."
+students = [{"studied": T, "passed": T}, {"studied": T, "passed": F}, {"studied": F, "passed": T}, {"studied": F, "passed": F}, {"studied": T, "passed": T}, {"studied": F, "passed": F}]
+r = p_given(students, "passed", "studied")
+assert r is not None and abs(r - 2 / 3) < 1e-9, f"P(passed | studied) should be 2 / 3, got {r}"
+r = p_given([{"a": T, "b": F}], "a", "b")
+assert r is None, f"no row has b true, so expected None, got {r}"
+assert p_given([], "a", "b") is None, "no rows at all should give None"
+```
+
+```js
+const T = true, F = false;
+const emails = [
+  { spam: T, free: T }, { spam: T, free: T }, { spam: F, free: F },
+  { spam: F, free: T }, { spam: F, free: T }, { spam: T, free: T },
+  { spam: F, free: F }, { spam: T, free: F }, { spam: F, free: F },
+  { spam: F, free: F },
+];
+let r = pGiven(emails, "spam", "free");
+assert(r === 0.6, `P(spam | free) should be 3 / 5 = 0.6, got ${r}`);
+r = pGiven(emails, "free", "spam");
+assert(r === 0.75, `P(free | spam) should be 3 / 4 = 0.75, got ${r}. Count inside the rows where the second key is true.`);
+const students = [{ studied: T, passed: T }, { studied: T, passed: F }, { studied: F, passed: T }, { studied: F, passed: F }, { studied: T, passed: T }, { studied: F, passed: F }];
+r = pGiven(students, "passed", "studied");
+assert(typeof r === "number" && Math.abs(r - 2 / 3) < 1e-9, `P(passed | studied) should be 2 / 3, got ${r}`);
+r = pGiven([{ a: T, b: F }], "a", "b");
+assert(r === null, `no row has b true, so expected null, got ${r}`);
+assert(pGiven([], "a", "b") === null, "no rows at all should give null");
+```
+
+</Tests>
+
+<Hint>First keep only the rows where `row[given]` is true. That's the group you count inside.</Hint>
+
+<Hint>If that group is empty, return <Py>`None`</Py><Js>`null`</Js>. Otherwise: (rows in the group where `event` is true) ÷ (size of the group).</Hint>
+
+<Solution>
+
+```python
+def p_given(rows, event, given):
+    group = [row for row in rows if row[given]]
+    if not group:
+        return None
+    return sum(1 for row in group if row[event]) / len(group)
+```
+
+```js
+function pGiven(rows, event, given) {
+  const group = rows.filter((row) => row[given]);
+  if (group.length === 0) return null;
+  return group.filter((row) => row[event]).length / group.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Probability** = times it happens ÷ total, between 0 and 1. More data gives better estimates.
+- The **mean** says where values are; the **standard deviation** says how spread out they are.
+- **P(A | B)**: count only inside the rows where B is true. P(A | B) and P(B | A) are different.
+- Models answer with probabilities, and spam filters are built from conditional probabilities.
+
+</Callout>

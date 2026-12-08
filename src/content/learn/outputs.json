@@ -1,0 +1,788 @@
+{
+ "006f5f621fbd8e37c7c0795603a56b91fdf22f8a": [
+  {
+   "kind": "stdout",
+   "text": "Name     Average  Grade\n-----------------------\nAsha        85.0  A\nBilal       63.3  C\nChen        90.7  A\nDivya       45.7  F\nEitan       73.3  B\nFarah       82.7  B\n"
+  }
+ ],
+ "01afb2af2dc9f4d9b14eaeb55ab97cba728fb19f": [
+  {
+   "kind": "stdout",
+   "text": "Rents: [30000, 13000, 21000, 24000]\nFurnished: ['Lakeview', 'Hillside']\n"
+  }
+ ],
+ "0426bfd757f77a60e49a5706db004be5812e3d4b": [
+  {
+   "kind": "stdout",
+   "text": "learned rate per sq ft: 23.35\n1200 sq ft by rule:    24000\n1200 sq ft by learning: 28017\n"
+  }
+ ],
+ "05fa590a59c829913108b0d5792b802597cf2eca": [
+  {
+   "kind": "stdout",
+   "text": "X = [[1065, 2], [1390, 3], [1905, 4]]\ny = [29800, 38500, 40200]\n"
+  }
+ ],
+ "0761ca8eb7e3879eca668ba380b1f75533889cf0": [
+  {
+   "kind": "stdout",
+   "text": "['d', 'b', 'c', 'a']\n"
+  }
+ ],
+ "0b7b8e115f74506050e7238a987cf4f2d14e2d31": [
+  {
+   "kind": "stdout",
+   "text": "a · b = 30\n"
+  }
+ ],
+ "0cd1aba4ff4570b5cef01d665e47f0a031c62709": [
+  {
+   "kind": "stdout",
+   "text": "{'area': 'Lakeview', 'size_sqft': 1200, 'bedrooms': 2, 'furnished': 'yes', 'rent': 30000}\nTotal rent: 64000\n"
+  }
+ ],
+ "0ce1fdb492008ad855d246a37ae09036a8e4674e": [
+  {
+   "kind": "stdout",
+   "text": "Unique emails: 3\nIs b@x.com there? True\nIs z@x.com there? False\n"
+  }
+ ],
+ "0fdc41e7146f5335b80c5ef932a006e2f2785a87": [
+  {
+   "kind": "stdout",
+   "text": "72\n90\n88\n5\n[ 72, 85, 90, 64, 88, 95 ]\n"
+  }
+ ],
+ "10483522d0a18eb5a159303a5a9528116b087787": [
+  {
+   "kind": "stdout",
+   "text": "change -2 | current 1 | best 3\nchange 5 | current 6 | best 6\nchange -6 | current 0 | best 6\nchange 4 | current 4 | best 6\nchange 2 | current 6 | best 6\nlargest total gain: 6\n"
+  }
+ ],
+ "1561fc29d7ccac6be8c3771ccd00922d2e2f3019": [
+  {
+   "kind": "stdout",
+   "text": "Hello, learner\n2 + 3 = 5\n"
+  }
+ ],
+ "156c3f4e4dae8d781edf2721fe11cd6a32c71c5d": [
+  {
+   "kind": "stdout",
+   "text": "Pune 31.5 False 42\n<class 'float'>\n"
+  }
+ ],
+ "1a6e3da3d0bb77aef9ecd263334b4d17afa6ce1e": [
+  {
+   "kind": "stdout",
+   "text": "Name     Average  Grade\n-----------------------\nAsha        85.0  A\nBilal       63.3  C\nChen        90.7  A\nDivya       45.7  F\nEitan       73.3  B\nFarah       82.7  B\n"
+  }
+ ],
+ "1e16237c9a382159d39a3c1feb93d9b5e9cf4b4a": [
+  {
+   "kind": "stdout",
+   "text": "train rows: 18  test rows: 6\nerror on training rows: 4825\nerror on test rows:     5977\n"
+  }
+ ],
+ "209738a9bdc4409a9a1d90915fb36103d19f5ea8": [
+  {
+   "kind": "stdout",
+   "text": "Feature (size): [120, 65, 200]\nLabel (price):  [85, 40, 150]\n"
+  }
+ ],
+ "2185b7a792a69dace9b071c0958fe2d668328dfe": [
+  {
+   "kind": "stdout",
+   "text": "Search 'lots of action, some sci-fi': ['Star Raid', 'Iron Storm', 'Speed Chase']\nYou liked Star Raid and Robot Hearts, try: ['Iron Storm', 'Galaxy Kids', 'Speed Chase']\n"
+  }
+ ],
+ "24ea64a10819833b7863ede242e5620835b52742": [
+  {
+   "kind": "stdout",
+   "text": "{'tea': 3, 'coffee': 2, 'juice': 1}\nWinner: tea\n"
+  }
+ ],
+ "2c2deaa432dead76dc1291501b2bc8fb97460779": [
+  {
+   "kind": "stdout",
+   "text": "Learned rule: pass if hours >= 4\nMistakes on the past data: 1\n"
+  }
+ ],
+ "2dbff4ec303f69a527b86b65a4cf80742a0377ce": [
+  {
+   "kind": "stdout",
+   "text": "Lakeview     ████████████████████████████████ 31,500\nRiverside    ██████████████████████████ 26,000\nHillside     ████████████████████ 19,750\nOld Town     ████████████████ 16,250\nStation Road ████████████ 11,500\n"
+  }
+ ],
+ "2f8da95d5113e951a135a6ca3a27a4a6c2489241": [
+  {
+   "kind": "stdout",
+   "text": "errors: [ 2000, 3000, 500 ]\nMAE:    1833\n"
+  }
+ ],
+ "301aa717c7a4bcafd5418f6a4deb600dea8333a6": [
+  {
+   "kind": "stdout",
+   "text": "40.0\n60.0\n"
+  }
+ ],
+ "30af3ec0ff35b896e4f9a0950150922ed18177e1": [
+  {
+   "kind": "stdout",
+   "text": "9500\n3000013000\n30000\n43000\n"
+  }
+ ],
+ "33c581cbc27bff43d3e9082ac1a14376c91dcdbf": [
+  {
+   "kind": "stdout",
+   "text": "Hello, learner\n2 + 3 = 5\n"
+  }
+ ],
+ "3722f2ef9d5e5ecffd693256870136f64cc797d2": [
+  {
+   "kind": "stdout",
+   "text": "baseline (guess the average): 8067\nsize:                         3394\nsize + furnished, not scaled: 3394\nsize + furnished, scaled:     2928\nsize + bedrooms, scaled:      3661\n"
+  }
+ ],
+ "3944ca04849b69b2b3cfb592af9b2426f66e5af8": [
+  {
+   "kind": "stdout",
+   "text": "Rents: [ 30000, 13000, 21000, 24000 ]\nFurnished: [ 'Lakeview', 'Hillside' ]\n"
+  }
+ ],
+ "3fd46982992b1722a5a86e675ab6e367e446a98b": [
+  {
+   "kind": "stdout",
+   "text": "Passing marks: [ 82, 40, 67, 90 ]\nIs each mark passing? [ false, true, true, false, true, true ]\n"
+  }
+ ],
+ "4161d9642ce716a85fab72321a7eef2b51190cbc": [
+  {
+   "kind": "stdout",
+   "text": "size vs rent:     0.96\nbedrooms vs rent: 0.85\n"
+  }
+ ],
+ "42f37670f41562cc9a8c88424df5ea996bff2755": [
+  {
+   "kind": "stdout",
+   "text": "n =   10   one loop:    10 steps   loop in a loop:       100 steps\nn =  100   one loop:   100 steps   loop in a loop:     10000 steps\nn = 1000   one loop:  1000 steps   loop in a loop:   1000000 steps\n"
+  }
+ ],
+ "435e9855eed21329158097ef5ce64b188e2db418": [
+  {
+   "kind": "stdout",
+   "text": "added 72 -> total is now 72\nadded 85 -> total is now 157\nadded 90 -> total is now 247\nadded 64 -> total is now 311\nadded 88 -> total is now 399\nFinal total: 399\n"
+  }
+ ],
+ "45faa0c12a6709c4680cc0af34fb8fb54346fd27": [
+  {
+   "kind": "stdout",
+   "text": "n =   10   one loop:    10 steps   loop in a loop:       100 steps\nn =  100   one loop:   100 steps   loop in a loop:     10000 steps\nn = 1000   one loop:  1000 steps   loop in a loop:   1000000 steps\n"
+  }
+ ],
+ "468213dca6f389e2e2657143e5bf3c771891bcd9": [
+  {
+   "kind": "stdout",
+   "text": "retniop\n"
+  }
+ ],
+ "46b3de4fd2beaba42b0123e304eb3e34a535d70c": [
+  {
+   "kind": "stdout",
+   "text": "Percent: 78\nMath.floor(7 / 2) = 3\n(2.567).toFixed(1) = 2.6\n"
+  }
+ ],
+ "48dd6c86c06d67485985b2dc0fc607975583bab7": [
+  {
+   "kind": "stdout",
+   "text": "Pune 31.5 false 42\nnumber\n"
+  }
+ ],
+ "49437b6828991f3f0634cc6e3c26b50018261f57": [
+  {
+   "kind": "stdout",
+   "text": "1. 20 listings. Typical (median) rent: ₹20,250\n2. Most expensive area: Lakeview (mean ₹32,250)\n3. Furnished flats cost ₹6,200 more on average\n4. Best value: 1200 sq ft in Station Road at ₹15.83 per sq ft\n5. Size vs rent correlation: 0.92\n"
+  }
+ ],
+ "49cf9848d18de9b140b2ae93a5d6009dd500e55c": [
+  {
+   "kind": "stdout",
+   "text": "P(spam)        = 4 / 10 = 0.4\nP(spam | free) = 3 / 5 = 0.6\nP(free | spam) = 3 / 4 = 0.75\n"
+  }
+ ],
+ "504d7101b2ea8200229624fe7d1cbb2371c6dd9f": [
+  {
+   "kind": "stdout",
+   "text": "[ 118.    295.     47.2  1178.82]\n[ 118.    295.     47.2  1178.82]\n"
+  }
+ ],
+ "529d3f8b58a16babb506347e810f6de74c218f98": [
+  {
+   "kind": "stdout",
+   "text": "Percent: 78.0\n7 // 2 = 3\nround(2.567, 1) = 2.6\n"
+  }
+ ],
+ "533c728ef8d702c89bf0a0f809eef5a398cb09f7": [
+  {
+   "kind": "stdout",
+   "text": "\"Lakeview\" → \"Lakeview\"\n\"LAKEVIEW\" → \"Lakeview\"\n\" old town\" → \"Old Town\"\n\"station   ROAD \" → \"Station Road\"\n"
+  }
+ ],
+ "5441eaa39abd64d233738c5a29f44defe1eed044": [
+  {
+   "kind": "stdout",
+   "text": "120\nPune\n{'size': 120, 'rooms': 3, 'city': 'Pune', 'price': 90, 'has_garden': True}\n"
+  }
+ ],
+ "56bf7e42413e8373d49b91620d8f558ef3914691": [
+  {
+   "kind": "stdout",
+   "text": "10 listings, 4 columns: ['area', 'size_sqft', 'furnished', 'rent']\n"
+  }
+ ],
+ "57461defd709d42aeadcaf06129609e8a3a6ffb4": [
+  {
+   "kind": "stdout",
+   "text": "A B C\n"
+  }
+ ],
+ "5b3ef919ce7ae0f11ff5cbd5c32fa8d7327deb8a": [
+  {
+   "kind": "stdout",
+   "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
+  }
+ ],
+ "5cacdba54f7962f3c4b5cbeb88322d7a596b379b": [
+  {
+   "kind": "stdout",
+   "text": "a + b = [ 8, 9 ]\n2 × a = [ 4, 12 ]\n"
+  }
+ ],
+ "5d5a13cd03d130cdc853f11f816147ebee58a761": [
+  {
+   "kind": "stdout",
+   "text": "prefix: 0, 120, 200, 400, 550, 640\ndays 1 to 5 -> 640\ndays 2 to 4 -> 430\ndays 3 to 3 -> 200\n"
+  }
+ ],
+ "5d6990370bcbafabd4d930cdc2ecbc0ed9e4ed5a": [
+  {
+   "kind": "stdout",
+   "text": "'Lakeview' → 'Lakeview'\n'LAKEVIEW' → 'Lakeview'\n' old town' → 'Old Town'\n'station   ROAD ' → 'Station Road'\n"
+  }
+ ],
+ "5d75f95dc1debf4c1cf09da026780b918c629f10": [
+  {
+   "kind": "stdout",
+   "text": "error on training rows: 0\nerror on new rows:      5594\n"
+  }
+ ],
+ "5eaa8eb9ed435a9463fca214366dbd7c90046928": [
+  {
+   "kind": "stdout",
+   "text": "Total: 399\nLowest: 64\nHighest: 90\nAverage: 79.8\n"
+  }
+ ],
+ "67ba5d44a7e2a01289b76ab714c5bdc8b5daee72": [
+  {
+   "kind": "stdout",
+   "text": "Sum:     333\nMean:    55.5\nHighest: 90\nPosition of the highest: 5\n"
+  }
+ ],
+ "67c0ddbb2f2e94694c4cc043de4fb3f1cfab1df2": [
+  {
+   "kind": "stdout",
+   "text": "size 50: predicted 35, actual 38, off by 3\nsize 80: predicted 50, actual 47, off by 3\nsize 120: predicted 70, actual 75, off by 5\n"
+  }
+ ],
+ "690b298911380983eae419306f33d135244b74f7": [
+  {
+   "kind": "stdout",
+   "text": "step  1:  x = 0.6000   error = 5.7600\nstep  2:  x = 1.0800   error = 3.6864\nstep  3:  x = 1.4640   error = 2.3593\nstep  4:  x = 1.7712   error = 1.5099\nstep  5:  x = 2.0170   error = 0.9664\nstep 10:  x = 2.6779   error = 0.1038\nstep 15:  x = 2.8944   error = 0.0111\nstep 20:  x = 2.9654   error = 0.0012\n"
+  }
+ ],
+ "6977ef24bf05fcc8443c28c1f11d82f1cf6764b3": [
+  {
+   "kind": "stdout",
+   "text": "Passing marks: [82 40 67 90]\nIs each mark passing? [False  True  True False  True  True]\n"
+  }
+ ],
+ "6affd19d058e2ea449ae0e72fb95797ce82534dd": [
+  {
+   "kind": "stdout",
+   "text": "Pune → 85 lakh\nNagpur → 40 lakh\nPune → 150 lakh\nAverage price: 91.66666666666667\n"
+  }
+ ],
+ "6b51b9e8bfb5c7339ea029487164e0b1416b4591": [
+  {
+   "kind": "stdout",
+   "text": "[ 85, 75, 92 ]\n"
+  }
+ ],
+ "713bc55168e5899c323f8532df49af9782bc5f00": [
+  {
+   "kind": "stdout",
+   "text": "120\nPune\n{ size: 120, rooms: 3, city: 'Pune', price: 90, hasGarden: true }\n"
+  }
+ ],
+ "72bb104f34a0c4dba054d0e018f0d35a170d5d2e": [
+  {
+   "kind": "stdout",
+   "text": "step  1:  x = 0.6000   error = 5.7600\nstep  2:  x = 1.0800   error = 3.6864\nstep  3:  x = 1.4640   error = 2.3593\nstep  4:  x = 1.7712   error = 1.5099\nstep  5:  x = 2.0170   error = 0.9664\nstep 10:  x = 2.6779   error = 0.1038\nstep 15:  x = 2.8944   error = 0.0111\nstep 20:  x = 2.9654   error = 0.0012\n"
+  }
+ ],
+ "73f66a6479db0cc927ec9289541c21c2cd530776": [
+  {
+   "kind": "stdout",
+   "text": "size 50: predicted 35.0, actual 38, off by 3.0\nsize 80: predicted 50.0, actual 47, off by 3.0\nsize 120: predicted 70.0, actual 75, off by 5.0\n"
+  }
+ ],
+ "7472da6bc2ab49225d9c483d25ac264c60b9dc2d": [
+  {
+   "kind": "stdout",
+   "text": "5 rows\n{'area': 'Lakeview', 'size_sqft': '1200', 'bedrooms': '2', 'furnished': 'yes', 'rent': '30000'}\n"
+  }
+ ],
+ "758a63d89bc9974eeeb83407a40846cdd06fbf0e": [
+  {
+   "kind": "stdout",
+   "text": "Total: 399\nLowest: 64\nHighest: 90\nAverage: 79.8\n"
+  }
+ ],
+ "7766b7b1ada01503e2464f06e1b9c6100385d6cf": [
+  {
+   "kind": "stdout",
+   "text": "Pune → 85 lakh\nNagpur → 40 lakh\nPune → 150 lakh\nAverage price: 91.66666666666667\n"
+  }
+ ],
+ "777a143f9f937712364ef1060d35631e24313df2": [
+  {
+   "kind": "stdout",
+   "text": "x = 0   error =  9   slope = -6.00\nx = 1   error =  4   slope = -4.00\nx = 2   error =  1   slope = -2.00\nx = 3   error =  0   slope = +0.00\nx = 4   error =  1   slope = +2.00\nx = 5   error =  4   slope = +4.00\n"
+  }
+ ],
+ "797aee9140aef936cc0b216215f3c8a68b1dbc56": [
+  {
+   "kind": "stdout",
+   "text": "[ 118, 295, 47.199999999999996, 1178.82 ]\n[ 118, 295, 47.2, 1178.82 ]\n"
+  }
+ ],
+ "79fccd534555bf0424f7d21e40718502b383edfe": [
+  {
+   "kind": "stdout",
+   "text": "  5000–9999  | █ 1\n 10000–14999 | ██ 2\n 15000–19999 | ██ 2\n 20000–24999 | ██ 2\n 25000–29999 |  0\n 30000–34999 | ███ 3\n"
+  }
+ ],
+ "7a8af44f3930da52472d662de5c26cd376343a14": [
+  {
+   "kind": "stdout",
+   "text": "Sum:     333\nMean:    55.5\nHighest: 90\nPosition of the highest: 5\n"
+  }
+ ],
+ "7b431c3566814251197f553152a68b4d0dd47bb0": [
+  {
+   "kind": "stdout",
+   "text": "Areas: [' old town', 'Hillside', 'LAKEVIEW', 'Lakeview', 'Old Town', 'Riverside', 'Station Road']\nMissing size_sqft: 1\nMissing rent: 1\n"
+  }
+ ],
+ "7c501e82a615d0b83c5c03f2dcd3c957881b5bde": [
+  {
+   "kind": "stdout",
+   "text": "A B C\n"
+  }
+ ],
+ "7c792867a55792d4dd3718ad3b3cfb5d5b9e99f2": [
+  {
+   "kind": "stdout",
+   "text": "A: mean 70.0  std dev 1.4\nB: mean 70.0  std dev 22.4\nNumPy agrees: 22.4\n"
+  }
+ ],
+ "7cc934322f2f986a349b171d82dfd37a7596789a": [
+  {
+   "kind": "stdout",
+   "text": "{ area: 'Lakeview', size_sqft: 1200, rent: 30000 }\n{ area: 'Old Town', size_sqft: 650, rent: 13000 }\n{ area: 'Riverside', size_sqft: 925, rent: 21000 }\n{ area: 'Lakeview', size_sqft: 1600, rent: 33000 }\n{ area: 'Station Road', size_sqft: 500, rent: 9500 }\n{ area: 'Hillside', size_sqft: 925, rent: 24000 }\n"
+  }
+ ],
+ "7d290ae6485005944688adffd50aaaa33a12b2db": [
+  {
+   "kind": "stdout",
+   "text": "prefix: [0, 120, 200, 400, 550, 640]\ndays 1 to 5 -> 640\ndays 2 to 4 -> 430\ndays 3 to 3 -> 200\n"
+  }
+ ],
+ "7ea2b181f194aa3cea602bf4ef3fa98d91559b16": [
+  {
+   "kind": "stdout",
+   "text": "a · b = 30\nwith NumPy: 30\n"
+  }
+ ],
+ "7eee6a6ee4a96117a5d6faa462ec60df188614c8": [
+  {
+   "kind": "stdout",
+   "text": "(5, 5)\narea           str\nsize_sqft    int64\nbedrooms     int64\nfurnished      str\nrent         int64\ndtype: object\n[30000, 13000, 21000, 24000, 9500]\n       area  size_sqft  bedrooms furnished   rent\n0  Lakeview       1200         2       yes  30000\n3  Hillside       1100         2       yes  24000\n"
+  }
+ ],
+ "7fdb6f7d069f0e2ad511a731a87a40c9f02232a2": [
+  {
+   "kind": "stdout",
+   "text": "x = 0   error =  9   slope = -6.00\nx = 1   error =  4   slope = -4.00\nx = 2   error =  1   slope = -2.00\nx = 3   error =  0   slope = +0.00\nx = 4   error =  1   slope = +2.00\nx = 5   error =  4   slope = +4.00\n"
+  }
+ ],
+ "80389e9ca9ceb83e8425827dc36e5e8735132f13": [
+  {
+   "kind": "stdout",
+   "text": "1. 20 listings. Typical (median) rent: ₹20,250\n2. Most expensive area: Lakeview (mean ₹32,250)\n3. Furnished flats cost ₹6,200 more on average\n4. Best value: 1200 sq ft in Station Road at ₹15.83 per sq ft\n5. Size vs rent correlation: 0.92\n"
+  }
+ ],
+ "80edb0518fd939ceed68ce09f7efa27540d84ff2": [
+  {
+   "kind": "stdout",
+   "text": "name = Asha\nmaths = 91\nscience = 84\n"
+  }
+ ],
+ "819e2e3b3c983b3511bcaa6ac9060e87cc0c773f": [
+  {
+   "kind": "stdout",
+   "text": "10 listings, 4 columns: [ 'area', 'size_sqft', 'furnished', 'rent' ]\n"
+  }
+ ],
+ "81c2e0d689cab87aa53dffa3f06445d9131f6297": [
+  {
+   "kind": "stdout",
+   "text": "count:  10\nmin:    9500\nmax:    33000\nmean:   21000\nmedian: 20250\n"
+  }
+ ],
+ "82483a4cdcb54f1ad986eb51a882ce60f084539b": [
+  {
+   "kind": "stdout",
+   "text": "Unique emails: 3\nIs b@x.com there? true\nIs z@x.com there? false\n"
+  }
+ ],
+ "87563510e909e0ae4e8085fda8d671123719a1d1": [
+  {
+   "kind": "stdout",
+   "text": "P(spam)        = 4 / 10 = 0.4\nP(spam | free) = 3 / 5 = 0.6\nP(free | spam) = 3 / 4 = 0.75\n"
+  }
+ ],
+ "88efb4df9b28525eb67de667960c9ae9726128f4": [
+  {
+   "kind": "stdout",
+   "text": "train rows: 18  test rows: 6\nerror on training rows: 4825\nerror on test rows:     5977\n"
+  }
+ ],
+ "8d83985f32b13b9fbce91d5c6617b338526d16c9": [
+  {
+   "kind": "stdout",
+   "text": "[ 1, 0, 1 ]\nRiverside  [ 1, 0, 0 ]\nLakeview   [ 0, 1, 0 ]\nHillside   [ 0, 0, 1 ]\nLakeview   [ 0, 1, 0 ]\n"
+  }
+ ],
+ "9130df74a5317706c4aca2c9ce5125c533d45566": [
+  {
+   "kind": "stdout",
+   "text": "learned rate per sq ft: 23.35\n1200 sq ft by rule:     24000\n1200 sq ft by learning: 28017\n"
+  }
+ ],
+ "9339fff1163a2ae0bea0c3025cd8a6f7791b25cc": [
+  {
+   "kind": "stdout",
+   "text": "Lakeview     ████████████████████████████████ 31,500\nRiverside    ██████████████████████████ 26,000\nHillside     ████████████████████ 19,750\nOld Town     ████████████████ 16,250\nStation Road ████████████ 11,500\n"
+  }
+ ],
+ "939c96c65ab6a64537a67da50c6c9d9ac8dfd9b8": [
+  {
+   "kind": "stdout",
+   "text": "90.0\n75.0\n"
+  }
+ ],
+ "94c3e7b3c2443d06972cd0278a70d1edf50ff12a": [
+  {
+   "kind": "stdout",
+   "text": "k = 1\n  neighbours: [(1065, 29800)]\n  prediction for 1100 sq ft: 29800\nk = 3\n  neighbours: [(1065, 29800), (1390, 38500), (745, 18300)]\n  prediction for 1100 sq ft: 28867\n"
+  }
+ ],
+ "9c23f1c22d1a915b1b71420acd8cb8e2ae0f74b6": [
+  {
+   "kind": "stdout",
+   "text": "baseline (average)   validation error 7,719\nrate per sq ft       validation error 4,347\n3 neighbours         validation error 4,233\n5 neighbours         validation error 4,100\n\nchosen: 5 neighbours\ntest error: 3,410\n"
+  }
+ ],
+ "9c44e8096b04db5b7edfac56fef04dd49de5b791": [
+  {
+   "kind": "stdout",
+   "text": "           area  size_sqft     rent\n0      Lakeview     1200.0  30000.0\n1      Old Town      650.0  13000.0\n2     Riverside      925.0  21000.0\n3      Lakeview     1600.0  33000.0\n6  Station Road      500.0   9500.0\n7      Hillside      925.0  24000.0\n"
+  }
+ ],
+ "a1a3c09c28ccfa7db0df2785ebeabc4fe1c3f3a3": [
+  {
+   "kind": "stdout",
+   "text": "X = [ [ 1065, 2 ], [ 1390, 3 ], [ 1905, 4 ] ]\ny = [ 29800, 38500, 40200 ]\n"
+  }
+ ],
+ "a27da56b1d9aa76ace5c1e6c21971c9c7cc75b26": [
+  {
+   "kind": "stdout",
+   "text": "{ area: 'Lakeview', size_sqft: 1200, bedrooms: 2, furnished: 'yes', rent: 30000 }\nTotal rent: 64000\n"
+  }
+ ],
+ "a3876c3f2cc3541b50a2f532557832c75d737ed8": [
+  {
+   "kind": "stdout",
+   "text": "every 5th row: [ 'Station Road', 'Station Road', 'Station Road', 'Station Road' ]\nafter shuffling: [ 'Old Town', 'Lakeview', 'Lakeview', 'Riverside', 'Old Town' ]\n"
+  }
+ ],
+ "a62c43055a6853745eda9a7f703b969d81a0445a": [
+  {
+   "kind": "stdout",
+   "text": "Map(3) { 'tea' => 3, 'coffee' => 2, 'juice' => 1 }\nWinner: tea\n"
+  }
+ ],
+ "a768492c2013cd91645cbec3d05a30094dca7025": [
+  {
+   "kind": "stdout",
+   "text": "every 5th row: ['Station Road', 'Station Road', 'Station Road', 'Station Road']\nafter shuffling: ['Riverside', 'Lakeview', 'Old Town', 'Hillside', 'Riverside']\n"
+  }
+ ],
+ "aac4caf3a52da8f3fe673a448075a050e5c42808": [
+  {
+   "kind": "stdout",
+   "text": "Shape: (3, 2)\nSize column: [120  65 200]\nSecond house: [65  2]\nColumn averages: [128.33333333   3.        ]\n"
+  }
+ ],
+ "ab5739d20cab23010e45befc288740b126117678": [
+  {
+   "kind": "stdout",
+   "text": "Feature (size): [ 120, 65, 200 ]\nLabel (price):  [ 85, 40, 150 ]\n"
+  }
+ ],
+ "abca22803911416fc9d655e969c194f952d00528": [
+  {
+   "kind": "stdout",
+   "text": "k = 1\n  neighbours: [ [ 1065, 29800 ] ]\n  prediction for 1100 sq ft: 29800\nk = 3\n  neighbours: [ [ 1065, 29800 ], [ 1390, 38500 ], [ 745, 18300 ] ]\n  prediction for 1100 sq ft: 28867\n"
+  }
+ ],
+ "ad7e21d73f3664a3c625513230479dc48c2402f6": [
+  {
+   "kind": "stdout",
+   "text": "Asha is 1 away\nBen is 4.24 away\nChitra is 1 away\n"
+  }
+ ],
+ "aec97c2a1086f61c9598224b612c4e1066e652c2": [
+  {
+   "kind": "stdout",
+   "text": "added 72 -> total is now 72\nadded 85 -> total is now 157\nadded 90 -> total is now 247\nadded 64 -> total is now 311\nadded 88 -> total is now 399\nFinal total: 399\n"
+  }
+ ],
+ "afa67e2f1f25509b579b78e8b366be7dceb10ca9": [
+  {
+   "kind": "stdout",
+   "text": "count       10.00000\nmean     21000.00000\nstd       8293.23687\nmin       9500.00000\n25%      14000.00000\n50%      20250.00000\n75%      28500.00000\nmax      33000.00000\nName: rent, dtype: float64\narea\nStation Road    11500.0\nOld Town        16250.0\nHillside        19750.0\nRiverside       26000.0\nLakeview        31500.0\nName: rent, dtype: float64\n0.9609746232875608\n"
+  }
+ ],
+ "b12e7e5fe74a6d6bdf5ec05a2de1fff61d58c701": [
+  {
+   "kind": "stdout",
+   "text": "9500\n3000013000\n30000\n43000\n"
+  }
+ ],
+ "b16ccbac67cf776e18873b644b563353e9aef467": [
+  {
+   "kind": "stdout",
+   "text": "Ravi 1.0\nSam 0.96\nTara 0.38\n"
+  }
+ ],
+ "b312209959d27b329ff224c61aaa923847cf5f68": [
+  {
+   "kind": "stdout",
+   "text": "count:  10\nmin:    9500\nmax:    33000\nmean:   21000.0\nmedian: 20250.0\n"
+  }
+ ],
+ "b33e37e242af4b2dc81cba5aa6233f2e3a09d6f8": [
+  {
+   "kind": "stdout",
+   "text": "[41.0, 9.0, 78.0]\nshape: (3, 3)\nwith NumPy: [41.  9. 78.]\n"
+  }
+ ],
+ "b846229d11d8850b0de1033cf98ef9986c01a267": [
+  {
+   "kind": "stdout",
+   "text": "72\n90\n88\n5\n[72, 85, 90, 64, 88, 95]\n"
+  }
+ ],
+ "baa4664ae5ffdfb844a5be4c0d6e64e42d668d7c": [
+  {
+   "kind": "stdout",
+   "text": "[1, 0, 1]\nRiverside  [1, 0, 0]\nLakeview   [0, 1, 0]\nHillside   [0, 0, 1]\nLakeview   [0, 1, 0]\n"
+  }
+ ],
+ "bad1097a2964d16b01b811bc50995b7ef0371332": [
+  {
+   "kind": "stdout",
+   "text": "baseline (guess the average): 8067\nsize:                         3394\nsize + furnished, not scaled: 3394\nsize + furnished, scaled:     2928\nsize + bedrooms, scaled:      3661\n"
+  }
+ ],
+ "bc72bdd6264ab8a41882a9787e68fdbab4f4d6d5": [
+  {
+   "kind": "stdout",
+   "text": "Areas: [ ' old town', 'Hillside', 'LAKEVIEW', 'Lakeview', 'Old Town', 'Riverside', 'Station Road' ]\nMissing size_sqft: 1\nMissing rent: 1\n"
+  }
+ ],
+ "bcf12d137c6cb88548b8492e5a2971e4fa11b39c": [
+  {
+   "kind": "stdout",
+   "text": "'30000' → 30000\n'₹21,000' → 21000\n' 9500 ' → 9500\n'' → None\n"
+  }
+ ],
+ "bf9de0274d5513a5140cc0d8ae64cd56ededcd5f": [
+  {
+   "kind": "stdout",
+   "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
+  }
+ ],
+ "c0206cf865c1685d4940a1d3313a307739e81ca7": [
+  {
+   "kind": "stdout",
+   "text": "[ 41, 9, 78 ]\nshape: 3 × 3\n"
+  }
+ ],
+ "c2f4a7239e92db94dc00cfb932cc443af0a030df": [
+  {
+   "kind": "stdout",
+   "text": "Shape: [ 3, 2 ]\nSize column: [ 120, 65, 200 ]\nSecond house: [ 65, 2 ]\n"
+  }
+ ],
+ "c6f6b018551df363b304975e78979776f497a207": [
+  {
+   "kind": "stdout",
+   "text": "size vs rent:     0.96\nbedrooms vs rent: 0.85\n"
+  }
+ ],
+ "c78c3d0f47431fa81755c50cfceb440c3530af11": [
+  {
+   "kind": "stdout",
+   "text": "Search 'lots of action, some sci-fi': [ 'Star Raid', 'Iron Storm', 'Speed Chase' ]\nYou liked Star Raid and Robot Hearts, try: [ 'Iron Storm', 'Galaxy Kids', 'Speed Chase' ]\n"
+  }
+ ],
+ "c7bd6affcbe430f1e758a86fae53dea25fa150e2": [
+  {
+   "kind": "stdout",
+   "text": "[ 'd', 'b', 'c', 'a' ]\n"
+  }
+ ],
+ "c8d161246ab0e254daed05b22abe9998ff69ce24": [
+  {
+   "kind": "stdout",
+   "text": "a + b = [8, 9]\n2 × a = [4, 12]\nwith NumPy: [8 9] [ 4 12]\n"
+  }
+ ],
+ "cf7b12cec396faf297f70fbc96f9b88b4c595389": [
+  {
+   "kind": "stdout",
+   "text": "\"30000\" → 30000\n\"₹21,000\" → 21000\n\" 9500 \" → 9500\n\"\" → null\n"
+  }
+ ],
+ "d087fb8d25da09a617896b78182616403b62fe31": [
+  {
+   "kind": "stdout",
+   "text": "name = Asha\nmaths = 91\nscience = 84\n"
+  }
+ ],
+ "d437925edabf359dc7df5bd8da49012093b01352": [
+  {
+   "kind": "stdout",
+   "text": "A: mean 70  std dev 1.4\nB: mean 70  std dev 22.4\n"
+  }
+ ],
+ "d916f2edc5a0530da95d08ffc4cadfe0753181ee": [
+  {
+   "kind": "stdout",
+   "text": "baseline (average)   validation error 7719\nrate per sq ft       validation error 4347\n3 neighbours         validation error 4233\n5 neighbours         validation error 4100\n\nchosen: 5 neighbours\ntest error: 3410\n"
+  }
+ ],
+ "dbcf9f4d3bc1a8c7147eb3cbd5b6e562b69c6241": [
+  {
+   "kind": "stdout",
+   "text": "Learned rule: pass if hours >= 4\nMistakes on the past data: 1\n"
+  }
+ ],
+ "dea76f113f564881dad1194dbac1eb9af5b34759": [
+  {
+   "kind": "stdout",
+   "text": "Ravi 1\nSam 0.96\nTara 0.38\n"
+  }
+ ],
+ "dee91907552bb5726cd399ea0bafb926cb4cc9d2": [
+  {
+   "kind": "stdout",
+   "text": "5 rows\n{ area: 'Lakeview', size_sqft: '1200', bedrooms: '2', furnished: 'yes', rent: '30000' }\n"
+  }
+ ],
+ "e02f02de585d167813a5a987b346676b021c93dc": [
+  {
+   "kind": "stdout",
+   "text": "length of [3, 4] = 5.0\nlength of [1, 2, 2] = 3.0\n"
+  }
+ ],
+ "e13ad0108db5278524b3796470f945441a7adca6": [
+  {
+   "kind": "stdout",
+   "text": "  5000–9999  | █ 1\n 10000–14999 | ██ 2\n 15000–19999 | ██ 2\n 20000–24999 | ██ 2\n 25000–29999 |  0\n 30000–34999 | ███ 3\n"
+  }
+ ],
+ "e1ba0d8b2bf017ed72316ec254c9bdb933562ecf": [
+  {
+   "kind": "stdout",
+   "text": "Asha is 1.0 away\nBen is 4.24 away\nChitra is 1.0 away\n"
+  }
+ ],
+ "e2a3fd87870e95bfb2c6351e2088b43780fb1206": [
+  {
+   "kind": "stdout",
+   "text": "length of [ 3, 4 ] = 5\nlength of [ 1, 2, 2 ] = 3\n"
+  }
+ ],
+ "e4d9b1f6019ed5f0cd8fd64e7bbeea81a7b03da1": [
+  {
+   "kind": "stdout",
+   "text": "{'area': 'Lakeview', 'size_sqft': 1200, 'rent': 30000}\n{'area': 'Old Town', 'size_sqft': 650, 'rent': 13000}\n{'area': 'Riverside', 'size_sqft': 925.0, 'rent': 21000}\n{'area': 'Lakeview', 'size_sqft': 1600, 'rent': 33000}\n{'area': 'Station Road', 'size_sqft': 500, 'rent': 9500}\n{'area': 'Hillside', 'size_sqft': 925.0, 'rent': 24000}\n"
+  }
+ ],
+ "ecae2b19ad252cc597c05729cfbcf198a4fa027a": [
+  {
+   "kind": "stdout",
+   "text": "retniop\n"
+  }
+ ],
+ "f1e980253b225881480deeb7f343a447487c8206": [
+  {
+   "kind": "stdout",
+   "text": "40\n60\n"
+  }
+ ],
+ "f1f9a57dc92a2ab626fc6baf63d3b0eda22e601c": [
+  {
+   "kind": "stdout",
+   "text": "errors: [2000, 3000, 500]\nMAE:    1833\n"
+  }
+ ],
+ "f9ec94f28ff0a4abc63ad02e053a5dbb69c1eea9": [
+  {
+   "kind": "stdout",
+   "text": "change -2 | current 1 | best 3\nchange 5 | current 6 | best 6\nchange -6 | current 0 | best 6\nchange 4 | current 4 | best 6\nchange 2 | current 6 | best 6\nlargest total gain: 6\n"
+  }
+ ],
+ "fa21e332a8f37bed07c1b5a8349a1502e5b8d554": [
+  {
+   "kind": "stdout",
+   "text": "90\n75\n"
+  }
+ ],
+ "fb2e0281335e29dae2b97343421269011c069600": [
+  {
+   "kind": "stdout",
+   "text": "error on training rows: 0\nerror on new rows:      5594\n"
+  }
+ ],
+ "fdd45920df26b471bdea26e5a480381cc2b2502c": [
+  {
+   "kind": "stdout",
+   "text": "[85 75 92]\n"
+  }
+ ]
+}

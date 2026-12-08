@@ -1,0 +1,544 @@
+export const parseSteps = (() => {
+  const header = ["area", "size_sqft", "bedrooms", "furnished", "rent"];
+  const array = ["Lakeview", "1200", "2", "yes", "30000"];
+  const steps = [
+    { array, note: `The line "Lakeview,1200,2,yes,30000" split at every comma gives 5 cells. The header line gave 5 names. Pair them up by position.` },
+  ];
+  const row = [];
+  for (let i = 0; i < array.length; i++) {
+    row.push(`${header[i]}: "${array[i]}"`);
+    steps.push({
+      array,
+      pointers: { i },
+      active: [i],
+      done: [...Array(i).keys()],
+      vars: { column: header[i], value: `"${array[i]}"` },
+      note: `Cell ${i} belongs to column ${i} of the header, "${header[i]}". So this row's ${header[i]} is "${array[i]}".`,
+    });
+  }
+  steps.push({ array, found: [0, 1, 2, 3, 4], note: `Done: { ${row.join(", ")} }. Notice the quotes: every value is still text, even 1200. We fix that next.` });
+  return steps;
+})();
+
+Every ML project starts the same way: **get the data into your program**. Most datasets arrive as a **CSV file**, a plain text file where each line is one row and commas separate the columns. In this module you'll work with one dataset all the way through: flat rental listings (made up, but shaped like real ones). This lesson turns CSV text into rows you can work with.
+
+<KeyTerms
+  terms={[
+    { term: "Dataset", def: "A collection of examples, usually a table: one row per example, one column per feature." },
+    { term: "CSV", def: "\"Comma-separated values\": a text format for tables. One line per row, commas between columns." },
+    { term: "Header", def: "The first line of a CSV, holding the column names." },
+    { term: "Row (record)", def: "One example, like one flat listing." },
+    { term: "Column", def: "One feature for every row, like rent or size." },
+    { term: "Parse", def: "Turn raw text into a structure your code can use." },
+  ]}
+/>
+
+## What a CSV looks like
+
+```text
+area,size_sqft,bedrooms,furnished,rent
+Lakeview,1200,2,yes,30000
+Old Town,650,1,no,13000
+Riverside,900,2,no,21000
+```
+
+The first line is the **header**. Each line after it is one flat. To turn a line into a row, split it at the commas and pair each piece with the header name in the same position:
+
+<ArrayTrace title="Parsing one line" steps={parseSteps} />
+
+## Reading a whole CSV
+
+<Run title="CSV text to rows">
+
+```python
+import csv, io
+
+text = """area,size_sqft,bedrooms,furnished,rent
+Lakeview,1200,2,yes,30000
+Old Town,650,1,no,13000
+Riverside,900,2,no,21000
+Hillside,1100,2,yes,24000
+Station Road,500,1,no,9500"""
+
+rows = list(csv.DictReader(io.StringIO(text)))
+print(len(rows), "rows")
+print(rows[0])
+```
+
+```js
+const text = `area,size_sqft,bedrooms,furnished,rent
+Lakeview,1200,2,yes,30000
+Old Town,650,1,no,13000
+Riverside,900,2,no,21000
+Hillside,1100,2,yes,24000
+Station Road,500,1,no,9500`;
+
+const lines = text.trim().split("\n");
+const header = lines[0].split(",");
+const rows = lines.slice(1).map((line) => {
+  const cells = line.split(",");
+  const row = {};
+  header.forEach((name, i) => {
+    row[name] = cells[i];
+  });
+  return row;
+});
+
+console.log(rows.length, "rows");
+console.log(rows[0]);
+```
+
+</Run>
+
+<Py>`csv.DictReader` does the splitting and pairing for you, and gives one dictionary per row. `io.StringIO(text)` lets it read a string as if it were a file. With a real file you'd write `open("rentals.csv")` instead.</Py>
+<Js>JavaScript has no built-in CSV reader, so we split ourselves: first into lines, then each line into cells. In a web page you'd get the text with `await (await fetch("rentals.csv")).text()`.</Js>
+
+<Callout type="warning" title="Commas inside values">
+A value like `"Sharma, Ravi"` contains a comma, so CSV files wrap it in quotes. A plain split breaks it in two. <Py>The `csv` module handles quotes correctly, so always use it.</Py><Js>For real files with quotes, use a CSV library such as Papa Parse. Our split is fine for simple data like this.</Js>
+</Callout>
+
+## Text is not a number
+
+Look at the output above: `'1200'` has quotes around it. A CSV is text, so **every value comes in as text**, even numbers. Try to do maths with them and things go wrong quietly:
+
+<Run title="Why we convert">
+
+```python
+rents = ["30000", "13000", "9500"]
+
+print(max(rents))        # compares like words in a dictionary!
+print(rents[0] + rents[1])
+
+numbers = [int(r) for r in rents]
+print(max(numbers))
+print(numbers[0] + numbers[1])
+```
+
+```js
+const rents = ["30000", "13000", "9500"];
+
+console.log([...rents].sort().at(-1)); // compares like words in a dictionary!
+console.log(rents[0] + rents[1]);
+
+const numbers = rents.map(Number);
+console.log(Math.max(...numbers));
+console.log(numbers[0] + numbers[1]);
+```
+
+</Run>
+
+"9500" comes out as the biggest because text is compared letter by letter, and "9" comes after "3". And adding two texts glues them together. So right after loading, **convert the number columns**:
+
+<Run title="Convert the number columns">
+
+```python
+import csv, io
+
+text = """area,size_sqft,bedrooms,furnished,rent
+Lakeview,1200,2,yes,30000
+Old Town,650,1,no,13000
+Riverside,900,2,no,21000"""
+
+rows = list(csv.DictReader(io.StringIO(text)))
+for row in rows:
+    row["size_sqft"] = int(row["size_sqft"])
+    row["bedrooms"] = int(row["bedrooms"])
+    row["rent"] = int(row["rent"])
+
+print(rows[0])
+print("Total rent:", sum(row["rent"] for row in rows))
+```
+
+```js
+const text = `area,size_sqft,bedrooms,furnished,rent
+Lakeview,1200,2,yes,30000
+Old Town,650,1,no,13000
+Riverside,900,2,no,21000`;
+
+const [headerLine, ...lines] = text.trim().split("\n");
+const header = headerLine.split(",");
+const rows = lines.map((line) => {
+  const cells = line.split(",");
+  return Object.fromEntries(header.map((name, i) => [name, cells[i]]));
+});
+
+for (const row of rows) {
+  row.size_sqft = Number(row.size_sqft);
+  row.bedrooms = Number(row.bedrooms);
+  row.rent = Number(row.rent);
+}
+
+console.log(rows[0]);
+console.log("Total rent:", rows.reduce((sum, row) => sum + row.rent, 0));
+```
+
+</Run>
+
+## Columns and rows
+
+Once the data is loaded, two moves cover most of what you'll do: **take one column**, and **keep only some rows**.
+
+<Run title="Select and filter">
+
+```python
+rows = [
+    {"area": "Lakeview",  "size_sqft": 1200, "furnished": "yes", "rent": 30000},
+    {"area": "Old Town",  "size_sqft": 650,  "furnished": "no",  "rent": 13000},
+    {"area": "Riverside", "size_sqft": 900,  "furnished": "no",  "rent": 21000},
+    {"area": "Hillside",  "size_sqft": 1100, "furnished": "yes", "rent": 24000},
+]
+
+rents = [row["rent"] for row in rows]                     # one column
+furnished = [row for row in rows if row["furnished"] == "yes"]  # some rows
+
+print("Rents:", rents)
+print("Furnished:", [row["area"] for row in furnished])
+```
+
+```js
+const rows = [
+  { area: "Lakeview",  size_sqft: 1200, furnished: "yes", rent: 30000 },
+  { area: "Old Town",  size_sqft: 650,  furnished: "no",  rent: 13000 },
+  { area: "Riverside", size_sqft: 900,  furnished: "no",  rent: 21000 },
+  { area: "Hillside",  size_sqft: 1100, furnished: "yes", rent: 24000 },
+];
+
+const rents = rows.map((row) => row.rent);                       // one column
+const furnished = rows.filter((row) => row.furnished === "yes"); // some rows
+
+console.log("Rents:", rents);
+console.log("Furnished:", furnished.map((row) => row.area));
+```
+
+</Run>
+
+<Py>
+
+### The pandas way
+
+Real projects in Python use **pandas**, a library built for tables. It reads the CSV, guesses the number columns for you, and makes column and row selection short. (The first run takes a few seconds while pandas loads.)
+
+<Run title="Load with pandas">
+
+```python
+import io
+import pandas as pd
+
+text = """area,size_sqft,bedrooms,furnished,rent
+Lakeview,1200,2,yes,30000
+Old Town,650,1,no,13000
+Riverside,900,2,no,21000
+Hillside,1100,2,yes,24000
+Station Road,500,1,no,9500"""
+
+df = pd.read_csv(io.StringIO(text))   # df = "data frame", a table
+print(df.shape)                      # (rows, columns)
+print(df.dtypes)                     # the type of each column
+print(df["rent"].tolist())           # one column
+print(df[df["furnished"] == "yes"])  # some rows
+```
+
+</Run>
+
+You'll see pandas next to the plain-Python way through this module. Learn the plain way first: it shows what pandas does for you.
+
+</Py>
+
+<Quiz
+  questions={[
+    {
+      q: "In a CSV file, what does the first line usually hold?",
+      options: ["The column names", "The first example", "The number of rows", "The file name"],
+      answer: 0,
+      why: "The first line is the header: the names of the columns, in order.",
+    },
+    {
+      q: "After loading a CSV, the rent column holds values like \"9500\" and \"30000\". What does taking the max give?",
+      options: ["`\"30000\"`", "`\"9500\"`", "An error", "`30000`"],
+      answer: 1,
+      why: "They're still text, compared letter by letter: \"9\" comes after \"3\", so \"9500\" wins. Convert to numbers first.",
+    },
+    {
+      q: "The header is area,rent,size and a line is Hillside,24000,1100. What is this row's size?",
+      options: ["`Hillside`", "`24000`", "`1100`", "There's no way to know"],
+      answer: 2,
+      why: "Pair by position: the third name, size, goes with the third cell, 1100.",
+    },
+    {
+      q: "You want only the flats with rent under 20,000. Is that selecting a column or filtering rows?",
+      options: ["Filtering rows", "Selecting a column", "Both", "Neither"],
+      answer: 0,
+      why: "You keep some rows (the cheap flats) and all their columns.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Take one column" level="easy">
+
+Given a list of rows (<Py>dictionaries</Py><Js>objects</Js>) and a column name, return a list with that column's value from every row, in order.
+
+Name it `column(rows, name)`.
+
+Example: `column([{"area": "Lakeview", "rent": 30000}, {"area": "Old Town", "rent": 13000}], "rent")` → `[30000, 13000]`.
+
+<Starter>
+
+```python
+def column(rows, name):
+    pass
+```
+
+```js
+function column(rows, name) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rows = [{"area": "Lakeview", "rent": 30000}, {"area": "Old Town", "rent": 13000}, {"area": "Hillside", "rent": 24000}]
+r = column(rows, "rent")
+assert r is not None and list(r) == [30000, 13000, 24000], f'column(rows, "rent") returned {r}, expected [30000, 13000, 24000]'
+r = column(rows, "area")
+assert list(r) == ["Lakeview", "Old Town", "Hillside"], f'column(rows, "area") returned {r}'
+assert list(column([], "rent")) == [], "no rows means an empty list"
+```
+
+```js
+const rows = [{ area: "Lakeview", rent: 30000 }, { area: "Old Town", rent: 13000 }, { area: "Hillside", rent: 24000 }];
+let r = column(rows, "rent");
+assert(JSON.stringify(r) === "[30000,13000,24000]", `column(rows, "rent") returned ${JSON.stringify(r)}, expected [30000,13000,24000]`);
+r = column(rows, "area");
+assert(JSON.stringify(r) === '["Lakeview","Old Town","Hillside"]', `column(rows, "area") returned ${JSON.stringify(r)}`);
+assert(JSON.stringify(column([], "rent")) === "[]", "no rows means an empty array");
+```
+
+</Tests>
+
+<Hint>
+<Py>The column name is in a variable, so use `row[name]`, not `row["name"]`.</Py>
+<Js>The column name is in a variable, so use `row[name]`, not `row.name`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def column(rows, name):
+    return [row[name] for row in rows]
+```
+
+```js
+function column(rows, name) {
+  return rows.map((row) => row[name]);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Parse a CSV" level="medium">
+
+Write your own CSV reader. Take the CSV text and return a list of rows, one <Py>dictionary</Py><Js>object</Js> per line after the header, with the header names as keys. Keep every value as text, but **remove spaces** around each name and value. Skip empty lines. Assume no value contains a comma.
+
+<Py>Don't use the `csv` module this time.</Py>
+
+<Py>Name it `parse_csv(text)`.</Py>
+<Js>Name it `parseCsv(text)`.</Js>
+
+Example: `"name, age\nAsha, 21\n"` → `[{"name": "Asha", "age": "21"}]`
+
+<Starter>
+
+```python
+def parse_csv(text):
+    pass
+```
+
+```js
+function parseCsv(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = parse_csv("name, age\nAsha, 21\n")
+assert r is not None and list(r) == [{"name": "Asha", "age": "21"}], f"parse_csv('name, age\\nAsha, 21\\n') returned {r}"
+text = "area,rent\nLakeview,30000\n\nOld Town , 13000\n"
+r = parse_csv(text)
+want = [{"area": "Lakeview", "rent": "30000"}, {"area": "Old Town", "rent": "13000"}]
+assert list(r) == want, f"expected {want}, got {r}. Did you skip the empty line and strip the spaces?"
+assert list(parse_csv("a,b\n")) == [], "a CSV with only a header has no rows"
+```
+
+```js
+let r = parseCsv("name, age\nAsha, 21\n");
+assert(JSON.stringify(r) === '[{"name":"Asha","age":"21"}]', `parseCsv("name, age\\nAsha, 21\\n") returned ${JSON.stringify(r)}`);
+r = parseCsv("area,rent\nLakeview,30000\n\nOld Town , 13000\n");
+const want = '[{"area":"Lakeview","rent":"30000"},{"area":"Old Town","rent":"13000"}]';
+assert(JSON.stringify(r) === want, `expected ${want}, got ${JSON.stringify(r)}. Did you skip the empty line and trim the spaces?`);
+assert(JSON.stringify(parseCsv("a,b\n")) === "[]", "a CSV with only a header has no rows");
+```
+
+</Tests>
+
+<Hint>Split the text into lines and drop the ones that are empty (after removing spaces). The first remaining line is the header.</Hint>
+
+<Hint>
+<Py>For each other line: `cells = [c.strip() for c in line.split(",")]`, then `dict(zip(header, cells))` pairs names with cells.</Py>
+<Js>For each other line: `const cells = line.split(",").map((c) => c.trim())`, then `Object.fromEntries(header.map((name, i) => [name, cells[i]]))`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def parse_csv(text):
+    lines = [line for line in text.split("\n") if line.strip()]
+    header = [name.strip() for name in lines[0].split(",")]
+    rows = []
+    for line in lines[1:]:
+        cells = [cell.strip() for cell in line.split(",")]
+        rows.append(dict(zip(header, cells)))
+    return rows
+```
+
+```js
+function parseCsv(text) {
+  const lines = text.split("\n").filter((line) => line.trim() !== "");
+  const header = lines[0].split(",").map((name) => name.trim());
+  return lines.slice(1).map((line) => {
+    const cells = line.split(",").map((cell) => cell.trim());
+    return Object.fromEntries(header.map((name, i) => [name, cells[i]]));
+  });
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Numbers where they belong" level="hard">
+
+After parsing, every value is text. Write a function that takes those rows and returns **new** rows where:
+
+- a value that is a valid number becomes a number (`"1200"` → `1200`, `"2.5"` → `2.5`, `"-3"` → `-3`);
+- an empty value `""` becomes <Py>`None`</Py><Js>`null`</Js> (it's missing, not zero!);
+- anything else stays as text (`"yes"`, `"Old Town"`, `"12abc"`).
+
+Don't change the rows you were given.
+
+<Py>Name it `convert_types(rows)`.</Py>
+<Js>Name it `convertTypes(rows)`.</Js>
+
+<Starter>
+
+```python
+def convert_types(rows):
+    pass
+```
+
+```js
+function convertTypes(rows) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rows = [
+    {"area": "Lakeview", "size_sqft": "1200", "rent": "30000", "rating": "4.5"},
+    {"area": "Old Town", "size_sqft": "", "rent": "13000", "rating": "-1"},
+    {"area": "12abc", "size_sqft": "900", "rent": "", "rating": "3"},
+]
+r = convert_types(rows)
+assert r is not None, "return the new rows"
+r = list(r)
+want = {"area": "Lakeview", "size_sqft": 1200, "rent": 30000, "rating": 4.5}
+assert r[0] == want and not isinstance(r[0]["rent"], str), f"first row: expected {want}, got {r[0]}"
+assert r[1]["size_sqft"] is None, f'an empty value should become None, got {r[1]["size_sqft"]!r}'
+assert r[1]["rating"] == -1, f'"-1" should become -1, got {r[1]["rating"]!r}'
+assert r[2]["area"] == "12abc", f'"12abc" is not a number, it should stay text, got {r[2]["area"]!r}'
+assert r[2]["rent"] is None, f'an empty rent should become None, got {r[2]["rent"]!r}'
+assert rows[0]["rent"] == "30000", "the original rows were changed. Build new dictionaries instead."
+```
+
+```js
+const rows = [
+  { area: "Lakeview", size_sqft: "1200", rent: "30000", rating: "4.5" },
+  { area: "Old Town", size_sqft: "", rent: "13000", rating: "-1" },
+  { area: "12abc", size_sqft: "900", rent: "", rating: "3" },
+];
+const r = convertTypes(rows);
+assert(Array.isArray(r), "return the new rows");
+const want = { area: "Lakeview", size_sqft: 1200, rent: 30000, rating: 4.5 };
+assert(JSON.stringify(r[0]) === JSON.stringify(want), `first row: expected ${JSON.stringify(want)}, got ${JSON.stringify(r[0])}`);
+assert(r[1].size_sqft === null, `an empty value should become null, got ${JSON.stringify(r[1].size_sqft)}. Careful: Number("") is 0!`);
+assert(r[1].rating === -1, `"-1" should become -1, got ${JSON.stringify(r[1].rating)}`);
+assert(r[2].area === "12abc", `"12abc" is not a number, it should stay text, got ${JSON.stringify(r[2].area)}`);
+assert(r[2].rent === null, `an empty rent should become null, got ${JSON.stringify(r[2].rent)}`);
+assert(rows[0].rent === "30000", "the original rows were changed. Build new objects instead.");
+```
+
+</Tests>
+
+<Hint>Write a helper that converts **one** value, then use it on every value of every row, building new <Py>dictionaries</Py><Js>objects</Js>.</Hint>
+
+<Hint>
+<Py>Check for `""` first. Then try `float(value)` inside `try: … except ValueError:`; if it fails, keep the text. To keep whole numbers as `int`, use `int(value)` when it works, and `float` otherwise.</Py>
+<Js>Check for `""` first (because `Number("")` is `0`). Then `const n = Number(value)`; if `Number.isNaN(n)`, keep the text, otherwise use `n`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def convert_types(rows):
+    def convert(value):
+        if value == "":
+            return None
+        try:
+            return int(value)
+        except ValueError:
+            pass
+        try:
+            return float(value)
+        except ValueError:
+            return value
+
+    return [{key: convert(value) for key, value in row.items()} for row in rows]
+```
+
+```js
+function convertTypes(rows) {
+  const convert = (value) => {
+    if (value.trim() === "") return null;
+    const n = Number(value);
+    return Number.isNaN(n) ? value : n;
+  };
+  return rows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, convert(value)])));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **CSV** is a text table: a header line of names, then one line per row, commas between columns.
+- Parsing = split into lines, split each line at commas, **pair cells with header names** by position.
+- Every value starts as **text**: convert number columns before doing maths, and treat empty values as **missing**, not 0.
+- Most work is **taking a column** or **filtering rows**.
+
+</Callout>

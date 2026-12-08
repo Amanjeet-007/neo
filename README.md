@@ -1,4 +1,4 @@
-# Neo: projects showcase + community room
+# Neo: projects showcase, learning paths + community room
 
 Next.js 16 · Supabase · Clerk · Tailwind v4 · light/dark theme
 
@@ -7,12 +7,15 @@ Next.js 16 · Supabase · Clerk · Tailwind v4 · light/dark theme
 1. `npm install`
 2. **Supabase**: create a project (one for dev, one for prod). Open the SQL editor and run `supabase/migrations/0001_init.sql`.
    It creates the tables, the RLS policies, realtime on `chat_messages`, and the public `project-media` storage bucket.
+   Then run `supabase/migrations/0002_learn_progress.sql` (saved learning progress for signed-in learners).
 3. **Clerk**: create an application with Email enabled (code or password). Copy the keys.
 4. Copy `.env.example` → `.env.development.local` (dev keys) and `.env.production.local` (prod keys).
    - `npm run dev` automatically uses the dev file. `npm run build` / `npm start` use the prod file.
    - On Vercel, set the same variables per environment.
 5. Put your email in `ADMIN_EMAILS`. Alternatively, set `publicMetadata.role = "admin"` on your user in Clerk.
 6. `npm run dev` → sign in → `/admin` → **New project**.
+
+Code in lessons runs in the learner’s browser (Pyodide and Web Workers in `public/learn/`, loaded from the jsDelivr CDN). Nothing runs on our server.
 
 Known issues and ideas for what to build next: [docs/ideas-and-issues.md](docs/ideas-and-issues.md).
 
@@ -21,6 +24,10 @@ Known issues and ideas for what to build next: [docs/ideas-and-issues.md](docs/i
 | Route | What |
 |---|---|
 | `/` | Hero, featured projects, all projects |
+| `/learn` | Learning paths (AI & ML, DSA). Plan: [docs/learn-plan.md](docs/learn-plan.md) |
+| `/learn/[track]` | Path overview, Python/JavaScript picker, syllabus with progress |
+| `/learn/[track]/[variant]/[lesson]` | Lesson: key terms, runnable code, quiz, graded tasks |
+| `/learn/me` | My learning: streak, activity calendar, progress per path. Guests: saved in the browser; signed in: synced to the account |
 | `/projects?kind=extension` | Filterable list |
 | `/projects/[slug]` | Cover, links, about, gallery, features, how-to-use, recent community mentions |
 | `/projects/[slug]/plans` | Plans from `project_plans` (shows "Pro coming soon" while there are none) |
@@ -41,6 +48,8 @@ src/
     chat/          types · mention.ts (pure, shared) · ChatRepository · ChatService · actions · components/
     plans/         types · PlanRepository · PlanService · components (future)
     media/         MediaService (Supabase Storage uploads) · actions
+    learn/         catalog (tracks from src/content/learn) · code runners · progress store · lesson components
+  content/learn/   Lesson MDX files and track.ts syllabi. How to write one: docs/learn-authoring.md
   app/             routes only: they call services, render module components
 ```
 

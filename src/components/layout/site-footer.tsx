@@ -11,6 +11,7 @@ export function SiteFooter() {
           maintained in public
         </p>
         <div className="flex gap-4">
+          <Link href="/learn" className="hover:text-fg">Learn</Link>
           <Link href="/projects" className="hover:text-fg">Projects</Link>
           <Link href="/community" className="hover:text-fg">Community</Link>
         </div>

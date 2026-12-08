@@ -1,0 +1,426 @@
+How does a model "learn"? It starts with bad weights, measures how wrong it is (the **error**), and then nudges each weight a little in the direction that makes the error **smaller**. Repeat thousands of times. To know which direction is "smaller", you need one idea: the **slope**. This lesson builds it up from a straight line to the method that trains almost every model today, **gradient descent**.
+
+<KeyTerms
+  terms={[
+    { term: "Slope", def: "How much y changes when x goes up by 1. Rise ÷ run." },
+    { term: "Function", def: "A rule that turns an input x into an output, like f(x) = x²." },
+    { term: "Derivative", def: "The slope of a curve at one exact point. It says which way is uphill and how steep it is." },
+    { term: "Minimum", def: "The lowest point of a curve. For an error curve, the best possible weights." },
+    { term: "Gradient descent", def: "Repeatedly take a small step downhill: x = x − learning rate × slope." },
+    { term: "Learning rate", def: "How big each downhill step is. Too small is slow; too big overshoots." },
+  ]}
+/>
+
+## The slope of a straight line
+
+A taxi charges ₹50 to start and ₹15 per km. After 0 km you pay ₹50; after 10 km you pay ₹200. The **slope** is how much the price rises for each extra km:
+
+<div className="not-prose my-4 rounded-xl border border-border bg-surface px-4 py-3 text-center font-mono text-sm">
+  slope = rise ÷ run = (200 − 50) ÷ (10 − 0) = 15
+</div>
+
+- **Positive** slope: the line goes **up** as x grows.
+- **Negative** slope: it goes **down**.
+- **Zero** slope: it's **flat**.
+
+## Curves: a different slope at every point
+
+Now picture a model with a single weight `x`. Its error is `f(x) = (x − 3)²`. The error is smallest, 0, when `x = 3`; that's the weight we want to find. But a curve's steepness changes as you move along it:
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <svg viewBox="0 0 270 250" className="mx-auto block w-full max-w-sm" role="img" aria-label="The curve f(x) = (x − 3) squared for x from 0 to 6. At x = 1 the curve slopes down with slope −4; at x = 5 it slopes up with slope +4; at the bottom, x = 3, the slope is 0.">
+    <g style={{ stroke: "var(--border)" }} strokeWidth="1">
+      <line x1="30" y1="210" x2="30" y2="20" />
+      <line x1="30" y1="210" x2="250" y2="210" />
+      <line x1="65" y1="207" x2="65" y2="213" />
+      <line x1="135" y1="207" x2="135" y2="213" />
+      <line x1="205" y1="207" x2="205" y2="213" />
+    </g>
+    <g style={{ fill: "var(--muted)" }} fontSize="10" fontFamily="var(--font-mono)">
+      <text x="65" y="226" textAnchor="middle">1</text>
+      <text x="135" y="226" textAnchor="middle">3</text>
+      <text x="205" y="226" textAnchor="middle">5</text>
+      <text x="250" y="243" textAnchor="end">weight x →</text>
+      <text x="36" y="26">↑ error</text>
+    </g>
+    <path d="M 30 30 Q 135 390 240 30" fill="none" strokeWidth="2.5" style={{ stroke: "var(--fg)" }} />
+    <line x1="30" y1="50" x2="100" y2="210" strokeWidth="2" strokeDasharray="5 4" style={{ stroke: "var(--accent)" }} />
+    <line x1="170" y1="210" x2="240" y2="50" strokeWidth="2" strokeDasharray="5 4" style={{ stroke: "var(--accent)" }} />
+    <line x1="100" y1="210" x2="170" y2="210" strokeWidth="3" style={{ stroke: "var(--accent)" }} />
+    <g style={{ fill: "var(--accent)" }}>
+      <circle cx="65" cy="130" r="4.5" />
+      <circle cx="205" cy="130" r="4.5" />
+      <circle cx="135" cy="210" r="4.5" />
+    </g>
+    <g style={{ fill: "var(--fg)" }} fontSize="11" fontWeight="600">
+      <text x="72" y="126">slope −4</text>
+      <text x="198" y="126" textAnchor="end">slope +4</text>
+      <text x="135" y="198" textAnchor="middle">slope 0</text>
+    </g>
+  </svg>
+</figure>
+
+- Left of the bottom, the slope is **negative**: going right makes the error smaller.
+- Right of the bottom, it's **positive**: going left makes the error smaller.
+- At the bottom it's **0**: we've arrived.
+
+The slope at one exact point is called the **derivative**. You don't need calculus rules to find it: just look a **tiny** step to each side and do rise ÷ run.
+
+<Run title="Measure the slope anywhere">
+
+```python
+def f(x):
+    return (x - 3) ** 2
+
+def slope_at(x, h=0.0001):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+for x in [0, 1, 2, 3, 4, 5]:
+    print(f"x = {x}   error = {f(x):>2}   slope = {slope_at(x):+.2f}")
+```
+
+```js
+const f = (x) => (x - 3) ** 2;
+
+const slopeAt = (x, h = 0.0001) => (f(x + h) - f(x - h)) / (2 * h);
+
+for (const x of [0, 1, 2, 3, 4, 5]) {
+  const s = slopeAt(x);
+  console.log(`x = ${x}   error = ${String(f(x)).padStart(2)}   slope = ${s >= 0 ? "+" : ""}${s.toFixed(2)}`);
+}
+```
+
+</Run>
+
+The slope also tells you **how far** you are: it's steep far from the bottom and gentle close to it.
+
+## Walk downhill: gradient descent
+
+Here's the whole learning recipe:
+
+1. Start with any guess for `x`.
+2. Measure the slope there.
+3. Step the **opposite** way: `x = x − learning_rate × slope`.
+4. Repeat.
+
+If the slope is negative, subtracting it moves `x` **right**; if it's positive, `x` moves **left**. Either way, it goes downhill.
+
+<Run title="Gradient descent">
+
+```python
+def f(x):
+    return (x - 3) ** 2
+
+def slope_at(x, h=0.0001):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+x = 0.0
+learning_rate = 0.1
+for step in range(1, 21):
+    x = x - learning_rate * slope_at(x)
+    if step <= 5 or step % 5 == 0:
+        print(f"step {step:>2}:  x = {x:.4f}   error = {f(x):.4f}")
+```
+
+```js
+const f = (x) => (x - 3) ** 2;
+const slopeAt = (x, h = 0.0001) => (f(x + h) - f(x - h)) / (2 * h);
+
+let x = 0;
+const learningRate = 0.1;
+for (let step = 1; step <= 20; step++) {
+  x = x - learningRate * slopeAt(x);
+  if (step <= 5 || step % 5 === 0) {
+    console.log(`step ${String(step).padStart(2)}:  x = ${x.toFixed(4)}   error = ${f(x).toFixed(4)}`);
+  }
+}
+```
+
+</Run>
+
+`x` creeps towards 3 and the error towards 0. Nobody told the program the answer was 3; it found it by following the slope.
+
+<Callout type="tip" title="Try it">
+Change the learning rate to **0.9** and run it again: `x` jumps from side to side but still settles. Now try **1.1**: every step overshoots further and the error explodes. Choosing the learning rate is a real job in ML.
+</Callout>
+
+<Callout type="why">
+A real model has thousands or millions of weights, and the error depends on all of them. The idea doesn't change: measure the slope for **each** weight (all those slopes together are called the **gradient**) and nudge every weight downhill at once. That's how linear regression, neural networks and large language models are trained.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "A line goes through (1, 2) and (3, 8). What is its slope?",
+      options: ["`6`", "`3`", "`2`", "`1/3`"],
+      answer: 1,
+      why: "Rise ÷ run = (8 − 2) ÷ (3 − 1) = 6 ÷ 2 = 3.",
+    },
+    {
+      q: "At the very bottom of an error curve, what is the slope?",
+      options: ["Very large", "Negative", "0", "1"],
+      answer: 2,
+      why: "At the minimum the curve is flat for a moment, so the slope is 0. That's how gradient descent knows to stop moving.",
+    },
+    {
+      q: "The slope at the current weight is +2. Which way should the weight move to lower the error?",
+      options: ["Increase it", "Decrease it", "Leave it", "It depends on the learning rate"],
+      answer: 1,
+      why: "A positive slope means the error goes up as the weight goes up, so go the other way: x − learning rate × 2 makes x smaller.",
+    },
+    {
+      q: "Gradient descent keeps overshooting and the error grows every step. What is the most likely fix?",
+      options: ["A smaller learning rate", "A bigger learning rate", "More steps", "Start at 0"],
+      answer: 0,
+      why: "Steps that are too big jump over the bottom and land higher each time. Smaller steps fix it.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Slope between two points" level="easy">
+
+Each point is a pair `[x, y]`. Return the slope of the straight line through the two points: rise ÷ run. The two points never have the same x.
+
+Name it `slope(p, q)`.
+
+Example: `[0, 50]` and `[10, 200]` → `15`.
+
+<Starter>
+
+```python
+def slope(p, q):
+    pass
+```
+
+```js
+function slope(p, q) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = slope([0, 50], [10, 200])
+assert r == 15, f"slope([0, 50], [10, 200]) returned {r}, expected 15"
+r = slope([1, 8], [3, 2])
+assert r == -3, f"slope([1, 8], [3, 2]) returned {r}, expected -3 (the line goes down)"
+r = slope([0, 5], [4, 5])
+assert r == 0, f"slope([0, 5], [4, 5]) returned {r}, expected 0 (flat)"
+r = slope([3, 8], [1, 2])
+assert r == 3, f"the order of the points shouldn't matter: slope([3, 8], [1, 2]) returned {r}, expected 3"
+```
+
+```js
+let r = slope([0, 50], [10, 200]);
+assert(r === 15, `slope([0, 50], [10, 200]) returned ${r}, expected 15`);
+r = slope([1, 8], [3, 2]);
+assert(r === -3, `slope([1, 8], [3, 2]) returned ${r}, expected -3 (the line goes down)`);
+r = slope([0, 5], [4, 5]);
+assert(r === 0, `slope([0, 5], [4, 5]) returned ${r}, expected 0 (flat)`);
+r = slope([3, 8], [1, 2]);
+assert(r === 3, `the order of the points shouldn't matter: slope([3, 8], [1, 2]) returned ${r}, expected 3`);
+```
+
+</Tests>
+
+<Hint>`p[0]` is the first point's x and `p[1]` its y. Rise is the change in y, run is the change in x.</Hint>
+
+<Solution>
+
+```python
+def slope(p, q):
+    return (q[1] - p[1]) / (q[0] - p[0])
+```
+
+```js
+function slope(p, q) {
+  return (q[1] - p[1]) / (q[0] - p[0]);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Slope of any function" level="medium">
+
+Write a function that takes **another function** `f` and a number `x`, and returns the slope of `f` at `x`. Use a tiny step `h = 0.00001`: look at `f(x + h)` and `f(x − h)`, then do rise ÷ run.
+
+Name it `derivative(f, x)`.
+
+Examples: the slope of x² at 3 is about `6`. The slope of 5x + 2 is `5` everywhere.
+
+<Starter>
+
+```python
+def derivative(f, x):
+    h = 0.00001
+    pass
+```
+
+```js
+function derivative(f, x) {
+  const h = 0.00001;
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def near(got, want, tol=1e-4):
+    return isinstance(got, (int, float)) and abs(got - want) < tol
+r = derivative(lambda x: x ** 2, 3)
+assert near(r, 6), f"the slope of x² at 3 should be about 6, got {r}"
+r = derivative(lambda x: (x - 3) ** 2, 1)
+assert near(r, -4), f"the slope of (x - 3)² at 1 should be about -4, got {r}"
+r = derivative(lambda x: 5 * x + 2, 100)
+assert near(r, 5), f"the slope of 5x + 2 should be 5 everywhere, got {r}"
+r = derivative(lambda x: x ** 3, 2)
+assert near(r, 12, 1e-3), f"the slope of x³ at 2 should be about 12, got {r}"
+```
+
+```js
+const near = (got, want, tol = 1e-4) => typeof got === "number" && Math.abs(got - want) < tol;
+let r = derivative((x) => x ** 2, 3);
+assert(near(r, 6), `the slope of x² at 3 should be about 6, got ${r}`);
+r = derivative((x) => (x - 3) ** 2, 1);
+assert(near(r, -4), `the slope of (x - 3)² at 1 should be about -4, got ${r}`);
+r = derivative((x) => 5 * x + 2, 100);
+assert(near(r, 5), `the slope of 5x + 2 should be 5 everywhere, got ${r}`);
+r = derivative((x) => x ** 3, 2);
+assert(near(r, 12, 1e-3), `the slope of x³ at 2 should be about 12, got ${r}`);
+```
+
+</Tests>
+
+<Hint>`f` is a function, so you can call it: `f(x + h)`.</Hint>
+
+<Hint>The two points are `(x − h, f(x − h))` and `(x + h, f(x + h))`. The run between them is `2 × h`.</Hint>
+
+<Solution>
+
+```python
+def derivative(f, x):
+    h = 0.00001
+    return (f(x + h) - f(x - h)) / (2 * h)
+```
+
+```js
+function derivative(f, x) {
+  const h = 0.00001;
+  return (f(x + h) - f(x - h)) / (2 * h);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Gradient descent" level="hard">
+
+Write the learning loop. You are given `slope_at`<Js> (called `slopeAt`)</Js>, a function that returns the slope at any `x`. Start at `start` and take `steps` steps, each one `x = x − learning_rate × slope_at(x)`. Return a **list of every position**: the start first, then the position after each step (so `steps + 1` numbers in total).
+
+<Py>Name it `gradient_descent(slope_at, start, learning_rate, steps)`.</Py>
+<Js>Name it `gradientDescent(slopeAt, start, learningRate, steps)`.</Js>
+
+Example: with the slope of `(x − 3)²`, which is `2 × (x − 3)`, starting at 0 with learning rate 0.1, the positions begin `[0, 0.6, 1.08, …]` and end close to 3.
+
+<Starter>
+
+```python
+def gradient_descent(slope_at, start, learning_rate, steps):
+    pass
+```
+
+```js
+function gradientDescent(slopeAt, start, learningRate, steps) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def near(got, want, tol=1e-9):
+    return isinstance(got, (int, float)) and abs(got - want) < tol
+s = lambda x: 2 * (x - 3)
+path = gradient_descent(s, 0, 0.1, 100)
+assert path is not None, "return the list of positions"
+path = list(path)
+assert len(path) == 101, f"100 steps should give 101 positions (the start plus one per step), got {len(path)}"
+assert path[0] == 0, f"the list should start with the start position, got {path[0]}"
+assert near(path[1], 0.6) and near(path[2], 1.08), f"the first steps should be 0.6 then 1.08, got {path[1:3]}"
+assert near(path[-1], 3, 1e-6), f"after 100 steps x should be very close to 3, got {path[-1]}"
+path = list(gradient_descent(lambda x: 2 * (x + 2), 5, 0.25, 30))
+assert near(path[-1], -2, 1e-6), f"the bottom of (x + 2)² is at -2, but the walk ended at {path[-1]}"
+path = list(gradient_descent(s, 7, 0.1, 0))
+assert path == [7], f"0 steps should give just the start, got {path}"
+```
+
+```js
+const near = (got, want, tol = 1e-9) => typeof got === "number" && Math.abs(got - want) < tol;
+const s = (x) => 2 * (x - 3);
+let path = gradientDescent(s, 0, 0.1, 100);
+assert(Array.isArray(path), "return the array of positions");
+assert(path.length === 101, `100 steps should give 101 positions (the start plus one per step), got ${path.length}`);
+assert(path[0] === 0, `the array should start with the start position, got ${path[0]}`);
+assert(near(path[1], 0.6) && near(path[2], 1.08), `the first steps should be 0.6 then 1.08, got ${JSON.stringify(path.slice(1, 3))}`);
+assert(near(path[path.length - 1], 3, 1e-6), `after 100 steps x should be very close to 3, got ${path[path.length - 1]}`);
+path = gradientDescent((x) => 2 * (x + 2), 5, 0.25, 30);
+assert(near(path[path.length - 1], -2, 1e-6), `the bottom of (x + 2)² is at -2, but the walk ended at ${path[path.length - 1]}`);
+path = gradientDescent(s, 7, 0.1, 0);
+assert(JSON.stringify(path) === "[7]", `0 steps should give just the start, got ${JSON.stringify(path)}`);
+```
+
+</Tests>
+
+<Hint>Start the list with `[start]`. Keep the current position in a variable `x`.</Hint>
+
+<Hint>Loop `steps` times. In each loop: update `x` with the formula, then add the new `x` to the list.</Hint>
+
+<Solution>
+
+```python
+def gradient_descent(slope_at, start, learning_rate, steps):
+    x = start
+    path = [x]
+    for _ in range(steps):
+        x = x - learning_rate * slope_at(x)
+        path.append(x)
+    return path
+```
+
+```js
+function gradientDescent(slopeAt, start, learningRate, steps) {
+  let x = start;
+  const path = [x];
+  for (let i = 0; i < steps; i++) {
+    x = x - learningRate * slopeAt(x);
+    path.push(x);
+  }
+  return path;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Slope** = rise ÷ run: how much the output changes per step of the input.
+- A curve's slope at one point is its **derivative**. Measure it with two very close points.
+- Negative slope: go right. Positive slope: go left. Zero: you're at the bottom.
+- **Gradient descent**: `x = x − learning rate × slope`, repeated. This is how models learn.
+
+</Callout>

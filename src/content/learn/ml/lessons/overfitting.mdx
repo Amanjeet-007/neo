@@ -1,0 +1,495 @@
+export const sweep = [
+  [1, 0, 4467], [2, 2069, 4283], [3, 2444, 3394], [4, 2510, 3071], [5, 2612, 3733], [6, 2346, 3778],
+  [7, 2631, 3807], [8, 2597, 4027], [9, 2770, 4169], [10, 3119, 4445], [11, 3323, 5145], [12, 3904, 5657],
+  [13, 4420, 6576], [14, 5044, 7023], [15, 5553, 7313], [16, 5960, 7467], [17, 6409, 7675], [18, 6922, 8067],
+];
+export const kx = (k) => 40 + ((k - 1) * 245) / 17;
+export const ey = (error) => 190 - (error / 9000) * 160;
+export const line = (column) => sweep.map((row) => `${kx(row[0])},${ey(row[column])}`).join(" ");
+
+A student memorises every question in last year's paper, answers included. On that paper they score 100. On this year's paper they are lost. A model can do exactly the same thing, and it is the most common way machine learning goes wrong. It has a name: **overfitting**.
+
+<KeyTerms
+  terms={[
+    { term: "Overfitting", def: "Learning the training rows too exactly, noise included, so new data goes badly." },
+    { term: "Underfitting", def: "A model too simple to see the pattern. It is bad on training and test alike." },
+    { term: "Noise", def: "The random part of the data that does not repeat, like one landlord asking extra." },
+    { term: "Nearest neighbours", def: "The training examples most similar to the one you are predicting." },
+    { term: "k", def: "How many neighbours the model averages." },
+  ]}
+/>
+
+## The perfect memoriser
+
+Here is a "model" that stores every training flat. Ask about a size it has seen and it repeats the rent. Anything else gets the average.
+
+<Run title="Zero training error, and useless">
+
+```python
+train = [(1065, 29800), (1390, 38500), (640, 22500), (1915, 36000), (745, 18300), (1475, 27800)]
+test  = [(1905, 40200), (1145, 32000), (1280, 26600)]
+
+memory = dict(train)
+average = sum(memory.values()) / len(memory)
+
+def predict(size):
+    return memory.get(size, average)
+
+def mae(rows):
+    return sum(abs(rent - predict(size)) for size, rent in rows) / len(rows)
+
+print("error on training rows:", round(mae(train)))
+print("error on new rows:     ", round(mae(test)))
+```
+
+```js
+const train = [[1065, 29800], [1390, 38500], [640, 22500], [1915, 36000], [745, 18300], [1475, 27800]];
+const test = [[1905, 40200], [1145, 32000], [1280, 26600]];
+
+const memory = new Map(train);
+const average = train.reduce((s, [, rent]) => s + rent, 0) / train.length;
+
+const predict = (size) => memory.get(size) ?? average;
+const mae = (rows) => rows.reduce((s, [size, rent]) => s + Math.abs(rent - predict(size)), 0) / rows.length;
+
+console.log("error on training rows:", Math.round(mae(train)));
+console.log("error on new rows:     ", Math.round(mae(test)));
+```
+
+</Run>
+
+Training error **0**. On new flats it knows nothing, because no new flat has exactly a size it memorised. A training score alone can never catch this. A test set does.
+
+## A model with a dial: nearest neighbours
+
+A better idea: to price a flat, look at the **k flats closest in size** and average their rents.
+
+<Run title="Predict from the nearest neighbours">
+
+```python
+train = [(1065, 29800), (1390, 38500), (640, 22500), (1915, 36000), (745, 18300), (1475, 27800)]
+
+def knn_predict(size, k):
+    nearest = sorted(train, key=lambda flat: abs(flat[0] - size))[:k]
+    print("  neighbours:", nearest)
+    return sum(rent for s, rent in nearest) / k
+
+for k in [1, 3]:
+    print(f"k = {k}")
+    print("  prediction for 1100 sq ft:", round(knn_predict(1100, k)))
+```
+
+```js
+const train = [[1065, 29800], [1390, 38500], [640, 22500], [1915, 36000], [745, 18300], [1475, 27800]];
+
+function knnPredict(size, k) {
+  const nearest = [...train].sort((a, b) => Math.abs(a[0] - size) - Math.abs(b[0] - size)).slice(0, k);
+  console.log("  neighbours:", nearest);
+  return nearest.reduce((s, [, rent]) => s + rent, 0) / k;
+}
+
+for (const k of [1, 3]) {
+  console.log(`k = ${k}`);
+  console.log("  prediction for 1100 sq ft:", Math.round(knnPredict(1100, k)));
+}
+```
+
+</Run>
+
+`k` is a dial between memorising and ignoring:
+
+- **k = 1** copies the single closest flat, whatever noise it carries.
+- **k = every training row** gives the same average for any size.
+
+## Turning the dial
+
+This is the error of the nearest-neighbour model on our 24 listings (18 for training, 6 for testing), for every k:
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4">
+  <div className="mb-2 flex justify-center gap-5 text-sm text-muted">
+    <span className="flex items-center gap-2"><span className="inline-block h-0.5 w-5 bg-accent" />Test error</span>
+    <span className="flex items-center gap-2"><span className="inline-block h-0.5 w-5 bg-muted" />Training error</span>
+  </div>
+  <svg viewBox="0 0 330 232" className="mx-auto block w-full max-w-lg" role="img" aria-label="Line chart of error against k from 1 to 18. Training error starts at 0 and rises to about 6,900. Test error starts at about 4,500, falls to its lowest, about 3,100, at k = 4, then rises to about 8,100.">
+    {[0, 3000, 6000, 9000].map((v) => (
+      <g key={v}>
+        <line x1="40" x2="285" y1={ey(v)} y2={ey(v)} style={{ stroke: "var(--border)" }} strokeWidth="1" />
+        <text x="34" y={ey(v) + 3} textAnchor="end" fontSize="10" style={{ fill: "var(--muted)" }}>{v === 0 ? "0" : `${v / 1000}k`}</text>
+      </g>
+    ))}
+    {[1, 4, 9, 13, 18].map((k) => (
+      <text key={k} x={kx(k)} y="206" textAnchor="middle" fontSize="10" style={{ fill: "var(--muted)" }}>{k}</text>
+    ))}
+    <text x="162" y="224" textAnchor="middle" fontSize="10" style={{ fill: "var(--muted)" }}>k (number of neighbours) →</text>
+    <text x="40" y="18" fontSize="10" style={{ fill: "var(--muted)" }}>error (₹)</text>
+    <polyline points={line(1)} fill="none" style={{ stroke: "var(--muted)" }} strokeWidth="2" strokeLinejoin="round" />
+    <polyline points={line(2)} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth="2" strokeLinejoin="round" />
+    <circle cx={kx(4)} cy={ey(3071)} r="4.5" style={{ fill: "var(--accent)", stroke: "var(--surface)" }} strokeWidth="2" />
+    <text x={kx(4)} y={ey(3071) - 28} textAnchor="middle" fontSize="10" fontWeight="600" style={{ fill: "var(--fg)" }}>best: k = 4</text>
+    <text x="290" y={ey(8067) + 3} fontSize="10" style={{ fill: "var(--fg)" }}>test</text>
+    <text x="290" y={ey(6922) + 3} fontSize="10" style={{ fill: "var(--fg)" }}>train</text>
+    {sweep.map(([k, train, test]) => (
+      <rect key={k} x={kx(k) - 7} y="30" width="14" height="160" fill="transparent">
+        <title>{`k = ${k}: training error ${train}, test error ${test}`}</title>
+      </rect>
+    ))}
+  </svg>
+</figure>
+
+Read it from left to right:
+
+| k | Training error | Test error | What is happening |
+|---|---|---|---|
+| 1 | 0 | 4,467 | **Overfitting**: perfect on what it saw, worse on new flats |
+| 4 | 2,510 | 3,071 | The sweet spot |
+| 12 | 3,904 | 5,657 | Getting too blunt |
+| 18 | 6,922 | 8,067 | **Underfitting**: every flat gets the same average |
+
+The two signs to remember:
+
+- **Low training error, much higher test error** → overfitting.
+- **High error on both** → underfitting.
+
+The curve is not smooth (the test error jumps between k = 4 and k = 5). With only 6 test flats, small bumps are luck. Read the overall shape, not each point.
+
+## How to fight overfitting
+
+- **Get more data.** Noise averages out, and memorising gets harder.
+- **Make the model simpler.** Here: a bigger k.
+- **Remove features that don't help.** A flat's listing number gives a model something to memorise and nothing to learn.
+
+<Callout type="warning" title="We just peeked">
+We picked k = 4 by looking at the test error. That makes the test score a little too optimistic, because the test set helped build the model. The next lesson fixes this with a separate **validation set**.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Training error is 100, test error is 8,000. This model is…",
+      options: ["Underfitting", "Overfitting", "Perfect", "Not trained yet"],
+      answer: 1,
+      why: "Great on what it saw and poor on new data is the signature of overfitting.",
+    },
+    {
+      q: "Training error is 7,900 and test error is 8,100. What is the likely problem?",
+      options: [
+        "The model is too simple to see the pattern",
+        "The model memorised the training rows",
+        "The test set leaked into training",
+        "There is no problem",
+      ],
+      answer: 0,
+      why: "Bad on both means it never learned the pattern: underfitting.",
+    },
+    {
+      q: "In the nearest-neighbour model, what happens when k equals the number of training rows?",
+      options: [
+        "It becomes perfect",
+        "It copies the closest flat",
+        "It crashes",
+        "It predicts the same average for every flat",
+      ],
+      answer: 3,
+      why: "Every row is a neighbour, so the size you ask about no longer matters.",
+    },
+    {
+      q: "Which of these usually reduces overfitting?",
+      options: [
+        "Testing on the training rows",
+        "Making the model more complicated",
+        "Collecting more training data",
+        "Using a smaller test set",
+      ],
+      answer: 2,
+      why: "With more examples, a single noisy row has less influence.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Pick the best k" level="easy">
+
+You get a list of results, one per k, each with `k`, `train` error and `test` error. Return the **k** with the lowest **test** error. If two are equal, return the smaller k.
+
+<Py>Name it `best_k(results)`. Each result is a dictionary.</Py>
+<Js>Name it `bestK(results)`. Each result is an object.</Js>
+
+<Starter>
+
+```python
+def best_k(results):
+    pass
+```
+
+```js
+function bestK(results) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+results = [
+    {"k": 1, "train": 0, "test": 4467},
+    {"k": 4, "train": 2510, "test": 3071},
+    {"k": 18, "train": 6922, "test": 8067},
+]
+r = best_k(results)
+assert r == 4, f"returned {r}, expected 4. Choose by test error: training error would always pick k = 1."
+r = best_k([{"k": 7, "train": 1, "test": 50}, {"k": 3, "train": 2, "test": 50}, {"k": 5, "train": 3, "test": 90}])
+assert r == 3, f"two k values tie at 50, so return the smaller one (3), got {r}"
+```
+
+```js
+const results = [
+  { k: 1, train: 0, test: 4467 },
+  { k: 4, train: 2510, test: 3071 },
+  { k: 18, train: 6922, test: 8067 },
+];
+let r = bestK(results);
+assert(r === 4, `returned ${r}, expected 4. Choose by test error: training error would always pick k = 1.`);
+r = bestK([{ k: 7, train: 1, test: 50 }, { k: 3, train: 2, test: 50 }, { k: 5, train: 3, test: 90 }]);
+assert(r === 3, `two k values tie at 50, so return the smaller one (3), got ${r}`);
+```
+
+</Tests>
+
+<Hint>Keep the best result seen so far. A new one wins if its test error is lower, or equal with a smaller k.</Hint>
+
+<Solution>
+
+```python
+def best_k(results):
+    return min(results, key=lambda r: (r["test"], r["k"]))["k"]
+```
+
+```js
+function bestK(results) {
+  return [...results].sort((a, b) => a.test - b.test || a.k - b.k)[0].k;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Build the memoriser" level="medium">
+
+Write the memorising model yourself. Training rows are <Py>pairs `(size, rent)`</Py><Js>pairs `[size, rent]`</Js>. Return a function of `size` that gives:
+
+- the **average rent** of the training rows with exactly that size, if there are any;
+- otherwise the average rent of **all** training rows.
+
+<Py>Name it `lookup_model(train)`.</Py>
+<Js>Name it `lookupModel(train)`.</Js>
+
+<Starter>
+
+```python
+def lookup_model(train):
+    def predict(size):
+        pass
+
+    return predict
+```
+
+```js
+function lookupModel(train) {
+  return (size) => {
+
+  };
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+model = lookup_model([(500, 10000), (900, 20000), (900, 24000), (1500, 30000)])
+assert callable(model), "return a function"
+r = model(500)
+assert r == 10000, f"model(500) returned {r}, expected the memorised 10000"
+r = model(900)
+assert r == 22000, f"two flats of 900 sq ft: model(900) should average them to 22000, got {r}"
+r = model(1000)
+assert r == 21000, f"model(1000) was never seen, so expected the overall average 21000, got {r}"
+```
+
+```js
+const model = lookupModel([[500, 10000], [900, 20000], [900, 24000], [1500, 30000]]);
+assert(typeof model === "function", "return a function");
+let r = model(500);
+assert(r === 10000, `model(500) returned ${r}, expected the memorised 10000`);
+r = model(900);
+assert(r === 22000, `two flats of 900 sq ft: model(900) should average them to 22000, got ${r}`);
+r = model(1000);
+assert(r === 21000, `model(1000) was never seen, so expected the overall average 21000, got ${r}`);
+```
+
+</Tests>
+
+<Hint>Inside `predict`, first collect the rents of the rows whose size matches. If that list is empty, use all the rents instead. Then average.</Hint>
+
+<Solution>
+
+```python
+def lookup_model(train):
+    def predict(size):
+        rents = [rent for s, rent in train if s == size]
+        if not rents:
+            rents = [rent for s, rent in train]
+        return sum(rents) / len(rents)
+
+    return predict
+```
+
+```js
+function lookupModel(train) {
+  return (size) => {
+    let matches = train.filter(([s]) => s === size);
+    if (matches.length === 0) matches = train;
+    return matches.reduce((sum, [, rent]) => sum + rent, 0) / matches.length;
+  };
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Sweep over k" level="hard">
+
+Measure the nearest-neighbour model for several values of k. For each k, report the MAE on the training rows and on the test rows. **Both** are predicted from the training rows.
+
+<Py>Name it `k_sweep(train, test, ks)` and return a list like `[{"k": 1, "train": 0.0, "test": 4466.7}, ...]`, in the order of `ks`.</Py>
+<Js>Name it `kSweep(train, test, ks)` and return an array like `[{ k: 1, train: 0, test: 4466.7 }, ...]`, in the order of `ks`.</Js>
+
+The model and the error function are in the starter.
+
+<Starter>
+
+```python
+def knn_predict(train, size, k):
+    nearest = sorted(train, key=lambda flat: abs(flat[0] - size))[:k]
+    return sum(rent for s, rent in nearest) / k
+
+def mae(actual, predicted):
+    return sum(abs(a - p) for a, p in zip(actual, predicted)) / len(actual)
+
+def k_sweep(train, test, ks):
+    pass
+```
+
+```js
+function knnPredict(train, size, k) {
+  const nearest = [...train].sort((a, b) => Math.abs(a[0] - size) - Math.abs(b[0] - size)).slice(0, k);
+  return nearest.reduce((s, [, rent]) => s + rent, 0) / k;
+}
+
+function mae(actual, predicted) {
+  return actual.reduce((s, a, i) => s + Math.abs(a - predicted[i]), 0) / actual.length;
+}
+
+function kSweep(train, test, ks) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rows = [
+    (1065, 29800), (1390, 38500), (640, 22500), (1905, 40200), (1915, 36000), (1710, 37300),
+    (1400, 34500), (1895, 39500), (745, 18300), (970, 24200), (605, 12400), (1145, 32000),
+    (685, 23000), (1825, 35500), (1475, 27800), (1995, 35100), (1850, 36800), (615, 19600),
+    (735, 23800), (1280, 26600), (760, 23800), (885, 25300), (1575, 40300), (1680, 41400),
+]
+train = [r for i, r in enumerate(rows) if i % 4 != 3]
+test = [r for i, r in enumerate(rows) if i % 4 == 3]
+out = k_sweep(train, test, [1, 4, 18])
+assert out is not None and len(out) == 3, "return one result per k"
+assert [r["k"] for r in out] == [1, 4, 18], f"keep the order of ks, got {[r['k'] for r in out]}"
+want = [(0, 4466.67), (2509.72, 3070.83), (6922.22, 8066.67)]
+for result, (tr, te) in zip(out, want):
+    assert abs(result["train"] - tr) < 0.01, f'k = {result["k"]}: train error {result["train"]}, expected about {tr}'
+    assert abs(result["test"] - te) < 0.01, f'k = {result["k"]}: test error {result["test"]}, expected about {te}. Predict test rows from the training rows.'
+```
+
+```js
+const rows = [
+  [1065, 29800], [1390, 38500], [640, 22500], [1905, 40200], [1915, 36000], [1710, 37300],
+  [1400, 34500], [1895, 39500], [745, 18300], [970, 24200], [605, 12400], [1145, 32000],
+  [685, 23000], [1825, 35500], [1475, 27800], [1995, 35100], [1850, 36800], [615, 19600],
+  [735, 23800], [1280, 26600], [760, 23800], [885, 25300], [1575, 40300], [1680, 41400],
+];
+const train = rows.filter((_, i) => i % 4 !== 3);
+const test = rows.filter((_, i) => i % 4 === 3);
+const out = kSweep(train, test, [1, 4, 18]);
+assert(Array.isArray(out) && out.length === 3, "return one result per k");
+assert(out.map((r) => r.k).join() === "1,4,18", `keep the order of ks, got ${out.map((r) => r.k)}`);
+const want = [[0, 4466.67], [2509.72, 3070.83], [6922.22, 8066.67]];
+out.forEach((result, i) => {
+  assert(Math.abs(result.train - want[i][0]) < 0.01, `k = ${result.k}: train error ${result.train}, expected about ${want[i][0]}`);
+  assert(Math.abs(result.test - want[i][1]) < 0.01, `k = ${result.k}: test error ${result.test}, expected about ${want[i][1]}. Predict test rows from the training rows.`);
+});
+```
+
+</Tests>
+
+<Hint>Write a small helper that scores one set of rows for a given k: the actual rents against `knn_predict` for each size.</Hint>
+
+<Hint>Call the helper twice per k, once with the training rows and once with the test rows. The neighbours always come from `train`.</Hint>
+
+<Solution>
+
+```python
+def knn_predict(train, size, k):
+    nearest = sorted(train, key=lambda flat: abs(flat[0] - size))[:k]
+    return sum(rent for s, rent in nearest) / k
+
+def mae(actual, predicted):
+    return sum(abs(a - p) for a, p in zip(actual, predicted)) / len(actual)
+
+def k_sweep(train, test, ks):
+    def score(rows, k):
+        return mae([rent for s, rent in rows], [knn_predict(train, s, k) for s, rent in rows])
+
+    return [{"k": k, "train": score(train, k), "test": score(test, k)} for k in ks]
+```
+
+```js
+function knnPredict(train, size, k) {
+  const nearest = [...train].sort((a, b) => Math.abs(a[0] - size) - Math.abs(b[0] - size)).slice(0, k);
+  return nearest.reduce((s, [, rent]) => s + rent, 0) / k;
+}
+
+function mae(actual, predicted) {
+  return actual.reduce((s, a, i) => s + Math.abs(a - predicted[i]), 0) / actual.length;
+}
+
+function kSweep(train, test, ks) {
+  const score = (rows, k) =>
+    mae(rows.map(([, rent]) => rent), rows.map(([size]) => knnPredict(train, size, k)));
+  return ks.map((k) => ({ k, train: score(train, k), test: score(test, k) }));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Overfitting** is memorising: low training error, much higher test error.
+- **Underfitting** is being too simple: high error on both.
+- Settings like **k** move a model between the two. The best value is in between.
+- More data, a simpler model and fewer useless features all fight overfitting.
+
+</Callout>

@@ -1,0 +1,215 @@
+"AI", "machine learning" and "deep learning" are often used as if they mean the same thing. They don't. In this lesson you will learn what each one means, how they fit together, and the single most important idea in this whole course: the difference between **writing rules** and **learning from examples**.
+
+<KeyTerms
+  terms={[
+    { term: "Artificial intelligence (AI)", def: "Any technique that makes a computer do something we would call smart: planning, recognising, deciding." },
+    { term: "Machine learning (ML)", def: "A kind of AI where the computer learns patterns from examples, instead of following rules a person wrote." },
+    { term: "Deep learning", def: "A kind of ML that uses large neural networks with many layers. It powers image recognition and chatbots." },
+    { term: "Data / dataset", def: "The examples a computer learns from, such as past house sales or labelled photos." },
+    { term: "Model", def: "What learning produces: a function that takes an input and gives a prediction." },
+    { term: "Training", def: "The process of adjusting a model so it makes fewer mistakes on the examples." },
+    { term: "Prediction", def: "The model's answer for a new input it has not seen before." },
+  ]}
+/>
+
+## Three words, one picture
+
+The three terms are nested inside each other, like boxes:
+
+<div className="not-prose my-6 rounded-3xl border border-border bg-surface p-4 sm:p-5">
+  <p className="label-mono">Artificial intelligence</p>
+  <p className="mt-1 text-sm text-muted">Chess engines, route planners, rule-based systems, and everything below</p>
+  <div className="mt-4 rounded-2xl border border-accent/40 bg-accent-soft/40 p-4">
+    <p className="label-mono">Machine learning</p>
+    <p className="mt-1 text-sm text-muted">Spam filters, price predictors, recommendations</p>
+    <div className="mt-4 rounded-xl border border-accent bg-surface p-4">
+      <p className="label-mono">Deep learning</p>
+      <p className="mt-1 text-sm text-muted">Face recognition, translation, ChatGPT-style models</p>
+    </div>
+  </div>
+</div>
+
+- All deep learning is machine learning.
+- All machine learning is AI.
+- But not all AI is machine learning. A chess program that follows hand-written rules is AI, but it does not learn.
+
+## Rules vs learning
+
+Say you want to predict whether a student passes an exam from the number of hours they studied.
+
+**The traditional way:** a person writes the rule. "If you studied 4 hours or more, you pass."
+
+**The machine learning way:** you give the computer past examples (hours studied, and whether each student passed) and let it **find** the rule that fits them best.
+
+Run this. Don't worry about every line of syntax yet; read the comments and look at the output.
+
+<Run title="A rule that learns itself">
+
+```python
+# Past students: hours studied, and whether they passed (1) or not (0)
+hours  = [1, 2, 3, 4, 5, 6, 7, 8]
+passed = [0, 0, 0, 1, 0, 1, 1, 1]
+
+# "Learning": try every possible threshold and keep the one with the fewest mistakes
+best_threshold = None
+fewest_mistakes = len(hours) + 1
+
+for threshold in range(0, 10):
+    mistakes = 0
+    for h, p in zip(hours, passed):
+        guess = 1 if h >= threshold else 0
+        if guess != p:
+            mistakes += 1
+    if mistakes < fewest_mistakes:
+        best_threshold = threshold
+        fewest_mistakes = mistakes
+
+print("Learned rule: pass if hours >=", best_threshold)
+print("Mistakes on the past data:", fewest_mistakes)
+```
+
+```js
+// Past students: hours studied, and whether they passed (1) or not (0)
+const hours  = [1, 2, 3, 4, 5, 6, 7, 8];
+const passed = [0, 0, 0, 1, 0, 1, 1, 1];
+
+// "Learning": try every possible threshold and keep the one with the fewest mistakes
+let bestThreshold = null;
+let fewestMistakes = hours.length + 1;
+
+for (let threshold = 0; threshold < 10; threshold++) {
+  let mistakes = 0;
+  for (let i = 0; i < hours.length; i++) {
+    const guess = hours[i] >= threshold ? 1 : 0;
+    if (guess !== passed[i]) mistakes++;
+  }
+  if (mistakes < fewestMistakes) {
+    bestThreshold = threshold;
+    fewestMistakes = mistakes;
+  }
+}
+
+console.log("Learned rule: pass if hours >=", bestThreshold);
+console.log("Mistakes on the past data:", fewestMistakes);
+```
+
+</Run>
+
+The computer found the rule "4 hours or more" **by itself**, from the data. Now try this: change the `passed` list so that students with 4 and 5 hours failed (put `0` in both places) and run again. The learned rule changes on its own. A hand-written rule would have stayed wrong until a person fixed it.
+
+That is the heart of machine learning: **when the data changes, the model can be trained again; nobody has to rewrite the rules.**
+
+<Callout type="mistake">
+Notice the model still makes **1 mistake**: one student studied 5 hours and failed. Real data is messy, and a good model is not one with zero mistakes on old data. It is one that makes good predictions on **new** data. You will learn why in the module on overfitting.
+</Callout>
+
+## The three main kinds of machine learning
+
+| Kind | What it gets | What it learns | Example |
+| --- | --- | --- | --- |
+| **Supervised** | Examples **with** answers (labels) | To predict the answer for new examples | Spam or not spam, house prices |
+| **Unsupervised** | Examples **without** answers | Groups and patterns hidden in the data | Customer segments |
+| **Reinforcement** | Rewards and penalties for actions | Which actions lead to the most reward | Game-playing agents, robots |
+
+Most of this course is about **supervised learning**, because it is the most widely used. The example above was supervised: every student came with the answer (passed or not).
+
+<Callout type="note" title="Where do LLMs like ChatGPT fit?">
+Large language models are **deep learning** models trained on huge amounts of text to predict the next word. That simple goal, at a huge scale, produces models that can write, summarise and answer questions. The last module of this path explains how.
+</Callout>
+
+## You use ML every day
+
+- Your email's spam folder.
+- "Recommended for you" on video and shopping sites.
+- Your phone unlocking with your face.
+- Maps predicting how long your trip will take.
+- Your keyboard suggesting the next word.
+
+## Practice: be the learning algorithm
+
+<Task title="Find the rule by hand" level="easy">
+
+Here is new data from a different class. Set `threshold` to the number of hours that makes the rule "pass if hours ≥ threshold" correct for **every** student. You are doing by hand what the code above did automatically.
+
+<Starter>
+
+```python
+hours  = [1, 2, 3, 4, 5, 6]
+passed = [0, 0, 1, 1, 1, 1]
+
+threshold = 0  # change this
+```
+
+```js
+const hours  = [1, 2, 3, 4, 5, 6];
+const passed = [0, 0, 1, 1, 1, 1];
+
+let threshold = 0; // change this
+```
+
+</Starter>
+
+<Tests>
+
+```python
+_mistakes = sum(1 for h, p in zip(hours, passed) if (1 if h >= threshold else 0) != p)
+assert _mistakes == 0, f"With threshold = {threshold}, the rule gets {_mistakes} student(s) wrong."
+```
+
+```js
+const _mistakes = hours.filter((h, i) => (h >= threshold ? 1 : 0) !== passed[i]).length;
+assert(_mistakes === 0, `With threshold = ${threshold}, the rule gets ${_mistakes} student(s) wrong.`);
+```
+
+</Tests>
+
+<Hint>Look at the first student who passed. How many hours did they study?</Hint>
+
+<Solution>
+
+```python
+hours  = [1, 2, 3, 4, 5, 6]
+passed = [0, 0, 1, 1, 1, 1]
+
+threshold = 3
+```
+
+```js
+const hours  = [1, 2, 3, 4, 5, 6];
+const passed = [0, 0, 1, 1, 1, 1];
+
+let threshold = 3;
+```
+
+</Solution>
+
+</Task>
+
+<Quiz
+  questions={[
+    {
+      q: "Which statement is true?",
+      options: ["All AI is machine learning", "All machine learning is deep learning", "All deep learning is machine learning", "AI and ML mean exactly the same"],
+      answer: 2,
+      why: "Deep learning is a kind of machine learning, which is a kind of AI. It does not work the other way round.",
+    },
+    {
+      q: "A program follows rules a person wrote by hand and never changes them. Is it machine learning?",
+      options: ["Yes", "No"],
+      answer: 1,
+      why: "Machine learning means the rules (the model) come from data. Hand-written fixed rules can still be AI, but not ML.",
+    },
+    {
+      q: "You have 10,000 photos, each labelled 'cat' or 'dog', and want to label new photos. Which kind of ML is this?",
+      options: ["Supervised", "Unsupervised", "Reinforcement"],
+      answer: 0,
+      why: "Every training example comes with the correct answer (a label), so it is supervised learning.",
+    },
+    {
+      q: "What do we call the thing that training produces, which takes an input and gives a prediction?",
+      options: ["A dataset", "A model", "A label", "An algorithm"],
+      answer: 1,
+      why: "Training turns data into a model. The model is what you use to make predictions.",
+    },
+  ]}
+/>

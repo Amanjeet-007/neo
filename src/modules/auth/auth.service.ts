@@ -1,5 +1,5 @@
 import "server-only";
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { getServerEnv } from "@/config/env";
@@ -36,6 +36,16 @@ export class AuthService {
     const viewer = await this.getViewer();
     if (!viewer) throw new AppError("Please sign in first.", 401);
     return viewer;
+  }
+
+  /**
+   * For frequent server actions that only need "who is this": reads the session token,
+   * with no call to Clerk's API (unlike getViewer).
+   */
+  async requireUserId(): Promise<string> {
+    const { userId } = await auth();
+    if (!userId) throw new AppError("Please sign in first.", 401);
+    return userId;
   }
 
   async requireAdmin(): Promise<Viewer> {

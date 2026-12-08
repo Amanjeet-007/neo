@@ -1,0 +1,431 @@
+export const pairSteps = (() => {
+  const array = [1, 3, 4, 6, 8, 11];
+  const target = 10;
+  const steps = [
+    { array, pointers: { L: 0, R: array.length - 1 }, vars: { target }, note: `The list is sorted. Put L at the smallest item and R at the biggest. We want two items that add up to ${target}.` },
+  ];
+  let L = 0;
+  let R = array.length - 1;
+  const dim = [];
+  while (L < R) {
+    const sum = array[L] + array[R];
+    if (sum === target) {
+      steps.push({ array, pointers: { L, R }, found: [L, R], dim: [...dim], vars: { target, sum }, note: `${array[L]} + ${array[R]} = ${sum}. Found it: indexes [${L}, ${R}].` });
+      break;
+    }
+    if (sum > target) {
+      steps.push({ array, pointers: { L, R }, active: [L, R], dim: [...dim], vars: { target, sum }, note: `${array[L]} + ${array[R]} = ${sum}, too big. ${array[R]} can't be in the answer even with the smallest item left, so move R one step left.` });
+      dim.push(R);
+      R--;
+    } else {
+      steps.push({ array, pointers: { L, R }, active: [L, R], dim: [...dim], vars: { target, sum }, note: `${array[L]} + ${array[R]} = ${sum}, too small. ${array[L]} can't be in the answer even with the biggest item left, so move L one step right.` });
+      dim.push(L);
+      L++;
+    }
+  }
+  return steps;
+})();
+
+export const palindromeSteps = (() => {
+  const array = "racecar".split("");
+  const steps = [
+    { array, pointers: { L: 0, R: array.length - 1 }, note: `Is "racecar" the same backwards? Start one pointer at each end.` },
+  ];
+  const done = [];
+  let L = 0;
+  let R = array.length - 1;
+  while (L < R) {
+    steps.push({ array, pointers: { L, R }, active: [L, R], done: [...done], note: `"${array[L]}" and "${array[R]}" match. Move both pointers one step inwards.` });
+    done.push(L, R);
+    L++;
+    R--;
+  }
+  steps.push({ array, pointers: { L, R }, found: array.map((_, k) => k), note: `The pointers met in the middle and every pair matched, so it's a palindrome. We looked at each letter once: O(n).` });
+  return steps;
+})();
+
+export const dedupeSteps = (() => {
+  const array = [1, 1, 2, 3, 3, 3, 4];
+  const steps = [
+    { array: [...array], pointers: { write: 1, read: 1 }, done: [0], vars: { k: 1 }, note: `The list is sorted, so copies sit next to each other. The first item is always kept. "read" looks at each item; "write" is where the next new value goes.` },
+  ];
+  let write = 1;
+  for (let read = 1; read < array.length; read++) {
+    const keep = [...Array(write).keys()];
+    if (array[read] !== array[write - 1]) {
+      array[write] = array[read];
+      steps.push({ array: [...array], pointers: { write, read }, active: [write], done: keep, vars: { k: write + 1 }, note: `${array[read]} is new (the last kept value is ${array[write - 1]}). Copy it to position ${write} and move "write" forward.` });
+      write++;
+    } else {
+      steps.push({ array: [...array], pointers: { write, read }, active: [read], done: keep, vars: { k: write }, note: `${array[read]} is the same as the last kept value. Skip it: only "read" moves.` });
+    }
+  }
+  steps.push({ array: [...array], found: [...Array(write).keys()], dim: [...Array(array.length - write).keys()].map((d) => d + write), vars: { k: write }, note: `Done. The first ${write} items are the unique values, in order. What's left after them doesn't matter. No extra list was needed.` });
+  return steps;
+})();
+
+**Two pointers** means walking through a list with two positions at once instead of one. Often that turns an O(n²) "check every pair" solution into a single O(n) pass, **with no extra memory**. There are two common shapes:
+
+- **From both ends**: one pointer starts at the left, one at the right, and they move towards each other.
+- **Same direction (slow and fast)**: one pointer reads every item, the other only moves when there's something to keep.
+
+<KeyTerms
+  terms={[
+    { term: "Pointer", def: "Here, just a variable holding an index into the list (like L = 0). Not the C kind." },
+    { term: "Sorted", def: "Items in order, smallest to largest. Many two-pointer tricks only work on sorted lists." },
+    { term: "Palindrome", def: "A word that reads the same forwards and backwards, like \"racecar\"." },
+    { term: "In place", def: "Changing the list itself, without building a new one. Uses O(1) extra memory." },
+    { term: "Slow / fast pointers", def: "Two pointers moving the same way at different speeds: one reads, one writes." },
+  ]}
+/>
+
+## Shape 1: from both ends
+
+### Checking a palindrome
+
+Compare the first and last letters, then the second and second-to-last, and so on, until the pointers meet.
+
+<ArrayTrace title="Palindrome check" steps={palindromeSteps} />
+
+### Two numbers in a sorted list
+
+In the hashing lesson we found two numbers adding up to a target with a map. If the list is **sorted**, we don't even need the map:
+
+- Sum too big? The right item is too big to pair with anything left, so move **R left**.
+- Sum too small? The left item is too small, so move **L right**.
+
+Each step rules out one item for good, so it takes at most n steps.
+
+<ArrayTrace title="Pair with a target sum (sorted list)" steps={pairSteps} />
+
+<Callout type="warning" title="Only on sorted lists">
+The "too big, move R left" reasoning only works because everything to the left of R is smaller. On an unsorted list, use the hash map method instead, or sort first (sorting costs O(n log n)).
+</Callout>
+
+## Shape 2: slow and fast
+
+To remove duplicates from a sorted list **in place**, "read" visits every item and "write" marks where the next new value goes. The answer is how many unique values there are, k; the first k items of the list hold them.
+
+<ArrayTrace title="Remove duplicates in place" steps={dedupeSteps} />
+
+## Try it
+
+<Run title="Reverse a word with two pointers">
+
+```python
+letters = list("pointer")
+L, R = 0, len(letters) - 1
+while L < R:
+    letters[L], letters[R] = letters[R], letters[L]
+    L += 1
+    R -= 1
+print("".join(letters))
+```
+
+```js
+const letters = "pointer".split("");
+let L = 0;
+let R = letters.length - 1;
+while (L < R) {
+  [letters[L], letters[R]] = [letters[R], letters[L]];
+  L++;
+  R--;
+}
+console.log(letters.join(""));
+```
+
+</Run>
+
+<Callout type="why" title="Why not just compare every pair?">
+For 10,000 items, checking every pair is about 50 million checks. Two pointers need at most 10,000 steps. Same answer, thousands of times less work.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Sorted list [2, 5, 7, 9], target 14. L is at 2 and R is at 9, so the sum is 11. What happens next?",
+      options: ["L moves right", "R moves left", "Both move", "We stop: there's no answer"],
+      answer: 0,
+      why: "2 + 9 = 11 is too small for 14, so the smallest item, 2, can't be part of the answer. L moves right.",
+    },
+    {
+      q: "Why does the pair-sum trick need a sorted list?",
+      options: [
+        "So that moving a pointer surely makes the sum bigger or smaller",
+        "Because unsorted lists can't be indexed",
+        "So the code is shorter",
+        "It doesn't need it",
+      ],
+      answer: 0,
+      why: "In a sorted list, moving L right can only grow the sum and moving R left can only shrink it. That's what lets us rule items out.",
+    },
+    {
+      q: "How much extra memory does the palindrome check with two pointers use?",
+      options: ["O(1)", "O(n)", "O(n²)", "O(log n)"],
+      answer: 0,
+      why: "Just two index variables, however long the word is.",
+    },
+    {
+      q: "After removing duplicates in place from [1, 1, 2, 2, 2, 5], what is k?",
+      options: ["`6`", "`3`", "`2`", "`4`"],
+      answer: 1,
+      why: "The unique values are 1, 2 and 5, so k = 3 and the list starts with [1, 2, 5, ...].",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Is it a palindrome?" level="easy">
+
+Return <Py>`True`</Py><Js>`true`</Js> if the text reads the same forwards and backwards. Compare characters exactly (`"Aa"` is **not** a palindrome). An empty string and a single letter count as palindromes. Try it with two pointers rather than by reversing the string.
+
+<Py>Name it `is_palindrome(text)`.</Py>
+<Js>Name it `isPalindrome(text)`.</Js>
+
+<Starter>
+
+```python
+def is_palindrome(text):
+    pass
+```
+
+```js
+function isPalindrome(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for word, want in [("racecar", True), ("abba", True), ("abca", False), ("ab", False), ("a", True), ("", True), ("Aa", False)]:
+    got = is_palindrome(word)
+    assert got == want and isinstance(got, bool), f"is_palindrome({word!r}) returned {got!r}, expected {want}"
+```
+
+```js
+for (const [word, want] of [["racecar", true], ["abba", true], ["abca", false], ["ab", false], ["a", true], ["", true], ["Aa", false]]) {
+  const got = isPalindrome(word);
+  assert(got === want, `isPalindrome(${JSON.stringify(word)}) returned ${JSON.stringify(got)}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Start with L at 0 and R at the last index. While L is less than R, compare the two characters.</Hint>
+
+<Hint>As soon as one pair doesn't match, you can return <Py>`False`</Py><Js>`false`</Js>. If the loop finishes, every pair matched.</Hint>
+
+<Solution>
+
+```python
+def is_palindrome(text):
+    L, R = 0, len(text) - 1
+    while L < R:
+        if text[L] != text[R]:
+            return False
+        L += 1
+        R -= 1
+    return True
+```
+
+```js
+function isPalindrome(text) {
+  let L = 0;
+  let R = text.length - 1;
+  while (L < R) {
+    if (text[L] !== text[R]) return false;
+    L++;
+    R--;
+  }
+  return true;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Pair with a target sum" level="medium">
+
+The list is **sorted** from smallest to largest. Return the indexes `[i, j]` (with `i < j`) of two different items that add up to `target`, or <Py>`None`</Py><Js>`null`</Js> if there are none. Use two pointers: no map needed.
+
+<Py>Name it `pair_with_sum(nums, target)`.</Py>
+<Js>Name it `pairWithSum(nums, target)`.</Js>
+
+<Starter>
+
+```python
+def pair_with_sum(nums, target):
+    pass
+```
+
+```js
+function pairWithSum(nums, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = pair_with_sum([1, 3, 4, 6, 8, 11], 10)
+assert r is not None and list(r) == [2, 3], f"pair_with_sum([1, 3, 4, 6, 8, 11], 10) returned {r}, expected [2, 3]"
+r = pair_with_sum([1, 2], 3)
+assert r is not None and list(r) == [0, 1], f"pair_with_sum([1, 2], 3) returned {r}, expected [0, 1]"
+r = pair_with_sum([2, 2, 5], 4)
+assert r is not None and list(r) == [0, 1], f"pair_with_sum([2, 2, 5], 4) returned {r}, expected [0, 1]"
+r = pair_with_sum([1, 2, 3], 7)
+assert r is None, f"nothing adds up to 7: expected None, got {r}"
+assert pair_with_sum([5], 10) is None, "one item can't pair with itself"
+assert pair_with_sum([], 0) is None, "an empty list has no pairs"
+```
+
+```js
+let r = pairWithSum([1, 3, 4, 6, 8, 11], 10);
+assert(JSON.stringify(r) === "[2,3]", `pairWithSum([1, 3, 4, 6, 8, 11], 10) returned ${JSON.stringify(r)}, expected [2,3]`);
+r = pairWithSum([1, 2], 3);
+assert(JSON.stringify(r) === "[0,1]", `pairWithSum([1, 2], 3) returned ${JSON.stringify(r)}, expected [0,1]`);
+r = pairWithSum([2, 2, 5], 4);
+assert(JSON.stringify(r) === "[0,1]", `pairWithSum([2, 2, 5], 4) returned ${JSON.stringify(r)}, expected [0,1]`);
+r = pairWithSum([1, 2, 3], 7);
+assert(r === null, `nothing adds up to 7: expected null, got ${JSON.stringify(r)}`);
+assert(pairWithSum([5], 10) === null, "one item can't pair with itself");
+assert(pairWithSum([], 0) === null, "an empty array has no pairs");
+```
+
+</Tests>
+
+<Hint>L starts at 0, R at the last index. Loop while L is less than R.</Hint>
+
+<Hint>Sum too big: move R left. Sum too small: move L right. Equal: return `[L, R]`.</Hint>
+
+<Solution>
+
+```python
+def pair_with_sum(nums, target):
+    L, R = 0, len(nums) - 1
+    while L < R:
+        total = nums[L] + nums[R]
+        if total == target:
+            return [L, R]
+        if total > target:
+            R -= 1
+        else:
+            L += 1
+    return None
+```
+
+```js
+function pairWithSum(nums, target) {
+  let L = 0;
+  let R = nums.length - 1;
+  while (L < R) {
+    const total = nums[L] + nums[R];
+    if (total === target) return [L, R];
+    if (total > target) R--;
+    else L++;
+  }
+  return null;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Remove duplicates in place" level="hard">
+
+The list is **sorted**. Change it **in place** so that its first k items are the unique values, in order, and return k. Don't build a new list: the tests check the list you were given.
+
+<Py>Name it `remove_duplicates(nums)`.</Py>
+<Js>Name it `removeDuplicates(nums)`.</Js>
+
+Example: `[0, 0, 1, 1, 1, 2, 2, 3, 3, 4]` → returns `5`, and the list now starts with `[0, 1, 2, 3, 4]`.
+
+<Starter>
+
+```python
+def remove_duplicates(nums):
+    pass
+```
+
+```js
+function removeDuplicates(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for start, want in [([1, 1, 2], [1, 2]), ([0, 0, 1, 1, 1, 2, 2, 3, 3, 4], [0, 1, 2, 3, 4]), ([7], [7]), ([5, 5, 5], [5]), ([1, 2, 3], [1, 2, 3]), ([], [])]:
+    nums = list(start)
+    k = remove_duplicates(nums)
+    assert k == len(want), f"remove_duplicates({start}) returned {k}, expected {len(want)}"
+    assert nums[:k] == want, f"for {start}, the first {k} items are {nums[:k]}, expected {want}. Did you change the list in place?"
+```
+
+```js
+for (const [start, want] of [[[1, 1, 2], [1, 2]], [[0, 0, 1, 1, 1, 2, 2, 3, 3, 4], [0, 1, 2, 3, 4]], [[7], [7]], [[5, 5, 5], [5]], [[1, 2, 3], [1, 2, 3]], [[], []]]) {
+  const nums = [...start];
+  const k = removeDuplicates(nums);
+  assert(k === want.length, `removeDuplicates(${JSON.stringify(start)}) returned ${k}, expected ${want.length}`);
+  const head = nums.slice(0, k);
+  assert(JSON.stringify(head) === JSON.stringify(want), `for ${JSON.stringify(start)}, the first ${k} items are ${JSON.stringify(head)}, expected ${JSON.stringify(want)}. Did you change the array in place?`);
+}
+```
+
+</Tests>
+
+<Hint>An empty list has 0 unique values. Otherwise the first item is always kept, so "write" starts at 1.</Hint>
+
+<Hint>Move "read" from 1 to the end. When `nums[read]` differs from `nums[write - 1]` (the last value you kept), copy it to `nums[write]` and add 1 to "write". At the end, "write" is k.</Hint>
+
+<Solution>
+
+```python
+def remove_duplicates(nums):
+    if not nums:
+        return 0
+    write = 1
+    for read in range(1, len(nums)):
+        if nums[read] != nums[write - 1]:
+            nums[write] = nums[read]
+            write += 1
+    return write
+```
+
+```js
+function removeDuplicates(nums) {
+  if (nums.length === 0) return 0;
+  let write = 1;
+  for (let read = 1; read < nums.length; read++) {
+    if (nums[read] !== nums[write - 1]) {
+      nums[write] = nums[read];
+      write++;
+    }
+  }
+  return write;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Two pointers** = two indexes moving through one list, often O(n) time and O(1) extra memory.
+- **From both ends**: palindromes, reversing, pair sums in a **sorted** list.
+- **Slow and fast**: one reads every item, the other writes only what you keep, like removing duplicates in place.
+- Unsorted list and need a pair? Use the hash map method from the last lesson.
+
+</Callout>

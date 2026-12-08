@@ -1,0 +1,143 @@
+Welcome! This path teaches machine learning **by building it**. You will not just read about models: you will write them, run them and test them, right here in your browser. You don't need to install anything.
+
+You are learning with **<Lang />**. The ideas are exactly the same in both languages; only the code changes. You can switch with the buttons at the top of any lesson.
+
+<KeyTerms
+  terms={[
+    { term: "Path (track)", def: "A full course, like this one on AI & Machine Learning." },
+    { term: "Module", def: "A group of lessons on one topic. Each module ends with a mini project." },
+    { term: "Lesson", def: "One idea, taught in the same steps every time." },
+    { term: "Task", def: "A coding exercise that is checked automatically. Easy, medium or hard." },
+  ]}
+/>
+
+## The learning loop
+
+Every lesson follows the same six steps, so you always know where you are:
+
+1. **Key terms**: the new words, in plain language, before anything else.
+2. **Explanation**: the idea, with examples and common mistakes.
+3. **Try it**: code you can edit and run.
+4. **Quick check**: a few questions to see whether it clicked.
+5. **Practice**: tasks from easy to hard, checked by tests.
+6. **Build**: at the end of each module, a mini project that uses everything together.
+
+<Callout type="why">
+Research on learning is clear: you remember far more when you **use** an idea than when you only read it. That is why every lesson makes you write code and answer questions.
+</Callout>
+
+## Your first run
+
+Below is real code. Press **Run** (or **Ctrl + Enter** inside the editor) and look at the output.
+
+<Run title="Hello, learner">
+
+```python
+name = "learner"
+print("Hello,", name)
+print("2 + 3 =", 2 + 3)
+```
+
+```js
+const name = "learner";
+console.log("Hello,", name);
+console.log("2 + 3 =", 2 + 3);
+```
+
+</Run>
+
+Now change `"learner"` to your own name and run it again. Breaking things is allowed: if you make a mistake, the output shows an error, and **Reset** brings back the original code.
+
+<Py>
+<Callout type="note">
+The first time you run Python, your browser downloads Python itself (a few MB). It takes a few seconds once; after that, runs are fast.
+</Callout>
+</Py>
+
+## How practice tasks work
+
+A task gives you some starting code and a goal. When you press **Check**, hidden tests run against your code and tell you what passed or failed.
+
+- **Hint** shows one hint at a time. Use them when you are stuck, not before.
+- **Solution** unlocks after 3 checks. Opening it before you solve the task marks the task as "solution seen" instead of "solved", which is honest, not a punishment.
+- Your progress is saved in this browser.
+
+Try one now:
+
+<Task title="Say hello" level="easy">
+
+Change the code so that the variable `greeting` holds exactly the text `Hello, ML`.
+
+<Starter>
+
+```python
+# Change the line below
+greeting = ""
+```
+
+```js
+// Change the line below
+let greeting = "";
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert greeting == "Hello, ML", f'greeting is {greeting!r}, but it should be "Hello, ML"'
+```
+
+```js
+assert(greeting === "Hello, ML", `greeting is "${greeting}", but it should be "Hello, ML"`);
+```
+
+</Tests>
+
+<Hint>Put the text between the two quote marks: `"Hello, ML"`.</Hint>
+
+<Hint>Capital letters and the comma matter. Check for extra spaces too.</Hint>
+
+<Solution>
+
+```python
+greeting = "Hello, ML"
+```
+
+```js
+let greeting = "Hello, ML";
+```
+
+</Solution>
+
+</Task>
+
+## How to get the most out of this
+
+- **Type the code yourself** instead of copying it. Your fingers learn too.
+- **Predict before you run.** Guess what the output will be, then check. Being wrong is where learning happens.
+- **Stay stuck for a while.** Give a task 10 minutes before opening a hint. Struggling a little is how ideas stick.
+- **Come back.** A quick review a few days later beats re-reading three times today.
+
+<Quiz
+  questions={[
+    {
+      q: "What comes first in every lesson?",
+      options: ["Practice tasks", "Key terms", "The mini project", "The quiz"],
+      answer: 1,
+      why: "New words are introduced first, so the explanation that follows makes sense.",
+    },
+    {
+      q: "You have been stuck on a task for 2 minutes. What is the best next step?",
+      options: ["Open the solution", "Skip the lesson", "Keep trying a bit longer, then take one hint", "Switch language"],
+      answer: 2,
+      why: "A little struggle helps you remember. Hints come one at a time so you get only the help you need.",
+    },
+    {
+      q: "What changes when you switch from Python to JavaScript?",
+      options: ["The ideas taught", "Only the code", "The order of the lessons", "Your saved progress is deleted"],
+      answer: 1,
+      why: "Concepts are shared. Only the code examples and tasks change.",
+    },
+  ]}
+/>

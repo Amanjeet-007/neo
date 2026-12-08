@@ -1,0 +1,644 @@
+export const fillSteps = (() => {
+  const raw = [1200, 650, "—", 1600, 500, "—", 1100];
+  const missing = [2, 5];
+  const known = raw.filter((v) => v !== "—");
+  const sorted = [...known].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const filled = raw.map((v) => (v === "—" ? median : v));
+  return [
+    { array: raw, dim: missing, note: `The size column has two missing values (—). A model can't use a row with a hole in it, and deleting the rows would throw away their good rent values.` },
+    { array: sorted, note: `Take the values we do know and sort them: ${sorted.join(", ")}.` },
+    { array: sorted, pointers: { middle: Math.floor(sorted.length / 2) }, found: [Math.floor(sorted.length / 2)], vars: { median }, note: `The median is the middle one: ${median}. Half the flats are smaller, half are bigger.` },
+    { array: filled, found: missing, vars: { median }, note: `Fill each hole with ${median}. Now every row has a size, and the filled values are "typical", not extreme.` },
+  ];
+})();
+
+Real data is messy. People type "old town", "Old Town " and "OLD TOWN" for the same place, leave cells empty, paste the same row twice, and make typos like a 5 sq ft flat. A model can't tell any of this is wrong: **garbage in, garbage out**. Data scientists often say cleaning takes most of their time. This lesson shows the five usual problems and how to fix each one.
+
+<KeyTerms
+  terms={[
+    { term: "Missing value", def: "An empty cell. Stored as None in Python and null in JavaScript, never as 0." },
+    { term: "Inconsistent labels", def: "The same thing written differently, like \"old town\" and \"Old Town\"." },
+    { term: "Duplicate", def: "The same row appearing more than once." },
+    { term: "Outlier", def: "A value far from the rest. Sometimes real (a mansion), sometimes a typo (5 sq ft)." },
+    { term: "Imputation", def: "Filling a missing value with a sensible guess, such as the median of its column." },
+    { term: "Drop", def: "Remove a row (or column) from the dataset." },
+  ]}
+/>
+
+## Meet the mess
+
+Here are 8 listings, freshly loaded. Every value is still text. Can you spot the problems before reading on?
+
+<Run title="Look before you clean">
+
+```python
+rows = [
+    {"area": "Lakeview",     "size_sqft": "1200", "rent": "30000"},
+    {"area": " old town",    "size_sqft": "650",  "rent": "13000"},
+    {"area": "Riverside",    "size_sqft": "",     "rent": "₹21,000"},
+    {"area": "LAKEVIEW",     "size_sqft": "1600", "rent": "33000"},
+    {"area": "Hillside",     "size_sqft": "1100", "rent": ""},
+    {"area": "Old Town",     "size_sqft": "650",  "rent": "13000"},
+    {"area": "Station Road", "size_sqft": "500",  "rent": "9500"},
+    {"area": "Hillside",     "size_sqft": "5",    "rent": "24000"},
+]
+
+print("Areas:", sorted(set(row["area"] for row in rows)))
+for name in ["size_sqft", "rent"]:
+    missing = sum(1 for row in rows if row[name] == "")
+    print(f"Missing {name}: {missing}")
+```
+
+```js
+const rows = [
+  { area: "Lakeview",     size_sqft: "1200", rent: "30000" },
+  { area: " old town",    size_sqft: "650",  rent: "13000" },
+  { area: "Riverside",    size_sqft: "",     rent: "₹21,000" },
+  { area: "LAKEVIEW",     size_sqft: "1600", rent: "33000" },
+  { area: "Hillside",     size_sqft: "1100", rent: "" },
+  { area: "Old Town",     size_sqft: "650",  rent: "13000" },
+  { area: "Station Road", size_sqft: "500",  rent: "9500" },
+  { area: "Hillside",     size_sqft: "5",    rent: "24000" },
+];
+
+console.log("Areas:", [...new Set(rows.map((row) => row.area))].sort());
+for (const name of ["size_sqft", "rent"]) {
+  const missing = rows.filter((row) => row[name] === "").length;
+  console.log(`Missing ${name}: ${missing}`);
+}
+```
+
+</Run>
+
+Five problems:
+
+1. **Labels**: "Lakeview" and "LAKEVIEW" are one area; " old town" and "Old Town" too.
+2. **Number formats**: "₹21,000" isn't a plain number.
+3. **Missing values**: one size and one rent are empty.
+4. **Duplicates**: " old town, 650, 13000" and "Old Town, 650, 13000" are the same listing.
+5. **Impossible values**: a 5 sq ft flat is a typo.
+
+## 1. Make labels consistent
+
+Remove spaces at the ends, and use one capital letter per word:
+
+<Run title="Clean a label">
+
+```python
+def clean_label(text):
+    words = text.split()                       # also squashes extra spaces
+    return " ".join(w.capitalize() for w in words)
+
+for raw in ["Lakeview", "LAKEVIEW", " old town", "station   ROAD "]:
+    print(repr(raw), "→", repr(clean_label(raw)))
+```
+
+```js
+function cleanLabel(text) {
+  const words = text.trim().split(/\s+/); // also squashes extra spaces
+  return words.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+}
+
+for (const raw of ["Lakeview", "LAKEVIEW", " old town", "station   ROAD "]) {
+  console.log(JSON.stringify(raw), "→", JSON.stringify(cleanLabel(raw)));
+}
+```
+
+</Run>
+
+## 2. Make numbers numeric
+
+Remove anything that isn't part of the number (here `₹` and `,`), then convert. An empty cell becomes **missing**:
+
+<Run title="Clean a number">
+
+```python
+def clean_number(text):
+    text = text.replace("₹", "").replace(",", "").strip()
+    if text == "":
+        return None
+    return int(text)
+
+for raw in ["30000", "₹21,000", " 9500 ", ""]:
+    print(repr(raw), "→", clean_number(raw))
+```
+
+```js
+function cleanNumber(text) {
+  const plain = text.replaceAll("₹", "").replaceAll(",", "").trim();
+  if (plain === "") return null;
+  return Number(plain);
+}
+
+for (const raw of ["30000", "₹21,000", " 9500 ", ""]) {
+  console.log(JSON.stringify(raw), "→", cleanNumber(raw));
+}
+```
+
+</Run>
+
+## 3. Missing values: drop or fill?
+
+It depends on **which column** has the hole:
+
+- The **rent** is what we want to predict (the **target**). A row without it can't teach anything: **drop the row**.
+- The **size** is a feature. The rest of the row is still useful, so **fill** the hole with a typical value: the **median** of the column.
+
+<ArrayTrace title="Filling missing values with the median" steps={fillSteps} />
+
+<Callout type="why" title="Why the median, not the mean?">
+One 5,000 sq ft penthouse pulls the **mean** way up, and every filled-in flat would suddenly look huge. The **median** only cares about the middle, so a few extreme values barely move it.
+</Callout>
+
+<Callout type="mistake" title="Common mistake: filling with 0">
+A missing size is **unknown**, not zero. Fill it with 0 and the model learns that some flats have no floor at all. Keep missing as <Py>`None`</Py><Js>`null`</Js> until you decide to drop or fill it.
+</Callout>
+
+## 4. Remove duplicates
+
+After cleaning the labels, " old town" and "Old Town" become identical rows. Keep the first, drop the rest. Clean **first**, then look for duplicates, or you'll miss them.
+
+## 5. Catch impossible values
+
+Write down simple sanity rules, like "a flat is at least 100 sq ft", and treat values that break them as missing. Don't remove values just because they're unusual: a 2,000 sq ft flat is rare but real.
+
+## The whole pipeline
+
+<Run title="Clean everything">
+
+```python
+rows = [
+    {"area": "Lakeview",     "size_sqft": "1200", "rent": "30000"},
+    {"area": " old town",    "size_sqft": "650",  "rent": "13000"},
+    {"area": "Riverside",    "size_sqft": "",     "rent": "₹21,000"},
+    {"area": "LAKEVIEW",     "size_sqft": "1600", "rent": "33000"},
+    {"area": "Hillside",     "size_sqft": "1100", "rent": ""},
+    {"area": "Old Town",     "size_sqft": "650",  "rent": "13000"},
+    {"area": "Station Road", "size_sqft": "500",  "rent": "9500"},
+    {"area": "Hillside",     "size_sqft": "5",    "rent": "24000"},
+]
+
+def clean_label(text):
+    return " ".join(w.capitalize() for w in text.split())
+
+def clean_number(text):
+    text = text.replace("₹", "").replace(",", "").strip()
+    return None if text == "" else int(text)
+
+# 1 + 2: labels and numbers
+clean = [{"area": clean_label(r["area"]), "size_sqft": clean_number(r["size_sqft"]), "rent": clean_number(r["rent"])} for r in rows]
+
+# 5: impossible sizes become missing
+for r in clean:
+    if r["size_sqft"] is not None and r["size_sqft"] < 100:
+        r["size_sqft"] = None
+
+# 3a: no rent, no row
+clean = [r for r in clean if r["rent"] is not None]
+
+# 4: duplicates (keep the first)
+seen, unique = set(), []
+for r in clean:
+    key = (r["area"], r["size_sqft"], r["rent"])
+    if key not in seen:
+        seen.add(key)
+        unique.append(r)
+
+# 3b: fill missing sizes with the median
+sizes = sorted(r["size_sqft"] for r in unique if r["size_sqft"] is not None)
+median = sizes[len(sizes) // 2] if len(sizes) % 2 else (sizes[len(sizes) // 2 - 1] + sizes[len(sizes) // 2]) / 2
+for r in unique:
+    if r["size_sqft"] is None:
+        r["size_sqft"] = median
+
+for r in unique:
+    print(r)
+```
+
+```js
+const rows = [
+  { area: "Lakeview",     size_sqft: "1200", rent: "30000" },
+  { area: " old town",    size_sqft: "650",  rent: "13000" },
+  { area: "Riverside",    size_sqft: "",     rent: "₹21,000" },
+  { area: "LAKEVIEW",     size_sqft: "1600", rent: "33000" },
+  { area: "Hillside",     size_sqft: "1100", rent: "" },
+  { area: "Old Town",     size_sqft: "650",  rent: "13000" },
+  { area: "Station Road", size_sqft: "500",  rent: "9500" },
+  { area: "Hillside",     size_sqft: "5",    rent: "24000" },
+];
+
+const cleanLabel = (text) =>
+  text.trim().split(/\s+/).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+const cleanNumber = (text) => {
+  const plain = text.replaceAll("₹", "").replaceAll(",", "").trim();
+  return plain === "" ? null : Number(plain);
+};
+
+// 1 + 2: labels and numbers
+let clean = rows.map((r) => ({ area: cleanLabel(r.area), size_sqft: cleanNumber(r.size_sqft), rent: cleanNumber(r.rent) }));
+
+// 5: impossible sizes become missing
+for (const r of clean) {
+  if (r.size_sqft !== null && r.size_sqft < 100) r.size_sqft = null;
+}
+
+// 3a: no rent, no row
+clean = clean.filter((r) => r.rent !== null);
+
+// 4: duplicates (keep the first)
+const seen = new Set();
+const unique = clean.filter((r) => {
+  const key = JSON.stringify([r.area, r.size_sqft, r.rent]);
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+});
+
+// 3b: fill missing sizes with the median
+const sizes = unique.filter((r) => r.size_sqft !== null).map((r) => r.size_sqft).sort((a, b) => a - b);
+const mid = Math.floor(sizes.length / 2);
+const median = sizes.length % 2 ? sizes[mid] : (sizes[mid - 1] + sizes[mid]) / 2;
+for (const r of unique) {
+  if (r.size_sqft === null) r.size_sqft = median;
+}
+
+for (const r of unique) console.log(r);
+```
+
+</Run>
+
+8 messy rows became 6 clean ones. The order of the steps matters: we cleaned labels **before** looking for duplicates, and fixed the 5 sq ft typo **before** computing the median, so it didn't drag the median down.
+
+<Py>
+
+### The pandas way
+
+pandas has a one-liner for most of these steps:
+
+<Run title="Clean with pandas">
+
+```python
+import pandas as pd
+
+df = pd.DataFrame({
+    "area": ["Lakeview", " old town", "Riverside", "LAKEVIEW", "Hillside", "Old Town", "Station Road", "Hillside"],
+    "size_sqft": ["1200", "650", "", "1600", "1100", "650", "500", "5"],
+    "rent": ["30000", "13000", "₹21,000", "33000", "", "13000", "9500", "24000"],
+})
+
+df["area"] = df["area"].str.split().str.join(" ").str.title()
+df["rent"] = pd.to_numeric(df["rent"].str.replace("[₹,]", "", regex=True), errors="coerce")
+df["size_sqft"] = pd.to_numeric(df["size_sqft"], errors="coerce")
+df.loc[df["size_sqft"] < 100, "size_sqft"] = None
+df = df.dropna(subset=["rent"]).drop_duplicates()
+df["size_sqft"] = df["size_sqft"].fillna(df["size_sqft"].median())
+print(df)
+```
+
+</Run>
+
+`errors="coerce"` turns anything that isn't a number into `NaN`, pandas' marker for "missing".
+
+</Py>
+
+<Quiz
+  questions={[
+    {
+      q: "A row has every feature but the rent, which is the value we want to predict, is missing. What should you usually do?",
+      options: ["Drop the row", "Fill the rent with 0", "Fill the rent with the mean", "Keep it as it is"],
+      answer: 0,
+      why: "The target is what the model learns from. Without it, the row can't teach anything, and a guessed target would teach the wrong thing.",
+    },
+    {
+      q: "What is the median of [900, 500, 5000, 700, 800]?",
+      options: ["`1580`", "`800`", "`700`", "`5000`"],
+      answer: 1,
+      why: "Sorted: 500, 700, 800, 900, 5000. The middle value is 800. (The mean is 1580, pulled up by the 5000.)",
+    },
+    {
+      q: "Why should you clean the labels before removing duplicates?",
+      options: [
+        "\"Old Town\" and \" old town\" only look the same after cleaning",
+        "Removing duplicates is slow",
+        "Labels can't be cleaned afterwards",
+        "It doesn't matter",
+      ],
+      answer: 0,
+      why: "Before cleaning, the two rows are different text, so a duplicate check would keep both.",
+    },
+    {
+      q: "A listing says 2,000 sq ft, far bigger than the others. What should you do?",
+      options: [
+        "Keep it unless it breaks a rule like \"impossible\"",
+        "Always delete the biggest values",
+        "Replace it with the median",
+        "Replace it with 0",
+      ],
+      answer: 0,
+      why: "Unusual isn't wrong. Only treat values as errors when they're impossible, like a 5 sq ft flat.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Clean a label" level="easy">
+
+Make a text label consistent: remove spaces at both ends, squash several spaces into one, and write each word with a capital first letter and the rest lower case.
+
+<Py>Name it `clean_label(text)`.</Py>
+<Js>Name it `cleanLabel(text)`.</Js>
+
+Example: `"  old   TOWN "` → `"Old Town"`.
+
+<Starter>
+
+```python
+def clean_label(text):
+    pass
+```
+
+```js
+function cleanLabel(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for raw, want in [("  old   TOWN ", "Old Town"), ("LAKEVIEW", "Lakeview"), ("station road", "Station Road"), ("Hillside", "Hillside")]:
+    got = clean_label(raw)
+    assert got == want, f"clean_label({raw!r}) returned {got!r}, expected {want!r}"
+```
+
+```js
+for (const [raw, want] of [["  old   TOWN ", "Old Town"], ["LAKEVIEW", "Lakeview"], ["station road", "Station Road"], ["Hillside", "Hillside"]]) {
+  const got = cleanLabel(raw);
+  assert(got === want, `cleanLabel(${JSON.stringify(raw)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>
+<Py>`text.split()` with no argument splits on any run of spaces and ignores spaces at the ends.</Py>
+<Js>`text.trim().split(/\s+/)` removes the end spaces, then splits on any run of spaces.</Js>
+</Hint>
+
+<Hint>
+<Py>`"tOWN".capitalize()` gives `"Town"`. Join the words back with `" ".join(...)`.</Py>
+<Js>For each word: `w[0].toUpperCase() + w.slice(1).toLowerCase()`. Join them back with `.join(" ")`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def clean_label(text):
+    return " ".join(word.capitalize() for word in text.split())
+```
+
+```js
+function cleanLabel(text) {
+  return text
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Fill with the median" level="medium">
+
+Given a column of numbers where some values are missing (<Py>`None`</Py><Js>`null`</Js>), return a **new** list where every missing value is replaced by the **median** of the values that are present. If the count of present values is even, the median is the mean of the two middle ones. If no values are present, return a copy of the list unchanged.
+
+<Py>Name it `fill_missing(values)`.</Py>
+<Js>Name it `fillMissing(values)`.</Js>
+
+Example: `[1200, 650, None, 1600, 500]` → `[1200, 650, 925, 1600, 500]` (the present values sorted are 500, 650, 1200, 1600, so the median is (650 + 1200) ÷ 2 = 925).
+
+<Starter>
+
+```python
+def fill_missing(values):
+    pass
+```
+
+```js
+function fillMissing(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = fill_missing([1200, 650, None, 1600, 500])
+assert r is not None and list(r) == [1200, 650, 925, 1600, 500], f"fill_missing([1200, 650, None, 1600, 500]) returned {r}, expected [1200, 650, 925, 1600, 500]"
+r = fill_missing([None, 3, None, 1, 2])
+assert list(r) == [2, 3, 2, 1, 2], f"the median of 3, 1, 2 is 2: expected [2, 3, 2, 1, 2], got {r}"
+r = fill_missing([5, 7])
+assert list(r) == [5, 7], f"nothing missing: expected [5, 7], got {r}"
+r = fill_missing([None, None])
+assert list(r) == [None, None], f"no values present: return the list unchanged, got {r}"
+original = [None, 4]
+fill_missing(original)
+assert original == [None, 4], "the original list was changed. Build a new list instead."
+```
+
+```js
+let r = fillMissing([1200, 650, null, 1600, 500]);
+assert(JSON.stringify(r) === "[1200,650,925,1600,500]", `fillMissing([1200, 650, null, 1600, 500]) returned ${JSON.stringify(r)}, expected [1200,650,925,1600,500]`);
+r = fillMissing([null, 3, null, 1, 2]);
+assert(JSON.stringify(r) === "[2,3,2,1,2]", `the median of 3, 1, 2 is 2: expected [2,3,2,1,2], got ${JSON.stringify(r)}`);
+r = fillMissing([5, 7]);
+assert(JSON.stringify(r) === "[5,7]", `nothing missing: expected [5,7], got ${JSON.stringify(r)}`);
+r = fillMissing([null, null]);
+assert(JSON.stringify(r) === "[null,null]", `no values present: return the array unchanged, got ${JSON.stringify(r)}`);
+const original = [null, 4];
+fillMissing(original);
+assert(JSON.stringify(original) === "[null,4]", "the original array was changed. Build a new array instead.");
+```
+
+</Tests>
+
+<Hint>Collect the present values and sort them. If there are none, return a copy right away.</Hint>
+
+<Hint>With `n` present values and `mid = n // 2`<Js> (`Math.floor(n / 2)`)</Js>: if `n` is odd the median is `sorted[mid]`, otherwise it's the mean of `sorted[mid - 1]` and `sorted[mid]`. <Js>Careful: `.sort()` without a compare function sorts numbers as text. Use `.sort((a, b) => a - b)`.</Js></Hint>
+
+<Solution>
+
+```python
+def fill_missing(values):
+    present = sorted(v for v in values if v is not None)
+    if not present:
+        return list(values)
+    n, mid = len(present), len(present) // 2
+    median = present[mid] if n % 2 else (present[mid - 1] + present[mid]) / 2
+    return [median if v is None else v for v in values]
+```
+
+```js
+function fillMissing(values) {
+  const present = values.filter((v) => v !== null).sort((a, b) => a - b);
+  if (present.length === 0) return [...values];
+  const mid = Math.floor(present.length / 2);
+  const median = present.length % 2 ? present[mid] : (present[mid - 1] + present[mid]) / 2;
+  return values.map((v) => (v === null ? median : v));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Clean the listings" level="hard">
+
+Each listing is a <Py>dictionary</Py><Js>object</Js> with an `area` and a `rent`, both still text. Return a **new**, clean list:
+
+1. `area`: cleaned like in the easy task (ends trimmed, one space between words, each word capitalised).
+2. `rent`: remove `₹`, commas and spaces, then convert to a whole number. An empty rent is missing.
+3. Drop listings whose rent is missing.
+4. Drop duplicates: listings with the same area **and** rent after cleaning. Keep the first one.
+
+Keep the original order otherwise.
+
+<Py>Name it `clean_listings(rows)`.</Py>
+<Js>Name it `cleanListings(rows)`.</Js>
+
+<Starter>
+
+```python
+def clean_listings(rows):
+    pass
+```
+
+```js
+function cleanListings(rows) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rows = [
+    {"area": "Lakeview", "rent": "30000"},
+    {"area": " old town", "rent": "13,000"},
+    {"area": "Riverside", "rent": "₹21,000"},
+    {"area": "Hillside", "rent": ""},
+    {"area": "OLD   TOWN", "rent": "₹ 13000"},
+    {"area": "lakeview", "rent": "33000"},
+]
+r = clean_listings(rows)
+want = [
+    {"area": "Lakeview", "rent": 30000},
+    {"area": "Old Town", "rent": 13000},
+    {"area": "Riverside", "rent": 21000},
+    {"area": "Lakeview", "rent": 33000},
+]
+assert r is not None, "return the clean list"
+r = list(r)
+assert r == want, f"expected\n{want}\ngot\n{r}"
+assert all(isinstance(x["rent"], int) for x in r), "every rent should be a whole number (int), not text"
+assert rows[1]["area"] == " old town", "the original rows were changed. Build new dictionaries instead."
+assert list(clean_listings([])) == [], "no rows in, no rows out"
+```
+
+```js
+const rows = [
+  { area: "Lakeview", rent: "30000" },
+  { area: " old town", rent: "13,000" },
+  { area: "Riverside", rent: "₹21,000" },
+  { area: "Hillside", rent: "" },
+  { area: "OLD   TOWN", rent: "₹ 13000" },
+  { area: "lakeview", rent: "33000" },
+];
+const r = cleanListings(rows);
+const want = [
+  { area: "Lakeview", rent: 30000 },
+  { area: "Old Town", rent: 13000 },
+  { area: "Riverside", rent: 21000 },
+  { area: "Lakeview", rent: 33000 },
+];
+assert(Array.isArray(r), "return the clean array");
+assert(JSON.stringify(r) === JSON.stringify(want), `expected\n${JSON.stringify(want)}\ngot\n${JSON.stringify(r)}`);
+assert(rows[1].area === " old town", "the original rows were changed. Build new objects instead.");
+assert(JSON.stringify(cleanListings([])) === "[]", "no rows in, no rows out");
+```
+
+</Tests>
+
+<Hint>Do it in passes, like the pipeline in the lesson: first build a cleaned copy of every row, then drop the ones without rent, then drop duplicates.</Hint>
+
+<Hint>For duplicates, keep a set of keys you've already seen. A good key is the pair (area, rent)<Js>, turned into one string such as `area + "|" + rent`</Js>.</Hint>
+
+<Solution>
+
+```python
+def clean_listings(rows):
+    def clean_label(text):
+        return " ".join(word.capitalize() for word in text.split())
+
+    def clean_rent(text):
+        text = text.replace("₹", "").replace(",", "").replace(" ", "")
+        return None if text == "" else int(text)
+
+    cleaned = [{"area": clean_label(r["area"]), "rent": clean_rent(r["rent"])} for r in rows]
+    cleaned = [r for r in cleaned if r["rent"] is not None]
+
+    seen, result = set(), []
+    for r in cleaned:
+        key = (r["area"], r["rent"])
+        if key not in seen:
+            seen.add(key)
+            result.append(r)
+    return result
+```
+
+```js
+function cleanListings(rows) {
+  const cleanLabel = (text) =>
+    text.trim().split(/\s+/).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  const cleanRent = (text) => {
+    const plain = text.replaceAll("₹", "").replaceAll(",", "").replaceAll(" ", "");
+    return plain === "" ? null : Number(plain);
+  };
+
+  const cleaned = rows
+    .map((r) => ({ area: cleanLabel(r.area), rent: cleanRent(r.rent) }))
+    .filter((r) => r.rent !== null);
+
+  const seen = new Set();
+  return cleaned.filter((r) => {
+    const key = r.area + "|" + r.rent;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Always **look** at the data first: unique labels, missing counts, odd values.
+- Fix **labels** (trim, one capitalisation) and **number formats** (₹, commas) before anything else.
+- Missing **target**: drop the row. Missing **feature**: fill with the **median**. Never fill with 0.
+- Clean first, **then** remove duplicates. Treat **impossible** values as missing; keep values that are just unusual.
+
+</Callout>

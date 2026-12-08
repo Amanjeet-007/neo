@@ -1,0 +1,481 @@
+Time to use this module's maths for something real: a **film recommender**. Every film gets a vector of scores, and "films you might like" are simply the ones whose vectors point the **same way** as your taste. This is how real recommendation and search systems start, just with bigger vectors.
+
+Press **Run** to see the finished recommender. By the end of this page you'll have written every part of it yourself, in three steps.
+
+<Run title="The finished recommender">
+
+```python
+import math
+
+films = [
+    {"name": "Star Raid",    "vector": [5, 1, 0, 5]},
+    {"name": "Laugh Lines",  "vector": [0, 5, 2, 0]},
+    {"name": "Robot Hearts", "vector": [2, 1, 4, 4]},
+    {"name": "Speed Chase",  "vector": [5, 2, 1, 1]},
+    {"name": "Paris Spring", "vector": [0, 2, 5, 0]},
+    {"name": "Galaxy Kids",  "vector": [2, 4, 1, 4]},
+    {"name": "Iron Storm",   "vector": [5, 0, 1, 3]},
+]
+
+def cosine(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    lengths = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return 0 if lengths == 0 else dot / lengths
+
+def average_vector(vectors):
+    return [sum(column) / len(vectors) for column in zip(*vectors)]
+
+def rank(query, films):
+    ordered = sorted(films, key=lambda f: cosine(query, f["vector"]), reverse=True)
+    return [f["name"] for f in ordered]
+
+def recommend(liked, films, k):
+    taste = average_vector([f["vector"] for f in films if f["name"] in liked])
+    others = [f for f in films if f["name"] not in liked]
+    return rank(taste, others)[:k]
+
+print("Search 'lots of action, some sci-fi':", rank([5, 0, 0, 4], films)[:3])
+print("You liked Star Raid and Robot Hearts, try:", recommend(["Star Raid", "Robot Hearts"], films, 3))
+```
+
+```js
+const films = [
+  { name: "Star Raid",    vector: [5, 1, 0, 5] },
+  { name: "Laugh Lines",  vector: [0, 5, 2, 0] },
+  { name: "Robot Hearts", vector: [2, 1, 4, 4] },
+  { name: "Speed Chase",  vector: [5, 2, 1, 1] },
+  { name: "Paris Spring", vector: [0, 2, 5, 0] },
+  { name: "Galaxy Kids",  vector: [2, 4, 1, 4] },
+  { name: "Iron Storm",   vector: [5, 0, 1, 3] },
+];
+
+function cosine(a, b) {
+  const dot = a.reduce((s, x, i) => s + x * b[i], 0);
+  const lengths = Math.hypot(...a) * Math.hypot(...b);
+  return lengths === 0 ? 0 : dot / lengths;
+}
+
+function averageVector(vectors) {
+  return vectors[0].map((_, i) => vectors.reduce((s, v) => s + v[i], 0) / vectors.length);
+}
+
+function rank(query, films) {
+  return [...films]
+    .sort((a, b) => cosine(query, b.vector) - cosine(query, a.vector))
+    .map((f) => f.name);
+}
+
+function recommend(liked, films, k) {
+  const taste = averageVector(films.filter((f) => liked.includes(f.name)).map((f) => f.vector));
+  const others = films.filter((f) => !liked.includes(f.name));
+  return rank(taste, others).slice(0, k);
+}
+
+console.log("Search 'lots of action, some sci-fi':", rank([5, 0, 0, 4], films).slice(0, 3));
+console.log("You liked Star Raid and Robot Hearts, try:", recommend(["Star Raid", "Robot Hearts"], films, 3));
+```
+
+</Run>
+
+<Callout type="tip" title="How to approach a project">
+Before each step, say in plain words what goes **in**, what comes **out**, and work through one example by hand. Then write the code.
+</Callout>
+
+## The rules
+
+- Each film's vector is four scores from 0 to 5: **[action, comedy, romance, sci-fi]**.
+- **Similarity** is the cosine similarity from the "Dot product and matrices" lesson: 1 = same direction.
+- When two films are **equally similar**, keep them in the order they appear in the list.
+
+## Step 1: one taste from several films
+
+If you liked two films, your taste is somewhere between them: the **average** of their vectors, component by component.
+
+<Task title="Step 1: Average vector" level="easy" id="step-1">
+
+Write a function that takes a non-empty list of vectors, all the same length, and returns their average vector: the mean of the first components, the mean of the second components, and so on.
+
+<Py>Name it `average_vector(vectors)`.</Py>
+<Js>Name it `averageVector(vectors)`.</Js>
+
+In: `[[5, 1, 0, 5], [2, 1, 4, 4]]` · Out: `[3.5, 1, 2, 4.5]`
+
+<Starter>
+
+```python
+def average_vector(vectors):
+    pass
+```
+
+```js
+function averageVector(vectors) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = average_vector([[5, 1, 0, 5], [2, 1, 4, 4]])
+assert r is not None and list(r) == [3.5, 1, 2, 4.5], f"average_vector([[5, 1, 0, 5], [2, 1, 4, 4]]) returned {r}, expected [3.5, 1, 2, 4.5]"
+r = average_vector([[0, 5, 2, 0], [0, 2, 5, 0]])
+assert r is not None and list(r) == [0, 3.5, 3.5, 0], f"expected [0, 3.5, 3.5, 0], got {r}"
+r = average_vector([[1, 2, 3]])
+assert r is not None and list(r) == [1, 2, 3], f"the average of one vector is that vector: expected [1, 2, 3], got {r}"
+r = average_vector([[0, 0], [3, 6], [6, 3]])
+assert r is not None and list(r) == [3, 3], f"it should work for three vectors too: expected [3, 3], got {r}"
+```
+
+```js
+let r = averageVector([[5, 1, 0, 5], [2, 1, 4, 4]]);
+assert(JSON.stringify(r) === "[3.5,1,2,4.5]", `averageVector([[5, 1, 0, 5], [2, 1, 4, 4]]) returned ${JSON.stringify(r)}, expected [3.5,1,2,4.5]`);
+r = averageVector([[0, 5, 2, 0], [0, 2, 5, 0]]);
+assert(JSON.stringify(r) === "[0,3.5,3.5,0]", `expected [0,3.5,3.5,0], got ${JSON.stringify(r)}`);
+r = averageVector([[1, 2, 3]]);
+assert(JSON.stringify(r) === "[1,2,3]", `the average of one vector is that vector: expected [1,2,3], got ${JSON.stringify(r)}`);
+r = averageVector([[0, 0], [3, 6], [6, 3]]);
+assert(JSON.stringify(r) === "[3,3]", `it should work for three vectors too: expected [3,3], got ${JSON.stringify(r)}`);
+```
+
+</Tests>
+
+<Hint>The answer has as many components as one vector. For each position `i`, add up `v[i]` from every vector and divide by the number of vectors.</Hint>
+
+<Hint>
+<Py>Bonus trick: `zip(*vectors)` gives you the columns, so `[sum(col) / len(vectors) for col in zip(*vectors)]` does the whole job.</Py>
+<Js>`vectors[0].map((_, i) => …)` loops over the positions. Inside, add up `v[i]` from every vector with `reduce`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def average_vector(vectors):
+    return [sum(column) / len(vectors) for column in zip(*vectors)]
+```
+
+```js
+function averageVector(vectors) {
+  return vectors[0].map((_, i) => vectors.reduce((sum, v) => sum + v[i], 0) / vectors.length);
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 2: rank every film
+
+This is the "search" part: given a query vector, put the films in order, most similar first.
+
+<Task title="Step 2: Rank by similarity" level="medium" id="step-2">
+
+Write a function that takes a `query` vector and the list of films, and returns the film **names**, most similar to the query first. Equally similar films keep their order from the list. Don't change the list you're given.
+
+`cosine` is already written for you in the starting code. Use it.
+
+Name it `rank(query, films)`.
+
+In: `[5, 0, 0, 4]` and the seven films from the top · Out: `["Star Raid", "Iron Storm", "Speed Chase", "Robot Hearts", "Galaxy Kids", "Laugh Lines", "Paris Spring"]`
+
+<Starter>
+
+```python
+import math
+
+def cosine(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    lengths = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return 0 if lengths == 0 else dot / lengths
+
+def rank(query, films):
+    pass
+```
+
+```js
+function cosine(a, b) {
+  const dot = a.reduce((s, x, i) => s + x * b[i], 0);
+  const lengths = Math.hypot(...a) * Math.hypot(...b);
+  return lengths === 0 ? 0 : dot / lengths;
+}
+
+function rank(query, films) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+films = [
+    {"name": "Star Raid",    "vector": [5, 1, 0, 5]},
+    {"name": "Laugh Lines",  "vector": [0, 5, 2, 0]},
+    {"name": "Robot Hearts", "vector": [2, 1, 4, 4]},
+    {"name": "Speed Chase",  "vector": [5, 2, 1, 1]},
+    {"name": "Paris Spring", "vector": [0, 2, 5, 0]},
+    {"name": "Galaxy Kids",  "vector": [2, 4, 1, 4]},
+    {"name": "Iron Storm",   "vector": [5, 0, 1, 3]},
+]
+before = [f["name"] for f in films]
+r = rank([5, 0, 0, 4], films)
+want = ["Star Raid", "Iron Storm", "Speed Chase", "Robot Hearts", "Galaxy Kids", "Laugh Lines", "Paris Spring"]
+assert r is not None and list(r) == want, f"rank([5, 0, 0, 4], films) returned {r}, expected {want}"
+assert [f["name"] for f in films] == before, "rank changed the order of the films list it was given. Sort a copy instead."
+r = rank([0, 3, 4, 0], films)
+want = ["Paris Spring", "Laugh Lines", "Robot Hearts", "Galaxy Kids", "Speed Chase", "Iron Storm", "Star Raid"]
+assert list(r) == want, f"rank([0, 3, 4, 0], films) returned {r}, expected {want}"
+r = rank([1, 0], [{"name": "A", "vector": [0, 1]}, {"name": "B", "vector": [2, 0]}, {"name": "C", "vector": [1, 0]}])
+assert list(r) == ["B", "C", "A"], f"B and C are equally similar, so they keep their list order: expected ['B', 'C', 'A'], got {r}"
+```
+
+```js
+const films = [
+  { name: "Star Raid",    vector: [5, 1, 0, 5] },
+  { name: "Laugh Lines",  vector: [0, 5, 2, 0] },
+  { name: "Robot Hearts", vector: [2, 1, 4, 4] },
+  { name: "Speed Chase",  vector: [5, 2, 1, 1] },
+  { name: "Paris Spring", vector: [0, 2, 5, 0] },
+  { name: "Galaxy Kids",  vector: [2, 4, 1, 4] },
+  { name: "Iron Storm",   vector: [5, 0, 1, 3] },
+];
+const before = JSON.stringify(films.map((f) => f.name));
+let r = rank([5, 0, 0, 4], films);
+let want = ["Star Raid", "Iron Storm", "Speed Chase", "Robot Hearts", "Galaxy Kids", "Laugh Lines", "Paris Spring"];
+assert(JSON.stringify(r) === JSON.stringify(want), `rank([5, 0, 0, 4], films) returned ${JSON.stringify(r)}, expected ${JSON.stringify(want)}`);
+assert(JSON.stringify(films.map((f) => f.name)) === before, "rank changed the order of the films array it was given. Sort a copy instead.");
+r = rank([0, 3, 4, 0], films);
+want = ["Paris Spring", "Laugh Lines", "Robot Hearts", "Galaxy Kids", "Speed Chase", "Iron Storm", "Star Raid"];
+assert(JSON.stringify(r) === JSON.stringify(want), `rank([0, 3, 4, 0], films) returned ${JSON.stringify(r)}, expected ${JSON.stringify(want)}`);
+r = rank([1, 0], [{ name: "A", vector: [0, 1] }, { name: "B", vector: [2, 0] }, { name: "C", vector: [1, 0] }]);
+assert(JSON.stringify(r) === '["B","C","A"]', `B and C are equally similar, so they keep their list order: expected ["B","C","A"], got ${JSON.stringify(r)}`);
+```
+
+</Tests>
+
+<Hint>Sort the films by their cosine with the query, biggest first, then keep only the names.</Hint>
+
+<Hint>
+<Py>`sorted(films, key=..., reverse=True)` makes a new sorted list and keeps equal items in their original order. The key is `lambda f: cosine(query, f["vector"])`.</Py>
+<Js>`[...films]` makes a copy. `.sort((a, b) => cosine(query, b.vector) - cosine(query, a.vector))` puts the biggest first and keeps equal items in order. Then `.map((f) => f.name)`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+import math
+
+def cosine(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    lengths = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return 0 if lengths == 0 else dot / lengths
+
+def rank(query, films):
+    ordered = sorted(films, key=lambda f: cosine(query, f["vector"]), reverse=True)
+    return [f["name"] for f in ordered]
+```
+
+```js
+function cosine(a, b) {
+  const dot = a.reduce((s, x, i) => s + x * b[i], 0);
+  const lengths = Math.hypot(...a) * Math.hypot(...b);
+  return lengths === 0 ? 0 : dot / lengths;
+}
+
+function rank(query, films) {
+  return [...films]
+    .sort((a, b) => cosine(query, b.vector) - cosine(query, a.vector))
+    .map((f) => f.name);
+}
+```
+
+</Solution>
+
+</Task>
+
+## Step 3: recommend
+
+Put it together: turn the films someone liked into one taste vector, then rank **the films they haven't seen**.
+
+<Task title="Step 3: Recommend films" level="hard" id="step-3">
+
+Write a function that takes the names of the films someone `liked` (at least one), the list of films, and a number `k`. It returns the names of the `k` best films to recommend:
+
+1. The taste is the **average vector** of the liked films.
+2. Films they already liked are **never** recommended.
+3. Rank the other films by similarity to the taste and return the first `k` (or all of them, if there are fewer than `k`).
+
+`cosine`, `rank` and `average_vector`<Js> (`averageVector`)</Js> are already written for you.
+
+Name it `recommend(liked, films, k)`.
+
+In: `["Star Raid", "Robot Hearts"]`, the films, `3` · Out: `["Iron Storm", "Galaxy Kids", "Speed Chase"]`
+
+<Starter>
+
+```python
+import math
+
+def cosine(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    lengths = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return 0 if lengths == 0 else dot / lengths
+
+def average_vector(vectors):
+    return [sum(column) / len(vectors) for column in zip(*vectors)]
+
+def rank(query, films):
+    ordered = sorted(films, key=lambda f: cosine(query, f["vector"]), reverse=True)
+    return [f["name"] for f in ordered]
+
+def recommend(liked, films, k):
+    pass
+```
+
+```js
+function cosine(a, b) {
+  const dot = a.reduce((s, x, i) => s + x * b[i], 0);
+  const lengths = Math.hypot(...a) * Math.hypot(...b);
+  return lengths === 0 ? 0 : dot / lengths;
+}
+
+function averageVector(vectors) {
+  return vectors[0].map((_, i) => vectors.reduce((sum, v) => sum + v[i], 0) / vectors.length);
+}
+
+function rank(query, films) {
+  return [...films]
+    .sort((a, b) => cosine(query, b.vector) - cosine(query, a.vector))
+    .map((f) => f.name);
+}
+
+function recommend(liked, films, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+films = [
+    {"name": "Star Raid",    "vector": [5, 1, 0, 5]},
+    {"name": "Laugh Lines",  "vector": [0, 5, 2, 0]},
+    {"name": "Robot Hearts", "vector": [2, 1, 4, 4]},
+    {"name": "Speed Chase",  "vector": [5, 2, 1, 1]},
+    {"name": "Paris Spring", "vector": [0, 2, 5, 0]},
+    {"name": "Galaxy Kids",  "vector": [2, 4, 1, 4]},
+    {"name": "Iron Storm",   "vector": [5, 0, 1, 3]},
+]
+r = recommend(["Star Raid", "Robot Hearts"], films, 3)
+want = ["Iron Storm", "Galaxy Kids", "Speed Chase"]
+assert r is not None and list(r) == want, f"recommend(['Star Raid', 'Robot Hearts'], films, 3) returned {r}, expected {want}"
+r = recommend(["Star Raid"], films, 3)
+want = ["Iron Storm", "Speed Chase", "Galaxy Kids"]
+assert list(r) == want, f"recommend(['Star Raid'], films, 3) returned {r}, expected {want}. Did you leave out the liked film?"
+r = recommend(["Laugh Lines", "Paris Spring"], films, 2)
+want = ["Robot Hearts", "Galaxy Kids"]
+assert list(r) == want, f"recommend(['Laugh Lines', 'Paris Spring'], films, 2) returned {r}, expected {want}"
+r = recommend(["Star Raid"], films, 10)
+assert len(r) == 6 and "Star Raid" not in r, f"asking for 10 should return the 6 films not liked yet, got {r}"
+```
+
+```js
+const films = [
+  { name: "Star Raid",    vector: [5, 1, 0, 5] },
+  { name: "Laugh Lines",  vector: [0, 5, 2, 0] },
+  { name: "Robot Hearts", vector: [2, 1, 4, 4] },
+  { name: "Speed Chase",  vector: [5, 2, 1, 1] },
+  { name: "Paris Spring", vector: [0, 2, 5, 0] },
+  { name: "Galaxy Kids",  vector: [2, 4, 1, 4] },
+  { name: "Iron Storm",   vector: [5, 0, 1, 3] },
+];
+let r = recommend(["Star Raid", "Robot Hearts"], films, 3);
+let want = ["Iron Storm", "Galaxy Kids", "Speed Chase"];
+assert(JSON.stringify(r) === JSON.stringify(want), `recommend(["Star Raid", "Robot Hearts"], films, 3) returned ${JSON.stringify(r)}, expected ${JSON.stringify(want)}`);
+r = recommend(["Star Raid"], films, 3);
+want = ["Iron Storm", "Speed Chase", "Galaxy Kids"];
+assert(JSON.stringify(r) === JSON.stringify(want), `recommend(["Star Raid"], films, 3) returned ${JSON.stringify(r)}, expected ${JSON.stringify(want)}. Did you leave out the liked film?`);
+r = recommend(["Laugh Lines", "Paris Spring"], films, 2);
+want = ["Robot Hearts", "Galaxy Kids"];
+assert(JSON.stringify(r) === JSON.stringify(want), `recommend(["Laugh Lines", "Paris Spring"], films, 2) returned ${JSON.stringify(r)}, expected ${JSON.stringify(want)}`);
+r = recommend(["Star Raid"], films, 10);
+assert(Array.isArray(r) && r.length === 6 && !r.includes("Star Raid"), `asking for 10 should return the 6 films not liked yet, got ${JSON.stringify(r)}`);
+```
+
+</Tests>
+
+<Hint>Split the films into two lists: the ones whose name is in `liked`, and the others.</Hint>
+
+<Hint>Average the vectors of the liked films to get the taste. Then `rank(taste, others)` and keep the first `k` names. <Py>Slicing with `[:k]` is safe even when there are fewer than k.</Py><Js>`.slice(0, k)` is safe even when there are fewer than k.</Js></Hint>
+
+<Solution>
+
+```python
+import math
+
+def cosine(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    lengths = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return 0 if lengths == 0 else dot / lengths
+
+def average_vector(vectors):
+    return [sum(column) / len(vectors) for column in zip(*vectors)]
+
+def rank(query, films):
+    ordered = sorted(films, key=lambda f: cosine(query, f["vector"]), reverse=True)
+    return [f["name"] for f in ordered]
+
+def recommend(liked, films, k):
+    taste = average_vector([f["vector"] for f in films if f["name"] in liked])
+    others = [f for f in films if f["name"] not in liked]
+    return rank(taste, others)[:k]
+```
+
+```js
+function cosine(a, b) {
+  const dot = a.reduce((s, x, i) => s + x * b[i], 0);
+  const lengths = Math.hypot(...a) * Math.hypot(...b);
+  return lengths === 0 ? 0 : dot / lengths;
+}
+
+function averageVector(vectors) {
+  return vectors[0].map((_, i) => vectors.reduce((sum, v) => sum + v[i], 0) / vectors.length);
+}
+
+function rank(query, films) {
+  return [...films]
+    .sort((a, b) => cosine(query, b.vector) - cosine(query, a.vector))
+    .map((f) => f.name);
+}
+
+function recommend(liked, films, k) {
+  const taste = averageVector(films.filter((f) => liked.includes(f.name)).map((f) => f.vector));
+  const others = films.filter((f) => !liked.includes(f.name));
+  return rank(taste, others).slice(0, k);
+}
+```
+
+</Solution>
+
+</Task>
+
+## Make it yours
+
+Finished all three? Try one of these in the **Run** box at the top of the page:
+
+- Add three films you know, with your own scores, and see what they're recommended next to.
+- Add a fifth feature (say, "horror") to every vector. Nothing else in the code has to change.
+- Print the similarity score next to each recommendation, rounded to 2 decimals.
+
+<Callout type="recap">
+
+- Things become **vectors**, and "similar" becomes **cosine similarity**.
+- A user's **taste** is the average of what they liked: the same maths as a single film.
+- Search = **rank by similarity to a query**. Recommendations = rank by similarity to a taste, minus what they've seen.
+- Modern AI search uses exactly this, with vectors of hundreds of numbers called **embeddings**.
+
+</Callout>

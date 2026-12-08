@@ -1,0 +1,397 @@
+export const maxSteps = (() => {
+  const array = [3, 8, 2, 9, 4];
+  const steps = [
+    { array, pointers: { best: 0 }, found: [0], vars: { best: array[0] }, note: `Start by assuming the first item, ${array[0]}, is the largest. "best" remembers the largest seen so far.` },
+  ];
+  let best = 0;
+  for (let i = 1; i < array.length; i++) {
+    const bigger = array[i] > array[best];
+    const note = bigger
+      ? `${array[i]} is bigger than ${array[best]}. It becomes the new best.`
+      : `${array[i]} is not bigger than ${array[best]}. Keep the best as it is.`;
+    if (bigger) best = i;
+    steps.push({ array, pointers: { i, best }, active: [i], found: [best], vars: { best: array[best] }, note });
+  }
+  steps.push({ array, pointers: { best }, found: [best], vars: { best: array[best] }, note: `Every item has been looked at once: n − 1 comparisons, O(n). The largest is ${array[best]}.` });
+  return steps;
+})();
+
+export const reverseSteps = (() => {
+  const array = [1, 2, 3, 4, 5, 6];
+  const steps = [
+    { array: [...array], pointers: { i: 0, j: array.length - 1 }, active: [0, array.length - 1], note: "Put i at the start and j at the end. We will swap the two ends and walk inwards." },
+  ];
+  let i = 0;
+  let j = array.length - 1;
+  const done = [];
+  while (i < j) {
+    [array[i], array[j]] = [array[j], array[i]];
+    done.push(i, j);
+    steps.push({ array: [...array], pointers: { i, j }, found: [i, j], done: done.filter((d) => d !== i && d !== j), note: `Swap items[${i}] and items[${j}]. Both are now in their final place.` });
+    i++;
+    j--;
+    if (i < j) steps.push({ array: [...array], pointers: { i, j }, active: [i, j], done: [...done], note: "Move i one step right and j one step left." });
+  }
+  steps.push({ array: [...array], done: [...array.keys()], note: "i and j have met in the middle, so we stop. The array is reversed, using no extra list: that is \"in place\"." });
+  return steps;
+})();
+
+export const insertSteps = (() => {
+  const steps = [];
+  const array = [5, 6, 7, 8, ""];
+  steps.push({ array: [...array], dim: [4], note: "We want to put 0 at the front of [5, 6, 7, 8]. There is one free slot at the end." });
+  for (let k = 3; k >= 0; k--) {
+    array[k + 1] = array[k];
+    array[k] = "";
+    steps.push({ array: [...array], active: [k + 1], dim: [k], note: `Move ${array[k + 1]} one slot right to make room.` });
+  }
+  array[0] = 0;
+  steps.push({ array: [...array], found: [0], note: "Now put 0 in the free first slot. Every item had to move: inserting at the front is O(n)." });
+  return steps;
+})();
+
+An **array** (a **list** in Python) is the most used data structure there is. Items sit side by side in memory, in numbered slots, like lockers in a corridor. Because the slots are numbered, you can jump straight to any locker. That one fact explains what arrays are fast at, and what they are slow at.
+
+<KeyTerms
+  terms={[
+    { term: "Array / list", def: "Items stored side by side in numbered slots." },
+    { term: "Index", def: "A slot's number. The first slot is 0." },
+    { term: "Traversal", def: "Visiting every item once, usually with a loop." },
+    { term: "In place", def: "Changing the array itself, instead of building a new one. Uses O(1) extra memory." },
+    { term: "Swap", def: "Exchanging the values in two slots." },
+    { term: "Out of bounds", def: "Asking for an index that doesn't exist, like index 10 in an array of 5." },
+  ]}
+/>
+
+## What arrays are fast and slow at
+
+| Operation | Cost | Why |
+| --- | --- | --- |
+| Read or change `items[i]` | **O(1)** | Jump straight to slot i |
+| Add or remove at the **end** | **O(1)** usually | Nothing else has to move |
+| Add or remove at the **front** | **O(n)** | Every other item shifts one slot |
+| Find a value (unsorted) | **O(n)** | You may have to look at every slot |
+
+Why is the front slow? Watch:
+
+<ArrayTrace title="Inserting at the front" steps={insertSteps} />
+
+## Traversal: visit every item once
+
+Most array problems start by walking through the items once and **remembering something** as you go. Here, we remember the largest value so far:
+
+<ArrayTrace title="Find the largest value" steps={maxSteps} />
+
+## Swapping two items
+
+Swapping is the basic move for rearranging an array in place.
+
+<Run title="Swap">
+
+```python
+items = ["a", "b", "c", "d"]
+
+i, j = 0, 3
+items[i], items[j] = items[j], items[i]   # swap in one line
+
+print(items)
+```
+
+```js
+const items = ["a", "b", "c", "d"];
+
+const i = 0, j = 3;
+[items[i], items[j]] = [items[j], items[i]]; // swap in one line
+
+console.log(items);
+```
+
+</Run>
+
+Using swaps from both ends, you can reverse an array without making a new one:
+
+<ArrayTrace title="Reverse in place" steps={reverseSteps} />
+
+<Callout type="mistake" title="Common mistake: going out of bounds">
+In an array of length n, the last index is **n − 1**. A loop like `i <= len` (instead of `i < len`) goes one step too far. <Py>Python raises `IndexError: list index out of range`.</Py><Js>JavaScript quietly gives `undefined`, which can break things later.</Js>
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "An array has 1,000,000 items. How long does it take to read items[500000]?",
+      options: ["One step: O(1)", "500,000 steps", "1,000,000 steps", "It depends on the value"],
+      answer: 0,
+      why: "Slots are numbered, so the computer jumps straight to any index.",
+    },
+    {
+      q: "Why is inserting at the front of an array O(n)?",
+      options: ["The computer has to search for the front", "Every other item must shift one slot to make room", "Arrays can't grow", "It isn't, it's O(1)"],
+      answer: 1,
+      why: "To free slot 0, each of the n items moves one place right.",
+    },
+    {
+      q: "What does this print?",
+      code: { python: "a = [1, 2, 3]\na[0], a[2] = a[2], a[0]\nprint(a)", javascript: "const a = [1, 2, 3];\n[a[0], a[2]] = [a[2], a[0]];\nconsole.log(a);" },
+      options: ["`[1, 2, 3]`", "`[3, 2, 1]`", "`[3, 2, 3]`", "`[1, 2, 1]`"],
+      answer: 1,
+      why: "The first and last items swap places.",
+    },
+    {
+      q: "Reversing an array in place with two pointers uses how much extra memory?",
+      options: ["`O(1)`: a few variables", "`O(n)`: a full copy", "`O(n²)`"],
+      answer: 0,
+      why: "Only i, j and a temporary value during the swap, however long the array is.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Largest value" level="easy">
+
+Return the largest value in a non-empty list, **without** using <Py>`max()`</Py><Js>`Math.max`</Js>. Use the "best so far" idea from the animation.
+
+<Py>Name it `find_max(items)`.</Py>
+<Js>Name it `findMax(items)`.</Js>
+
+<Starter>
+
+```python
+def find_max(items):
+    pass
+```
+
+```js
+function findMax(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert find_max([3, 8, 2, 9, 4]) == 9, f"find_max([3, 8, 2, 9, 4]) returned {find_max([3, 8, 2, 9, 4])}, expected 9"
+assert find_max([7]) == 7, "a single item is the largest"
+assert find_max([-5, -2, -9]) == -2, f"with all negatives, expected -2, got {find_max([-5, -2, -9])}"
+assert find_max([10, 3, 1]) == 10, "the largest can be the first item"
+```
+
+```js
+assert(findMax([3, 8, 2, 9, 4]) === 9, `findMax([3, 8, 2, 9, 4]) returned ${findMax([3, 8, 2, 9, 4])}, expected 9`);
+assert(findMax([7]) === 7, "a single item is the largest");
+assert(findMax([-5, -2, -9]) === -2, `with all negatives, expected -2, got ${findMax([-5, -2, -9])}`);
+assert(findMax([10, 3, 1]) === 10, "the largest can be the first item");
+```
+
+</Tests>
+
+<Hint>Start `best` at the **first item**, not at 0. Otherwise a list of only negative numbers would wrongly give 0.</Hint>
+
+<Solution>
+
+```python
+def find_max(items):
+    best = items[0]
+    for x in items:
+        if x > best:
+            best = x
+    return best
+```
+
+```js
+function findMax(items) {
+  let best = items[0];
+  for (const x of items) {
+    if (x > best) best = x;
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Reverse in place" level="medium">
+
+Reverse the list **in place**, using two indexes and swaps, as in the animation. Don't create a new list and don't return anything: change the list you were given.
+
+<Py>Name it `reverse_in_place(items)`.</Py>
+<Js>Name it `reverseInPlace(items)`.</Js>
+
+<Starter>
+
+```python
+def reverse_in_place(items):
+    pass
+```
+
+```js
+function reverseInPlace(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+a = [1, 2, 3, 4, 5, 6]
+reverse_in_place(a)
+assert a == [6, 5, 4, 3, 2, 1], f"after reverse_in_place the list is {a}, expected [6, 5, 4, 3, 2, 1]"
+b = [1, 2, 3]
+reverse_in_place(b)
+assert b == [3, 2, 1], f"odd length: got {b}, expected [3, 2, 1] (the middle stays)"
+c = []
+reverse_in_place(c)
+assert c == [], "an empty list stays empty"
+```
+
+```js
+const a = [1, 2, 3, 4, 5, 6];
+reverseInPlace(a);
+assert(JSON.stringify(a) === "[6,5,4,3,2,1]", `after reverseInPlace the array is ${JSON.stringify(a)}, expected [6,5,4,3,2,1]`);
+const b = [1, 2, 3];
+reverseInPlace(b);
+assert(JSON.stringify(b) === "[3,2,1]", `odd length: got ${JSON.stringify(b)}, expected [3,2,1] (the middle stays)`);
+const c = [];
+reverseInPlace(c);
+assert(c.length === 0, "an empty array stays empty");
+```
+
+</Tests>
+
+<Hint>Start with `i = 0` and `j` = the last index. Swap, then move `i` right and `j` left.</Hint>
+
+<Hint>Keep going **while i is less than j**. When they meet or cross, every pair has been swapped.</Hint>
+
+<Solution>
+
+```python
+def reverse_in_place(items):
+    i, j = 0, len(items) - 1
+    while i < j:
+        items[i], items[j] = items[j], items[i]
+        i += 1
+        j -= 1
+```
+
+```js
+function reverseInPlace(items) {
+  let i = 0;
+  let j = items.length - 1;
+  while (i < j) {
+    [items[i], items[j]] = [items[j], items[i]];
+    i++;
+    j--;
+  }
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Rotate to the right" level="hard">
+
+Return a **new** list where every item has moved `k` places to the right, and items that fall off the end come back at the front.
+
+<Py>Name it `rotate_right(items, k)`.</Py>
+<Js>Name it `rotateRight(items, k)`.</Js>
+
+Examples: `[1, 2, 3, 4, 5]` with `k = 2` → `[4, 5, 1, 2, 3]`. `k` can be 0, or bigger than the length (rotating 5 items by 7 is the same as by 2). An empty list stays empty.
+
+<Starter>
+
+```python
+def rotate_right(items, k):
+    pass
+```
+
+```js
+function rotateRight(items, k) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = rotate_right([1, 2, 3, 4, 5], 2)
+assert r == [4, 5, 1, 2, 3], f"rotate_right([1, 2, 3, 4, 5], 2) returned {r}, expected [4, 5, 1, 2, 3]"
+r = rotate_right([1, 2, 3, 4, 5], 0)
+assert r == [1, 2, 3, 4, 5], f"k = 0 should change nothing, got {r}"
+r = rotate_right([1, 2, 3, 4, 5], 7)
+assert r == [4, 5, 1, 2, 3], f"k = 7 is the same as k = 2 for 5 items, got {r}"
+r = rotate_right([], 3)
+assert r == [], f"an empty list stays empty, got {r}"
+original = [1, 2, 3]
+rotate_right(original, 1)
+assert original == [1, 2, 3], "don't change the list you were given: return a new one"
+```
+
+```js
+let r = rotateRight([1, 2, 3, 4, 5], 2);
+assert(JSON.stringify(r) === "[4,5,1,2,3]", `rotateRight([1, 2, 3, 4, 5], 2) returned ${JSON.stringify(r)}, expected [4,5,1,2,3]`);
+r = rotateRight([1, 2, 3, 4, 5], 0);
+assert(JSON.stringify(r) === "[1,2,3,4,5]", `k = 0 should change nothing, got ${JSON.stringify(r)}`);
+r = rotateRight([1, 2, 3, 4, 5], 7);
+assert(JSON.stringify(r) === "[4,5,1,2,3]", `k = 7 is the same as k = 2 for 5 items, got ${JSON.stringify(r)}`);
+r = rotateRight([], 3);
+assert(JSON.stringify(r) === "[]", `an empty array stays empty, got ${JSON.stringify(r)}`);
+const original = [1, 2, 3];
+rotateRight(original, 1);
+assert(JSON.stringify(original) === "[1,2,3]", "don't change the array you were given: return a new one");
+```
+
+</Tests>
+
+<Hint>First make `k` smaller: rotating by the length changes nothing, so use the remainder `k % n`. Watch out for n = 0 (you can't divide by zero).</Hint>
+
+<Hint>After rotating by `k`, the **last k items** come first, followed by all the others.</Hint>
+
+<Hint>
+<Py>Slices make it one line: `items[-k:]` is the last k items, `items[:-k]` is everything before them. Careful: when k is 0, `items[-0:]` is the whole list.</Py>
+<Js>`items.slice(n - k)` is the last k items, `items.slice(0, n - k)` is everything before them. Join them with `[...a, ...b]`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def rotate_right(items, k):
+    n = len(items)
+    if n == 0:
+        return []
+    k = k % n
+    if k == 0:
+        return items[:]
+    return items[-k:] + items[:-k]
+```
+
+```js
+function rotateRight(items, k) {
+  const n = items.length;
+  if (n === 0) return [];
+  k = k % n;
+  return [...items.slice(n - k), ...items.slice(0, n - k)];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Arrays store items in **numbered slots**: reading any index is O(1).
+- Adding or removing at the **end** is cheap; at the **front** everything shifts, O(n).
+- Most array solutions walk through once and **remember something** (best so far, a count…).
+- **Swapping** with two indexes changes an array **in place**, with O(1) extra memory.
+
+</Callout>

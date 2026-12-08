@@ -17,6 +17,15 @@ Move an item to **Done** with the date when it ships.
 - With the Admin link visible (signed in as admin), the header may still run out of room on narrow phones.
   If it does, move the nav links into a menu (see ideas).
 
+### Whole site
+- **Every page is rendered on each request** (`ƒ Dynamic` in `next build`): the header reads the Clerk session to show the Admin link.
+  That includes the lesson pages, which could otherwise be static and served from the CDN. Fix: load the Admin link
+  on the client (e.g. Clerk’s `<Show>` with a role check) so the layout no longer needs `auth()`.
+- **Unknown `.html` URLs give a 500, not a 404.** The proxy matcher in `src/proxy.ts` skips `.html`, so Clerk’s
+  `auth()` in the header throws on the not-found page. Fixed by the item above, or by letting the matcher include `.html`.
+- **Two lockfiles** (`pnpm-lock.yaml` and `package-lock.json`). Local installs use pnpm. Keep one, and set Vercel’s install command
+  to match. Running `npm install` into the pnpm `node_modules` breaks it (fix: delete `node_modules`, run `pnpm install`).
+
 ## Ideas
 
 - **Mobile menu**: below `sm`, show the logo, theme toggle, sign-in/avatar and a menu button.

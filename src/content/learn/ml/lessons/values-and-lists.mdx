@@ -1,0 +1,393 @@
+Machine learning is, underneath, a lot of work with **numbers**. Before any model, you need to store numbers, name them and group them. That is what this lesson is about.
+
+<KeyTerms
+  terms={[
+    { term: "Value", def: "A single piece of data: 42, 3.5, \"hello\", True." },
+    { term: "Variable", def: "A name that points to a value, so you can use it later." },
+    { term: "Number", def: "Whole numbers (integers, like 7) or decimals (floats, like 7.5)." },
+    { term: "String", def: "Text, written between quotes: \"Delhi\"." },
+    { term: "Boolean", def: "A yes/no value: True/False in Python, true/false in JavaScript." },
+    { term: "List / array", def: "An ordered group of values in one variable. Python calls it a list, JavaScript an array." },
+    { term: "Index", def: "The position of an item in a list. Counting starts at 0, not 1." },
+  ]}
+/>
+
+## Variables hold values
+
+A variable is a label you stick on a value. You create one with `=`.
+
+<Py>In Python you just write the name: `price = 250`.</Py>
+<Js>In JavaScript you use `const` for values that won't change and `let` for values that will: `const price = 250;`.</Js>
+
+<Run title="Variables">
+
+```python
+city = "Pune"
+temperature = 31.5
+is_raining = False
+students = 42
+
+print(city, temperature, is_raining, students)
+print(type(temperature))
+```
+
+```js
+const city = "Pune";
+const temperature = 31.5;
+const isRaining = false;
+let students = 42;
+
+console.log(city, temperature, isRaining, students);
+console.log(typeof temperature);
+```
+
+</Run>
+
+<Js>
+<Callout type="note" title="Naming style">
+JavaScript names usually use **camelCase** (`isRaining`). Python uses **snake_case** (`is_raining`). Both work; following the style makes your code easier to read.
+</Callout>
+</Js>
+
+## Doing maths
+
+| Operation | <Lang /> | Example | Result |
+| --- | --- | --- | --- |
+| Add, subtract | `+` `-` | `7 - 2` | 5 |
+| Multiply | `*` | `7 * 2` | 14 |
+| Divide | `/` | `7 / 2` | 3.5 |
+| Power | `**` | `2 ** 3` | 8 |
+| Remainder | `%` | `7 % 2` | 1 |
+
+<Run title="Maths">
+
+```python
+marks = 78
+total = 100
+percent = marks / total * 100
+print("Percent:", percent)
+
+print("7 // 2 =", 7 // 2)   # whole-number division (drops the decimal)
+print("round(2.567, 1) =", round(2.567, 1))
+```
+
+```js
+const marks = 78;
+const total = 100;
+const percent = marks / total * 100;
+console.log("Percent:", percent);
+
+console.log("Math.floor(7 / 2) =", Math.floor(7 / 2)); // drop the decimal
+console.log("(2.567).toFixed(1) =", (2.567).toFixed(1));  // note: gives a string
+```
+
+</Run>
+
+## Lists: many values in one variable
+
+A dataset is mostly a lot of numbers that belong together, like the marks of a whole class. You keep them in a <Py>**list**</Py><Js>**array**</Js>.
+
+<Run title="Lists and indexes">
+
+```python
+marks = [72, 85, 90, 64, 88]
+
+print(marks[0])      # first item: index 0
+print(marks[2])      # third item
+print(marks[-1])     # last item
+print(len(marks))    # how many items
+
+marks.append(95)     # add to the end
+print(marks)
+```
+
+```js
+const marks = [72, 85, 90, 64, 88];
+
+console.log(marks[0]);              // first item: index 0
+console.log(marks[2]);              // third item
+console.log(marks[marks.length - 1]); // last item
+console.log(marks.length);          // how many items
+
+marks.push(95);                     // add to the end
+console.log(marks);
+```
+
+</Run>
+
+<Callout type="mistake" title="Common mistake: counting from 1">
+The first item is at index **0**, so the last item is at index **length − 1**. Asking for `marks[5]` in a list of 5 items is an error<Js> (in JavaScript you get `undefined`)</Js>. This "off by one" mistake catches everyone, even experienced programmers.
+</Callout>
+
+## Sum, smallest, largest, average
+
+These four come up in almost every ML program.
+
+<Run title="Summary numbers">
+
+```python
+marks = [72, 85, 90, 64, 88]
+
+total = sum(marks)
+average = total / len(marks)
+
+print("Total:", total)
+print("Lowest:", min(marks))
+print("Highest:", max(marks))
+print("Average:", average)
+```
+
+```js
+const marks = [72, 85, 90, 64, 88];
+
+const total = marks.reduce((sum, m) => sum + m, 0);
+const average = total / marks.length;
+
+console.log("Total:", total);
+console.log("Lowest:", Math.min(...marks));
+console.log("Highest:", Math.max(...marks));
+console.log("Average:", average);
+```
+
+</Run>
+
+<Js>
+For now, treat `marks.reduce((sum, m) => sum + m, 0)` as a recipe that means "add everything up". You will understand every part of it after the next lesson. `Math.min(...marks)` passes every item of the array to `Math.min`; the `...` is called the spread operator.
+</Js>
+
+<Callout type="why">
+The average is your first **model**! If someone asks "what mark will the next student get?" and you know nothing else, the average is the best simple guess. In ML this is called a **baseline**: any real model has to beat it.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does this print?",
+      code: { python: "data = [4, 8, 15, 16, 23]\nprint(data[1])", javascript: "const data = [4, 8, 15, 16, 23];\nconsole.log(data[1]);" },
+      options: ["`4`", "`8`", "`15`", "An error"],
+      answer: 1,
+      why: "Indexes start at 0, so index 1 is the second item: 8.",
+    },
+    {
+      q: "A list has 6 items. What is the index of the last item?",
+      options: ["`6`", "`5`", "`-6`", "`7`"],
+      answer: 1,
+      why: "Counting starts at 0, so the indexes go 0, 1, 2, 3, 4, 5.",
+    },
+    {
+      q: "What does this print?",
+      code: { python: "x = [2, 4, 6]\nprint(sum(x) / len(x))", javascript: "const x = [2, 4, 6];\nconsole.log(x.reduce((s, v) => s + v, 0) / x.length);" },
+      options: ["`12`", "`3`", "`4`", "`6`"],
+      answer: 2,
+      why: "The sum is 12 and there are 3 items, so the average is 12 / 3 = 4.",
+    },
+    {
+      q: "Why is the average useful in machine learning?",
+      options: ["It is always the best model", "It is a simple baseline that real models must beat", "It removes errors from data", "It is only used for exams"],
+      answer: 1,
+      why: "A baseline is the simplest reasonable guess. If your fancy model can't beat it, something is wrong.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Average temperature" level="easy">
+
+`temps` holds the daily temperatures for one week. Store their average in a variable called `average`.
+
+<Starter>
+
+```python
+temps = [31, 33, 30, 29, 34, 35, 32]
+
+average = 0  # replace 0 with your calculation
+```
+
+```js
+const temps = [31, 33, 30, 29, 34, 35, 32];
+
+const average = 0; // replace 0 with your calculation
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert isinstance(average, (int, float)), "average should be a number"
+assert abs(average - 32) < 1e-9, f"average is {average}, but the average of the temperatures is 32"
+```
+
+```js
+assert(typeof average === "number", "average should be a number");
+assert(Math.abs(average - 32) < 1e-9, `average is ${average}, but the average of the temperatures is 32`);
+```
+
+</Tests>
+
+<Hint>An average is the total divided by how many values there are.</Hint>
+
+<Hint>
+<Py>Use `sum(temps)` and `len(temps)`.</Py>
+<Js>Use the `reduce` recipe from above for the total, and `temps.length` for the count.</Js>
+</Hint>
+
+<Solution>
+
+```python
+temps = [31, 33, 30, 29, 34, 35, 32]
+
+average = sum(temps) / len(temps)
+```
+
+```js
+const temps = [31, 33, 30, 29, 34, 35, 32];
+
+const average = temps.reduce((sum, t) => sum + t, 0) / temps.length;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="How spread out is the data?" level="medium">
+
+The **range** of a dataset is the largest value minus the smallest. It tells you how spread out the numbers are. Store the range of `prices` in `spread`, and the price of the **last** house in `last_price`<Js> (call it `lastPrice` in JavaScript)</Js>.
+
+Your code should still work if more prices are added to the list, so don't type the numbers in by hand.
+
+<Starter>
+
+```python
+prices = [45, 62, 38, 90, 55, 71]
+
+spread = 0
+last_price = 0
+```
+
+```js
+const prices = [45, 62, 38, 90, 55, 71];
+
+const spread = 0;
+const lastPrice = 0;
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert spread == 52, f"spread is {spread}, but 90 - 38 = 52"
+assert last_price == 71, f"last_price is {last_price}, but the last price is 71"
+```
+
+```js
+assert(spread === 52, `spread is ${spread}, but 90 - 38 = 52`);
+assert(lastPrice === 71, `lastPrice is ${lastPrice}, but the last price is 71`);
+```
+
+</Tests>
+
+<Hint>
+<Py>`max()` and `min()` give the largest and smallest values. Index `-1` gives the last item.</Py>
+<Js>`Math.max(...prices)` and `Math.min(...prices)` give the largest and smallest. The last index is `prices.length - 1`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+prices = [45, 62, 38, 90, 55, 71]
+
+spread = max(prices) - min(prices)
+last_price = prices[-1]
+```
+
+```js
+const prices = [45, 62, 38, 90, 55, 71];
+
+const spread = Math.max(...prices) - Math.min(...prices);
+const lastPrice = prices[prices.length - 1];
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Scale the scores between 0 and 1" level="hard">
+
+Many ML models work better when every number is between 0 and 1. A common way to do this is **min-max scaling**: for each value `x`,
+
+`scaled = (x - smallest) / (largest - smallest)`
+
+The smallest value becomes 0, the largest becomes 1, and everything else lands in between. Create a list called `scaled` with the scaled version of every score, in the same order.
+
+This needs one thing you have not learned yet. The hints show you how: reading new syntax and using it is a real programming skill.
+
+<Starter>
+
+```python
+scores = [50, 75, 100, 60, 90]
+
+scaled = []
+```
+
+```js
+const scores = [50, 75, 100, 60, 90];
+
+const scaled = [];
+```
+
+</Starter>
+
+<Tests>
+
+```python
+expected = [0.0, 0.5, 1.0, 0.2, 0.8]
+assert isinstance(scaled, list), "scaled should be a list"
+assert len(scaled) == len(expected), f"scaled has {len(scaled)} items, but there are {len(expected)} scores"
+for i, (got, want) in enumerate(zip(scaled, expected)):
+    assert abs(got - want) < 1e-9, f"scaled[{i}] is {got}, expected {want}"
+```
+
+```js
+const expected = [0, 0.5, 1, 0.2, 0.8];
+assert(Array.isArray(scaled), "scaled should be an array");
+assert(scaled.length === expected.length, `scaled has ${scaled.length} items, but there are ${expected.length} scores`);
+expected.forEach((want, i) => {
+  assert(Math.abs(scaled[i] - want) < 1e-9, `scaled[${i}] is ${scaled[i]}, expected ${want}`);
+});
+```
+
+</Tests>
+
+<Hint>First work out the smallest and largest score and store them in variables.</Hint>
+
+<Hint>
+<Py>A **list comprehension** builds a new list from an old one: `[x * 2 for x in numbers]` doubles every number.</Py>
+<Js>`.map()` builds a new array from an old one: `numbers.map((x) => x * 2)` doubles every number.</Js>
+</Hint>
+
+<Hint>Put the scaling formula where `x * 2` is in the previous hint.</Hint>
+
+<Solution>
+
+```python
+scores = [50, 75, 100, 60, 90]
+
+low = min(scores)
+high = max(scores)
+scaled = [(x - low) / (high - low) for x in scores]
+```
+
+```js
+const scores = [50, 75, 100, 60, 90];
+
+const low = Math.min(...scores);
+const high = Math.max(...scores);
+const scaled = scores.map((x) => (x - low) / (high - low));
+```
+
+</Solution>
+
+</Task>

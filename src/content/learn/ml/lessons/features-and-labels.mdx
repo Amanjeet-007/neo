@@ -1,0 +1,452 @@
+Until now **you** found the patterns: you grouped, averaged and compared. Machine learning lets the **computer** find the pattern from examples, and then use it on a case it has never seen. The first step is to be exact about two things: what goes **in** and what should come **out**.
+
+<KeyTerms
+  terms={[
+    { term: "Model", def: "A function that takes information about something and returns a prediction. In ML it is built from examples." },
+    { term: "Feature", def: "A piece of information the model is given, such as the size of a flat." },
+    { term: "Label", def: "The answer you want the model to predict, such as the rent. Also called the target." },
+    { term: "Example", def: "One row: the features of one thing together with its label." },
+    { term: "Regression", def: "Predicting a number, such as a price." },
+    { term: "Classification", def: "Predicting a category, such as spam or not spam." },
+    { term: "Encoding", def: "Turning text like yes/no or an area name into numbers a model can calculate with." },
+  ]}
+/>
+
+## Rules or learning?
+
+You could write a rent predictor by hand: "rent is 20 times the size". But why 20? A learning program works the number out **from the data**:
+
+<Run title="A hand-written rule and a learned one">
+
+```python
+flats = [  # (size in sq ft, rent)
+    (1065, 29800), (1390, 38500), (640, 22500), (1905, 40200),
+    (1915, 36000), (1710, 37300), (1400, 34500), (1895, 39500),
+]
+
+def rule(size):
+    return 20 * size          # a person guessed 20
+
+total_rent = sum(rent for size, rent in flats)
+total_size = sum(size for size, rent in flats)
+rate = total_rent / total_size   # the data decides
+
+def learned(size):
+    return rate * size
+
+print("learned rate per sq ft:", round(rate, 2))
+print("1200 sq ft by rule:   ", rule(1200))
+print("1200 sq ft by learning:", round(learned(1200)))
+```
+
+```js
+const flats = [ // [size in sq ft, rent]
+  [1065, 29800], [1390, 38500], [640, 22500], [1905, 40200],
+  [1915, 36000], [1710, 37300], [1400, 34500], [1895, 39500],
+];
+
+const rule = (size) => 20 * size; // a person guessed 20
+
+const totalRent = flats.reduce((s, [, rent]) => s + rent, 0);
+const totalSize = flats.reduce((s, [size]) => s + size, 0);
+const rate = totalRent / totalSize; // the data decides
+
+const learned = (size) => rate * size;
+
+console.log("learned rate per sq ft:", Number(rate.toFixed(2)));
+console.log("1200 sq ft by rule:    ", rule(1200));
+console.log("1200 sq ft by learning:", Math.round(learned(1200)));
+```
+
+</Run>
+
+That is already machine learning, in its smallest form. The number `rate` was **learned**: change the examples and it changes by itself. Try it: double every rent and run again.
+
+## Features go in, the label comes out
+
+<figure className="not-prose my-6 rounded-2xl border border-border bg-surface p-4 text-center text-sm">
+  <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
+    <div className="rounded-xl border border-border px-4 py-3"><div className="font-semibold">Features</div><div className="text-muted">size, furnished, area</div></div>
+    <div className="rotate-90 text-muted sm:rotate-0">→</div>
+    <div className="rounded-xl border border-accent/50 bg-accent-soft/40 px-4 py-3"><div className="font-semibold">Model</div><div className="text-muted">learned from examples</div></div>
+    <div className="rotate-90 text-muted sm:rotate-0">→</div>
+    <div className="rounded-xl border border-border px-4 py-3"><div className="font-semibold">Prediction</div><div className="text-muted">the label: rent</div></div>
+  </div>
+</figure>
+
+In a table of data, every column you give the model is a **feature**, and the one column you want back is the **label**. By habit, the features of all rows are called `X` and the labels `y`.
+
+<Run title="Split a table into X and y">
+
+```python
+rows = [
+    {"area": "Riverside", "size_sqft": 1065, "bedrooms": 2, "rent": 29800},
+    {"area": "Lakeview",  "size_sqft": 1390, "bedrooms": 3, "rent": 38500},
+    {"area": "Hillside",  "size_sqft": 1905, "bedrooms": 4, "rent": 40200},
+]
+
+features = ["size_sqft", "bedrooms"]
+X = [[row[name] for name in features] for row in rows]
+y = [row["rent"] for row in rows]
+
+print("X =", X)
+print("y =", y)
+```
+
+```js
+const rows = [
+  { area: "Riverside", size_sqft: 1065, bedrooms: 2, rent: 29800 },
+  { area: "Lakeview",  size_sqft: 1390, bedrooms: 3, rent: 38500 },
+  { area: "Hillside",  size_sqft: 1905, bedrooms: 4, rent: 40200 },
+];
+
+const features = ["size_sqft", "bedrooms"];
+const X = rows.map((row) => features.map((name) => row[name]));
+const y = rows.map((row) => row.rent);
+
+console.log("X =", X);
+console.log("y =", y);
+```
+
+</Run>
+
+Each inner list of `X` is a **vector**, exactly like in the maths module. `X[0]` goes with `y[0]`, `X[1]` with `y[1]`, and so on.
+
+<Callout type="mistake" title="Common mistake: a feature you won't have">
+Suppose one column is `deposit`, and the deposit is always three months' rent. A model using it looks perfect, but when a new flat comes in, nobody knows its deposit before knowing its rent. Only use features you will **really have at the moment you predict**.
+</Callout>
+
+## Number or category?
+
+What kind of label you have decides what kind of problem it is.
+
+| Question | Label | Kind |
+|---|---|---|
+| What rent should this flat have? | 29800 | Regression |
+| Is this email spam? | spam / not spam | Classification |
+| How many ice creams will we sell tomorrow? | 140 | Regression |
+| Which digit is in this photo? | 0 to 9 | Classification |
+
+The last one is a trap: digits look like numbers, but they are **names of categories**. Guessing 7 for a 1 is not "more wrong" than guessing 2.
+
+## Text has to become numbers
+
+A model calculates, so `"yes"` and `"Lakeview"` must be turned into numbers.
+
+- **Two choices:** yes → `1`, no → `0`.
+- **Many choices:** one column per choice, with a `1` in the matching column. This is called **one-hot** encoding.
+
+<Run title="Encoding">
+
+```python
+furnished = ["yes", "no", "yes"]
+print([1 if v == "yes" else 0 for v in furnished])
+
+areas = ["Riverside", "Lakeview", "Hillside", "Lakeview"]
+names = ["Riverside", "Lakeview", "Hillside"]
+for area in areas:
+    print(f"{area:<10}", [1 if area == name else 0 for name in names])
+```
+
+```js
+const furnished = ["yes", "no", "yes"];
+console.log(furnished.map((v) => (v === "yes" ? 1 : 0)));
+
+const areas = ["Riverside", "Lakeview", "Hillside", "Lakeview"];
+const names = ["Riverside", "Lakeview", "Hillside"];
+for (const area of areas) {
+  console.log(area.padEnd(10), names.map((name) => (area === name ? 1 : 0)));
+}
+```
+
+</Run>
+
+<Callout type="why" title="Why not just Riverside = 1, Lakeview = 2, Hillside = 3?">
+Because the model would believe those numbers: that Hillside is "three times Riverside", and Lakeview is halfway between. Areas have no such order. One-hot columns say only "this one, not the others".
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "You want to predict whether a student will pass, from hours studied and classes attended. What is the label?",
+      options: ["Hours studied", "Classes attended", "Pass or fail", "The student's row number"],
+      answer: 2,
+      why: "The label is the answer you want back. Hours and attendance are the features.",
+    },
+    {
+      q: "Predicting tomorrow's temperature in degrees is…",
+      options: ["Classification", "Regression", "Encoding", "Not a machine learning problem"],
+      answer: 1,
+      why: "The answer is a number on a scale, so it is regression.",
+    },
+    {
+      q: "How should a colour column (red, green, blue) be given to a model?",
+      options: [
+        "As red = 1, green = 2, blue = 3",
+        "As the length of each word",
+        "Leave the text as it is",
+        "As three one-hot columns",
+      ],
+      answer: 3,
+      why: "Colours have no order, so each gets its own 0/1 column.",
+    },
+    {
+      q: "Which feature must NOT be used to predict a flat's sale price before it is sold?",
+      options: ["The tax paid on the sale", "Its size", "Its age", "Its area"],
+      answer: 0,
+      why: "The tax is calculated from the sale price, so you only know it after the answer is known.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Features and labels" level="easy">
+
+Given rows, a list of feature names and the label name, return `X` (one list of feature values per row, in the order of the names) and `y` (the labels).
+
+<Py>Name it `split_xy(rows, features, label)` and return both: `return X, y`.</Py>
+<Js>Name it `splitXY(rows, features, label)` and return both as a pair: `return [X, y]`.</Js>
+
+Example: one row `{size: 500, beds: 1, rent: 9500}` with features `["beds", "size"]` → `X` is `[[1, 500]]`, `y` is `[9500]`.
+
+<Starter>
+
+```python
+def split_xy(rows, features, label):
+    pass
+```
+
+```js
+function splitXY(rows, features, label) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rows = [{"size": 500, "beds": 1, "rent": 9500}, {"size": 900, "beds": 2, "rent": 21000}]
+r = split_xy(rows, ["beds", "size"], "rent")
+assert r is not None, "return X and y"
+X, y = r
+assert X == [[1, 500], [2, 900]], f"X should be [[1, 500], [2, 900]] (feature order matters), got {X}"
+assert y == [9500, 21000], f"y should be [9500, 21000], got {y}"
+X, y = split_xy(rows, ["size"], "beds")
+assert X == [[500], [900]] and y == [1, 2], f"with features ['size'] and label 'beds', got X={X}, y={y}"
+```
+
+```js
+const rows = [{ size: 500, beds: 1, rent: 9500 }, { size: 900, beds: 2, rent: 21000 }];
+const r = splitXY(rows, ["beds", "size"], "rent");
+assert(Array.isArray(r), "return [X, y]");
+let [X, y] = r;
+assert(JSON.stringify(X) === "[[1,500],[2,900]]", `X should be [[1, 500], [2, 900]] (feature order matters), got ${JSON.stringify(X)}`);
+assert(JSON.stringify(y) === "[9500,21000]", `y should be [9500, 21000], got ${JSON.stringify(y)}`);
+[X, y] = splitXY(rows, ["size"], "beds");
+assert(JSON.stringify([X, y]) === "[[[500],[900]],[1,2]]", `with features ["size"] and label "beds", got ${JSON.stringify([X, y])}`);
+```
+
+</Tests>
+
+<Hint>`y` is one value per row. `X` is one **list** per row: loop over the rows, and for each row loop over the feature names.</Hint>
+
+<Solution>
+
+```python
+def split_xy(rows, features, label):
+    X = [[row[name] for name in features] for row in rows]
+    y = [row[label] for row in rows]
+    return X, y
+```
+
+```js
+function splitXY(rows, features, label) {
+  const X = rows.map((row) => features.map((name) => row[name]));
+  const y = rows.map((row) => row[label]);
+  return [X, y];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="One-hot encoding" level="medium">
+
+Turn a list of category names into one-hot rows. The columns are the different categories, **in the order they are first seen**.
+
+<Py>Name it `one_hot(values)`.</Py>
+<Js>Name it `oneHot(values)`.</Js>
+
+Example: `["red", "blue", "red"]` → `[[1, 0], [0, 1], [1, 0]]` (first column is red, second is blue).
+
+<Starter>
+
+```python
+def one_hot(values):
+    pass
+```
+
+```js
+function oneHot(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = one_hot(["red", "blue", "red"])
+assert r == [[1, 0], [0, 1], [1, 0]], f'one_hot(["red", "blue", "red"]) returned {r}'
+r = one_hot(["Riverside", "Lakeview", "Hillside", "Lakeview"])
+assert r == [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, 0]], f"three areas returned {r}. Columns go in first-seen order."
+r = one_hot(["a", "a"])
+assert r == [[1], [1]], f'one_hot(["a", "a"]) returned {r}, expected [[1], [1]]'
+assert one_hot([]) == [], "no values means no rows"
+```
+
+```js
+const check = (input, want) => {
+  const r = oneHot(input);
+  assert(JSON.stringify(r) === JSON.stringify(want), `oneHot(${JSON.stringify(input)}) returned ${JSON.stringify(r)}, expected ${JSON.stringify(want)}`);
+};
+check(["red", "blue", "red"], [[1, 0], [0, 1], [1, 0]]);
+check(["Riverside", "Lakeview", "Hillside", "Lakeview"], [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, 0]]);
+check(["a", "a"], [[1], [1]]);
+check([], []);
+```
+
+</Tests>
+
+<Hint>Two passes. First build the list of different names in order. Then make one row per value.</Hint>
+
+<Hint>A row has one entry per name: `1` if the name equals the value, otherwise `0`.</Hint>
+
+<Solution>
+
+```python
+def one_hot(values):
+    names = []
+    for value in values:
+        if value not in names:
+            names.append(value)
+    return [[1 if value == name else 0 for name in names] for value in values]
+```
+
+```js
+function oneHot(values) {
+  const names = [...new Set(values)]; // a Set keeps first-seen order
+  return values.map((value) => names.map((name) => (value === name ? 1 : 0)));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Train a rate model" level="hard">
+
+Write a function that **learns** from rows and gives back a model. The rows have `size_sqft` and `rent`. The learned rate is **total rent ÷ total size**. The model is a function that takes a size and returns `rate × size`.
+
+<Py>Name it `make_rate_model(rows)`.</Py>
+<Js>Name it `makeRateModel(rows)`.</Js>
+
+Example: rows `(500, 10000)` and `(1500, 36000)` give a rate of 23, so `model(1000)` → `23000`.
+
+<Starter>
+
+```python
+def make_rate_model(rows):
+    # learn the rate here, once
+
+    def model(size):
+        pass
+
+    return model
+```
+
+```js
+function makeRateModel(rows) {
+  // learn the rate here, once
+
+  return (size) => {
+
+  };
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rows = [{"size_sqft": 500, "rent": 10000}, {"size_sqft": 1500, "rent": 36000}]
+model = make_rate_model(rows)
+assert callable(model), "make_rate_model should return a function"
+r = model(1000)
+assert r is not None and abs(r - 23000) < 1e-6, f"model(1000) returned {r}, expected 23000 (total rent / total size = 23)"
+other = make_rate_model([{"size_sqft": 100, "rent": 5000}])
+assert abs(other(10) - 500) < 1e-6, f"a different dataset should give a different model, got {other(10)}"
+assert abs(model(1000) - 23000) < 1e-6, "the first model changed after training a second one"
+rows.append({"size_sqft": 100, "rent": 90000})
+assert abs(model(1000) - 23000) < 1e-6, "learn the rate once, when the model is made, not on every prediction"
+```
+
+```js
+const rows = [{ size_sqft: 500, rent: 10000 }, { size_sqft: 1500, rent: 36000 }];
+const model = makeRateModel(rows);
+assert(typeof model === "function", "makeRateModel should return a function");
+const r = model(1000);
+assert(Math.abs(r - 23000) < 1e-6, `model(1000) returned ${r}, expected 23000 (total rent / total size = 23)`);
+const other = makeRateModel([{ size_sqft: 100, rent: 5000 }]);
+assert(Math.abs(other(10) - 500) < 1e-6, `a different dataset should give a different model, got ${other(10)}`);
+assert(Math.abs(model(1000) - 23000) < 1e-6, "the first model changed after training a second one");
+rows.push({ size_sqft: 100, rent: 90000 });
+assert(Math.abs(model(1000) - 23000) < 1e-6, "learn the rate once, when the model is made, not on every prediction");
+```
+
+</Tests>
+
+<Hint>Add up all the rents, add up all the sizes, divide. Do this in the outer function, before the inner one.</Hint>
+
+<Hint>The inner function can use `rate` even after the outer function has returned. It remembers it.</Hint>
+
+<Solution>
+
+```python
+def make_rate_model(rows):
+    rate = sum(r["rent"] for r in rows) / sum(r["size_sqft"] for r in rows)
+
+    def model(size):
+        return rate * size
+
+    return model
+```
+
+```js
+function makeRateModel(rows) {
+  const totalRent = rows.reduce((s, r) => s + r.rent, 0);
+  const totalSize = rows.reduce((s, r) => s + r.size_sqft, 0);
+  const rate = totalRent / totalSize;
+  return (size) => rate * size;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **model** is a function built from examples: **features** in, predicted **label** out.
+- The features of all rows are `X`; the labels are `y`.
+- A number label means **regression**; a category label means **classification**.
+- Text must be **encoded**: yes/no as 1/0, many choices as one-hot columns.
+- **Training** is the step where numbers like `rate` are worked out from the data.
+
+</Callout>

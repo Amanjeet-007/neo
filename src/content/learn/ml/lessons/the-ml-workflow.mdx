@@ -1,0 +1,458 @@
+You now have all the pieces: data, features, labels, a model, an error measure, a test set. A real project puts them in an order that keeps you **honest**. The order matters more than the model: a simple model built carefully beats a clever one built carelessly.
+
+<KeyTerms
+  terms={[
+    { term: "Metric", def: "The number that says how good a model is, such as MAE." },
+    { term: "Baseline", def: "The simplest possible predictor. A real model must beat it to be worth anything." },
+    { term: "Validation set", def: "Rows used to compare models and settings, kept apart from the test set." },
+    { term: "Deploy", def: "Put the model where people or programs can actually use it." },
+    { term: "Drift", def: "The world changing after training, so the model slowly gets worse." },
+  ]}
+/>
+
+## The steps
+
+<ol className="not-prose my-6 grid gap-3 sm:grid-cols-2">
+  <li className="rounded-xl border border-border bg-surface p-4"><div className="font-semibold">1. Ask a clear question</div><div className="text-sm text-muted">"What rent for this flat?" Pick the metric now.</div></li>
+  <li className="rounded-xl border border-border bg-surface p-4"><div className="font-semibold">2. Get the data</div><div className="text-sm text-muted">Examples with features and the true label.</div></li>
+  <li className="rounded-xl border border-border bg-surface p-4"><div className="font-semibold">3. Clean and explore</div><div className="text-sm text-muted">Fix problems and see which features matter.</div></li>
+  <li className="rounded-xl border border-border bg-surface p-4"><div className="font-semibold">4. Split</div><div className="text-sm text-muted">Training, validation and test sets.</div></li>
+  <li className="rounded-xl border border-border bg-surface p-4"><div className="font-semibold">5. Make a baseline</div><div className="text-sm text-muted">For rent: always guess the average.</div></li>
+  <li className="rounded-xl border border-accent/50 bg-accent-soft/40 p-4"><div className="font-semibold">6. Train models</div><div className="text-sm text-muted">Learn from the training set only.</div></li>
+  <li className="rounded-xl border border-accent/50 bg-accent-soft/40 p-4"><div className="font-semibold">7. Compare on validation</div><div className="text-sm text-muted">Improve and repeat steps 6 and 7.</div></li>
+  <li className="rounded-xl border border-border bg-surface p-4"><div className="font-semibold">8. Test once</div><div className="text-sm text-muted">The honest score of the model you chose.</div></li>
+  <li className="rounded-xl border border-border bg-surface p-4 sm:col-span-2"><div className="font-semibold">9. Use it and keep watching</div><div className="text-sm text-muted">Prices change. Check the error on new data and train again when it grows.</div></li>
+</ol>
+
+## Why three sets?
+
+The **training set** teaches the model. The **validation set** helps you choose between models. The **test set** is opened once, at the end.
+
+Think of studying: the textbook (training), practice papers you use to decide how to study (validation), and the real exam (test). If you saw the real exam while preparing, your mark would mean nothing.
+
+## From question to answer
+
+Here is steps 4 to 8 on the 24 listings, in one program:
+
+<Run title="A whole small project">
+
+```python
+flats = [  # (size in sq ft, rent)
+    (1065, 29800), (1390, 38500), (640, 22500), (1905, 40200),
+    (1915, 36000), (1710, 37300), (1400, 34500), (1895, 39500),
+    (745, 18300),  (970, 24200),  (605, 12400), (1145, 32000),
+    (685, 23000),  (1825, 35500), (1475, 27800), (1995, 35100),
+    (1850, 36800), (615, 19600),  (735, 23800), (1280, 26600),
+    (760, 23800),  (885, 25300),  (1575, 40300), (1680, 41400),
+]
+
+# 4. split
+test  = [f for i, f in enumerate(flats) if i % 4 == 3]
+rest  = [f for i, f in enumerate(flats) if i % 4 != 3]
+valid = [f for i, f in enumerate(rest) if i % 3 == 2]
+train = [f for i, f in enumerate(rest) if i % 3 != 2]
+
+def mae(model, rows):
+    return sum(abs(rent - model(size)) for size, rent in rows) / len(rows)
+
+# 5 and 6. a baseline and some models, learned from train only
+average = sum(r for s, r in train) / len(train)
+rate = sum(r for s, r in train) / sum(s for s, r in train)
+
+def knn(k):
+    def model(size):
+        nearest = sorted(train, key=lambda f: abs(f[0] - size))[:k]
+        return sum(r for s, r in nearest) / k
+    return model
+
+models = {
+    "baseline (average)": lambda size: average,
+    "rate per sq ft": lambda size: rate * size,
+    "3 neighbours": knn(3),
+    "5 neighbours": knn(5),
+}
+
+# 7. compare on validation
+for name, model in models.items():
+    print(f"{name:<20} validation error {mae(model, valid):,.0f}")
+best = min(models, key=lambda name: mae(models[name], valid))
+
+# 8. test once
+print("\nchosen:", best)
+print("test error:", f"{mae(models[best], test):,.0f}")
+```
+
+```js
+const flats = [ // [size in sq ft, rent]
+  [1065, 29800], [1390, 38500], [640, 22500], [1905, 40200],
+  [1915, 36000], [1710, 37300], [1400, 34500], [1895, 39500],
+  [745, 18300],  [970, 24200],  [605, 12400], [1145, 32000],
+  [685, 23000],  [1825, 35500], [1475, 27800], [1995, 35100],
+  [1850, 36800], [615, 19600],  [735, 23800], [1280, 26600],
+  [760, 23800],  [885, 25300],  [1575, 40300], [1680, 41400],
+];
+
+// 4. split
+const test = flats.filter((_, i) => i % 4 === 3);
+const rest = flats.filter((_, i) => i % 4 !== 3);
+const valid = rest.filter((_, i) => i % 3 === 2);
+const train = rest.filter((_, i) => i % 3 !== 2);
+
+const sum = (values) => values.reduce((s, x) => s + x, 0);
+const mae = (model, rows) => sum(rows.map(([size, rent]) => Math.abs(rent - model(size)))) / rows.length;
+
+// 5 and 6. a baseline and some models, learned from train only
+const average = sum(train.map(([, r]) => r)) / train.length;
+const rate = sum(train.map(([, r]) => r)) / sum(train.map(([s]) => s));
+
+const knn = (k) => (size) => {
+  const nearest = [...train].sort((a, b) => Math.abs(a[0] - size) - Math.abs(b[0] - size)).slice(0, k);
+  return sum(nearest.map(([, r]) => r)) / k;
+};
+
+const models = {
+  "baseline (average)": () => average,
+  "rate per sq ft": (size) => rate * size,
+  "3 neighbours": knn(3),
+  "5 neighbours": knn(5),
+};
+
+// 7. compare on validation
+for (const [name, model] of Object.entries(models)) {
+  console.log(name.padEnd(20), "validation error", Math.round(mae(model, valid)));
+}
+const best = Object.keys(models).sort((a, b) => mae(models[a], valid) - mae(models[b], valid))[0];
+
+// 8. test once
+console.log("\nchosen:", best);
+console.log("test error:", Math.round(mae(models[best], test)));
+```
+
+</Run>
+
+The baseline is about **₹7,700** off. The chosen model, 5 neighbours, is about **₹4,100** off on validation and **₹3,400** on the test set. So the answer to "is the model useful?" is clear: it roughly cuts the error in half.
+
+<Callout type="tip" title="Always start with a baseline">
+"My model is ₹4,000 off" means nothing on its own. Is that good? Next to a baseline of ₹7,700 it is a real improvement. Next to a baseline of ₹3,000 it would be a failure, even if the model sounds clever.
+</Callout>
+
+<Callout type="mistake" title="Common mistake: going back after the test">
+You open the test set, dislike the score, change the model and test again. Now the test set is a second validation set, and you have no honest score left.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is a baseline for?",
+      options: [
+        "To train the model faster",
+        "To give a score a real model must beat",
+        "To clean the data",
+        "To replace the test set",
+      ],
+      answer: 1,
+      why: "Without something simple to compare against, you cannot tell whether an error is good or bad.",
+    },
+    {
+      q: "You are choosing between k = 3 and k = 5. Which set do you compare them on?",
+      options: ["Training", "Test", "Validation", "All the data"],
+      answer: 2,
+      why: "Training error favours memorising, and the test set must stay untouched until the end.",
+    },
+    {
+      q: "A rent model was accurate last year and is now far off. The likely reason?",
+      options: [
+        "The code got older",
+        "The test set was too big",
+        "It had too many features",
+        "Prices changed since it was trained",
+      ],
+      answer: 3,
+      why: "The world drifted away from the training data. Collect new examples and train again.",
+    },
+    {
+      q: "Which step comes first?",
+      options: ["Decide the question and how you will measure it", "Choose the most powerful model", "Open the test set", "Deploy"],
+      answer: 0,
+      why: "The question decides the data you need, the label, and the metric.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Score the baseline" level="easy">
+
+The baseline predicts the **average of the training labels** for every new row. Return its MAE on the test labels.
+
+<Py>Name it `baseline_mae(train_y, test_y)`.</Py>
+<Js>Name it `baselineMae(trainY, testY)`.</Js>
+
+Example: training labels `[10, 20, 30]` (average 20), test labels `[25, 10]` → errors 5 and 10 → `7.5`.
+
+<Starter>
+
+```python
+def baseline_mae(train_y, test_y):
+    pass
+```
+
+```js
+function baselineMae(trainY, testY) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = baseline_mae([10, 20, 30], [25, 10])
+assert r == 7.5, f"baseline_mae([10, 20, 30], [25, 10]) returned {r}, expected 7.5. The average comes from the training labels."
+r = baseline_mae([100], [100, 100])
+assert r == 0, f"returned {r}, expected 0"
+r = baseline_mae([0, 100], [90])
+assert r == 40, f"baseline_mae([0, 100], [90]) returned {r}, expected 40"
+```
+
+```js
+let r = baselineMae([10, 20, 30], [25, 10]);
+assert(r === 7.5, `baselineMae([10, 20, 30], [25, 10]) returned ${r}, expected 7.5. The average comes from the training labels.`);
+r = baselineMae([100], [100, 100]);
+assert(r === 0, `returned ${r}, expected 0`);
+r = baselineMae([0, 100], [90]);
+assert(r === 40, `baselineMae([0, 100], [90]) returned ${r}, expected 40`);
+```
+
+</Tests>
+
+<Hint>One number to learn: the training average. Then it is the MAE of that number against every test label.</Hint>
+
+<Solution>
+
+```python
+def baseline_mae(train_y, test_y):
+    average = sum(train_y) / len(train_y)
+    return sum(abs(y - average) for y in test_y) / len(test_y)
+```
+
+```js
+function baselineMae(trainY, testY) {
+  const average = trainY.reduce((s, y) => s + y, 0) / trainY.length;
+  return testY.reduce((s, y) => s + Math.abs(y - average), 0) / testY.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Three-way split" level="medium">
+
+Split rows into training, validation and test sets in two stages:
+
+1. Every **4th** row goes to the test set.
+2. From the rows that are left, every **3rd** goes to validation. The rest is training.
+
+<Py>Name it `three_way_split(rows)` and `return train, valid, test`.</Py>
+<Js>Name it `threeWaySplit(rows)` and `return [train, valid, test]`.</Js>
+
+Example: the numbers 1 to 12 → test `[4, 8, 12]`, validation `[3, 7, 11]`, training `[1, 2, 5, 6, 9, 10]`.
+
+<Starter>
+
+```python
+def three_way_split(rows):
+    pass
+```
+
+```js
+function threeWaySplit(rows) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = three_way_split(list(range(1, 13)))
+assert r is not None, "return train, valid and test"
+train, valid, test = r
+assert test == [4, 8, 12], f"test should be [4, 8, 12], got {test}"
+assert valid == [3, 7, 11], f"validation should be [3, 7, 11], got {valid}. Count again among the rows that are left."
+assert train == [1, 2, 5, 6, 9, 10], f"training should be [1, 2, 5, 6, 9, 10], got {train}"
+train, valid, test = three_way_split(list(range(24)))
+assert (len(train), len(valid), len(test)) == (12, 6, 6), f"24 rows should split 12/6/6, got {len(train)}/{len(valid)}/{len(test)}"
+```
+
+```js
+const r = threeWaySplit([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+assert(Array.isArray(r) && r.length === 3, "return [train, valid, test]");
+let [train, valid, test] = r;
+assert(test.join() === "4,8,12", `test should be [4, 8, 12], got [${test}]`);
+assert(valid.join() === "3,7,11", `validation should be [3, 7, 11], got [${valid}]. Count again among the rows that are left.`);
+assert(train.join() === "1,2,5,6,9,10", `training should be [1, 2, 5, 6, 9, 10], got [${train}]`);
+[train, valid, test] = threeWaySplit(Array.from({ length: 24 }, (_, i) => i));
+assert(train.length === 12 && valid.length === 6 && test.length === 6, `24 rows should split 12/6/6, got ${train.length}/${valid.length}/${test.length}`);
+```
+
+</Tests>
+
+<Hint>Do one split, then do the same kind of split again on the part that is left. A small helper that splits every k-th row is enough.</Hint>
+
+<Solution>
+
+```python
+def split_every(rows, k):
+    return ([r for i, r in enumerate(rows) if i % k != k - 1],
+            [r for i, r in enumerate(rows) if i % k == k - 1])
+
+def three_way_split(rows):
+    rest, test = split_every(rows, 4)
+    train, valid = split_every(rest, 3)
+    return train, valid, test
+```
+
+```js
+function splitEvery(rows, k) {
+  return [rows.filter((_, i) => i % k !== k - 1), rows.filter((_, i) => i % k === k - 1)];
+}
+
+function threeWaySplit(rows) {
+  const [rest, test] = splitEvery(rows, 4);
+  const [train, valid] = splitEvery(rest, 3);
+  return [train, valid, test];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Compare models" level="hard">
+
+You get several ways to build a model. Each is a **fit** function: give it the training rows and it returns a model, which is a function of `size`. Rows are <Py>pairs `(size, rent)`</Py><Js>pairs `[size, rent]`</Js>.
+
+Fit every one on `train`, measure its MAE on `valid`, and return the **names ordered from best to worst**.
+
+<Py>Name it `compare_models(train, valid, models)`, where `models` is a dictionary from name to fit function.</Py>
+<Js>Name it `compareModels(train, valid, models)`, where `models` is an object from name to fit function.</Js>
+
+<Starter>
+
+```python
+def compare_models(train, valid, models):
+    pass
+```
+
+```js
+function compareModels(train, valid, models) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def fit_zero(train):
+    return lambda size: 0
+
+def fit_average(train):
+    average = sum(r for s, r in train) / len(train)
+    return lambda size: average
+
+def fit_rate(train):
+    rate = sum(r for s, r in train) / sum(s for s, r in train)
+    return lambda size: rate * size
+
+train = [(500, 10000), (1000, 20000), (1500, 30000)]
+valid = [(600, 12000), (1400, 28000)]
+models = {"zero": fit_zero, "average": fit_average, "rate": fit_rate}
+r = compare_models(train, valid, models)
+assert r == ["rate", "average", "zero"], f'returned {r}, expected ["rate", "average", "zero"] (lowest error first)'
+
+seen = []
+def spy(rows):
+    seen.append(list(rows))
+    return lambda size: 0
+compare_models(train, valid, {"spy": spy})
+assert seen == [train], "each model must be fitted once, on the training rows only"
+
+flat = compare_models([(1, 5), (2, 5)], [(3, 5)], {"average": fit_average, "zero": fit_zero})
+assert flat == ["average", "zero"], f"different data gives a different order, got {flat}"
+```
+
+```js
+const fitZero = () => () => 0;
+const fitAverage = (rows) => {
+  const average = rows.reduce((s, [, r]) => s + r, 0) / rows.length;
+  return () => average;
+};
+const fitRate = (rows) => {
+  const rate = rows.reduce((s, [, r]) => s + r, 0) / rows.reduce((s, [size]) => s + size, 0);
+  return (size) => rate * size;
+};
+
+const train = [[500, 10000], [1000, 20000], [1500, 30000]];
+const valid = [[600, 12000], [1400, 28000]];
+const r = compareModels(train, valid, { zero: fitZero, average: fitAverage, rate: fitRate });
+assert(JSON.stringify(r) === '["rate","average","zero"]', `returned ${JSON.stringify(r)}, expected ["rate","average","zero"] (lowest error first)`);
+
+const seen = [];
+compareModels(train, valid, { spy: (rows) => { seen.push(rows); return () => 0; } });
+assert(JSON.stringify(seen) === JSON.stringify([train]), "each model must be fitted once, on the training rows only");
+
+const flat = compareModels([[1, 5], [2, 5]], [[3, 5]], { average: fitAverage, zero: fitZero });
+assert(JSON.stringify(flat) === '["average","zero"]', `different data gives a different order, got ${JSON.stringify(flat)}`);
+```
+
+</Tests>
+
+<Hint>First make a score for every name: fit the model with `train`, then average its errors on `valid`.</Hint>
+
+<Hint>
+<Py>Store the scores in a dictionary, then `sorted(scores, key=scores.get)` gives the names, lowest score first.</Py>
+<Js>Build pairs of `[name, error]`, sort them by error, then keep only the names.</Js>
+</Hint>
+
+<Solution>
+
+```python
+def compare_models(train, valid, models):
+    scores = {}
+    for name, fit in models.items():
+        model = fit(train)
+        scores[name] = sum(abs(rent - model(size)) for size, rent in valid) / len(valid)
+    return sorted(scores, key=scores.get)
+```
+
+```js
+function compareModels(train, valid, models) {
+  return Object.entries(models)
+    .map(([name, fit]) => {
+      const model = fit(train);
+      const error = valid.reduce((s, [size, rent]) => s + Math.abs(rent - model(size)), 0) / valid.length;
+      return [name, error];
+    })
+    .sort((a, b) => a[1] - b[1])
+    .map(([name]) => name);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Question and metric** first, then data, cleaning, splitting.
+- Beat a **baseline**, or the model is not worth having.
+- Choose on the **validation set**; open the **test set once**.
+- A model in use needs **watching**: when the world drifts, train again.
+
+</Callout>

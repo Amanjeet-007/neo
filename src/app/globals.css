@@ -80,7 +80,184 @@
   background-size: 18px 18px;
 }
 
+/* No visible scrollbar; the area still scrolls with wheel, touch and keyboard. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Fades the bottom edge so a scroll area without a scrollbar still looks scrollable. */
+@utility fade-bottom {
+  mask-image: linear-gradient(to bottom, black calc(100% - 3rem), transparent);
+}
+
 @utility prose-body {
   line-height: 1.75;
   white-space: pre-line;
+}
+
+/* ── Neo Learn: lesson text ─────────────────────────────────
+   Applies to MDX lesson content. Components that draw their own
+   box (code, quizzes, tasks) add `not-prose` to opt out. A part of such a
+   box that shows lesson text again (task description, hint, callout body)
+   adds `lesson-prose`, and the styles apply there again, except inside a
+   further `not-prose` box (like a code block in a hint).
+   (Written out by hand: Lightning CSS lowers @scope to the plain
+   "not inside .not-prose" form, which would drop the second case.) */
+@layer components {
+  .lesson-prose {
+    line-height: 1.75;
+  }
+  .lesson-prose :where(p, ul, ol, blockquote, table):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    margin-block: 1em;
+  }
+  .lesson-prose > :first-child {
+    margin-top: 0;
+  }
+  .lesson-prose > :last-child {
+    margin-bottom: 0;
+  }
+  .lesson-prose :where(h2):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    margin-top: 2.5em;
+    margin-bottom: 0.6em;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .lesson-prose :where(h3):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    margin-top: 2em;
+    margin-bottom: 0.5em;
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .lesson-prose :where(ul):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    list-style: disc;
+    padding-left: 1.4em;
+  }
+  .lesson-prose :where(ol):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+  .lesson-prose :where(li):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    margin-block: 0.3em;
+  }
+  .lesson-prose :where(li)::marker {
+    color: var(--muted);
+  }
+  .lesson-prose :where(a):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .lesson-prose :where(strong):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .lesson-prose :where(code):not(:where(pre code)):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    padding: 0.1em 0.35em;
+    border-radius: 0.375rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .lesson-prose :where(blockquote):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    border-left: 3px solid var(--accent);
+    padding-left: 1em;
+    color: var(--muted);
+  }
+  .lesson-prose :where(table):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  .lesson-prose :where(th, td):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    border: 1px solid var(--border);
+    padding: 0.5em 0.8em;
+    text-align: left;
+    vertical-align: top;
+  }
+  .lesson-prose :where(th):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    background: var(--surface-2);
+    font-weight: 600;
+  }
+  .lesson-prose :where(hr):not(:where(.not-prose, .not-prose *):not(:where(.not-prose .lesson-prose *))):not(:where(.not-prose .lesson-prose .not-prose, .not-prose .lesson-prose .not-prose *)) {
+    margin-block: 2.5em;
+    border-color: var(--border);
+  }
+}
+
+/* Code highlighting: token classes from @lezer/highlight's classHighlighter,
+   used by both server-rendered code and the CodeMirror editor. */
+:root {
+  --tok-keyword: #a3317a;
+  --tok-string: #3b7d1f;
+  --tok-number: #b54a00;
+  --tok-comment: #8a887f;
+  --tok-def: #1f5fbf;
+  --tok-prop: #6b4bb8;
+  --tok-type: #0d7d86;
+}
+.dark {
+  --tok-keyword: #ff7ab8;
+  --tok-string: #9be07a;
+  --tok-number: #ffb066;
+  --tok-comment: #74726b;
+  --tok-def: #7cb3ff;
+  --tok-prop: #c4a6ff;
+  --tok-type: #5fd4dc;
+}
+.tok-keyword,
+.tok-operatorKeyword,
+.tok-controlKeyword,
+.tok-modifier {
+  color: var(--tok-keyword);
+}
+.tok-string,
+.tok-string2 {
+  color: var(--tok-string);
+}
+.tok-number,
+.tok-bool,
+.tok-atom,
+.tok-literal {
+  color: var(--tok-number);
+}
+.tok-comment {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+.tok-definition,
+.tok-function {
+  color: var(--tok-def);
+}
+.tok-propertyName {
+  color: var(--tok-prop);
+}
+.tok-typeName,
+.tok-className,
+.tok-namespace {
+  color: var(--tok-type);
+}
+.tok-invalid {
+  color: var(--danger);
+}
+
+/* Activity heatmap: one hue (the accent), light → dark = less → more.
+   Validated with the dataviz palette checker (--ordinal) against each mode's surface. */
+:root {
+  --heat-1: #ff9a75;
+  --heat-2: #ff6a36;
+  --heat-3: #e5420e;
+  --heat-4: #a8300a;
+}
+.dark {
+  --heat-1: #8a3417;
+  --heat-2: #c4471c;
+  --heat-3: #ff6a3d;
+  --heat-4: #ffa585;
 }

@@ -1,0 +1,455 @@
+A model is, at its core, **a function**: something that takes an input and returns a prediction. Training a model means running through the data **in a loop**, again and again. So functions and loops are the two tools you need most. By the end of this lesson you will write a tiny model and measure how wrong it is.
+
+<KeyTerms
+  terms={[
+    { term: "Function", def: "A named, reusable piece of code. You give it inputs and it gives back a result." },
+    { term: "Parameter", def: "A name for an input, written when you define the function." },
+    { term: "Argument", def: "The actual value you pass in when you call the function." },
+    { term: "Return value", def: "The result a function hands back to whoever called it." },
+    { term: "Condition", def: "A yes/no test that decides which code runs: if … else …" },
+    { term: "Loop", def: "Code that repeats, for example once for every item in a list." },
+    { term: "Accumulator", def: "A variable that collects a result while a loop runs, like a running total." },
+  ]}
+/>
+
+## Functions: give a piece of logic a name
+
+<Run title="Your first function">
+
+```python
+def to_percent(marks, total):
+    return marks / total * 100
+
+print(to_percent(45, 50))
+print(to_percent(30, 40))
+```
+
+```js
+function toPercent(marks, total) {
+  return marks / total * 100;
+}
+
+console.log(toPercent(45, 50));
+console.log(toPercent(30, 40));
+```
+
+</Run>
+
+- `marks` and `total` are **parameters**: names for the inputs.
+- `45` and `50` are **arguments**: the values passed in this time.
+- `return` hands the result back. Without it, the function gives back <Py>`None`</Py><Js>`undefined`</Js>.
+
+<Py>
+<Callout type="mistake" title="Common mistake: indentation">
+Python uses **indentation** (4 spaces) to know which lines belong to the function. If the `return` line is not indented, Python reports an `IndentationError`.
+</Callout>
+</Py>
+
+<Js>
+<Callout type="mistake" title="Common mistake: printing is not returning">
+`console.log` shows a value on screen but does **not** give it back. If your function only logs a result, the code that called it gets `undefined`.
+</Callout>
+</Js>
+
+## A function can be a model
+
+Here is a model that predicts a house price (in lakh) from its size (in square metres):
+
+`price = 0.5 × size + 10`
+
+The two numbers in it, `0.5` and `10`, are the model's **parameters**. Later in this course, training will find good values for them automatically. For now, we pick them by hand.
+
+<Run title="A model as a function">
+
+```python
+def predict(size):
+    return 0.5 * size + 10
+
+print(predict(60))
+print(predict(100))
+```
+
+```js
+function predict(size) {
+  return 0.5 * size + 10;
+}
+
+console.log(predict(60));
+console.log(predict(100));
+```
+
+</Run>
+
+## Conditions: choose what to do
+
+<Run title="if / else">
+
+```python
+def grade(score):
+    if score >= 90:
+        return "A"
+    elif score >= 75:
+        return "B"
+    else:
+        return "C"
+
+print(grade(95), grade(80), grade(40))
+```
+
+```js
+function grade(score) {
+  if (score >= 90) {
+    return "A";
+  } else if (score >= 75) {
+    return "B";
+  } else {
+    return "C";
+  }
+}
+
+console.log(grade(95), grade(80), grade(40));
+```
+
+</Run>
+
+The first condition that is true wins, so the order matters.
+
+## Loops: do something for every item
+
+<Run title="Loop with a running total">
+
+```python
+marks = [72, 85, 90, 64, 88]
+
+total = 0              # the accumulator starts empty
+for m in marks:
+    total = total + m  # add each item
+    print("added", m, "-> total is now", total)
+
+print("Final total:", total)
+```
+
+```js
+const marks = [72, 85, 90, 64, 88];
+
+let total = 0;              // the accumulator starts empty
+for (const m of marks) {
+  total = total + m;        // add each item
+  console.log("added", m, "-> total is now", total);
+}
+
+console.log("Final total:", total);
+```
+
+</Run>
+
+This **accumulator pattern** (start with an empty result, then update it once per item) is everywhere in ML: adding up errors, counting mistakes, collecting predictions.
+
+<Js>
+Now `reduce` from the last lesson makes sense: `marks.reduce((sum, m) => sum + m, 0)` is exactly this loop. `0` is the starting total, and `(sum, m) => sum + m` is a small function that says how to add the next item.
+</Js>
+
+## Putting it together: how wrong is the model?
+
+We have real sale prices for a few houses. Let's predict each one, and measure the **error**: how far each prediction is from the truth.
+
+<Run title="Measuring error">
+
+```python
+sizes  = [50, 80, 120]
+actual = [38, 47, 75]
+
+def predict(size):
+    return 0.5 * size + 10
+
+for size, price in zip(sizes, actual):
+    guess = predict(size)
+    error = abs(guess - price)
+    print(f"size {size}: predicted {guess}, actual {price}, off by {error}")
+```
+
+```js
+const sizes  = [50, 80, 120];
+const actual = [38, 47, 75];
+
+function predict(size) {
+  return 0.5 * size + 10;
+}
+
+for (let i = 0; i < sizes.length; i++) {
+  const guess = predict(sizes[i]);
+  const error = Math.abs(guess - actual[i]);
+  console.log(`size ${sizes[i]}: predicted ${guess}, actual ${actual[i]}, off by ${error}`);
+}
+```
+
+</Run>
+
+<Py>`zip(sizes, actual)` walks through both lists side by side. The `f"..."` string lets you put values inside text with `{ }`.</Py>
+<Js>The backtick string `` `...${value}...` `` is a **template literal**: it lets you put values inside text.</Js>
+
+Try changing `0.5` and `10` in `predict` to make the errors smaller. You are doing by hand what **training** does automatically.
+
+<Quiz
+  questions={[
+    {
+      q: "What does this print?",
+      code: { python: "def double(x):\n    return x * 2\n\nprint(double(double(3)))", javascript: "function double(x) {\n  return x * 2;\n}\n\nconsole.log(double(double(3)));" },
+      options: ["`6`", "`9`", "`12`", "An error"],
+      answer: 2,
+      why: "double(3) is 6, and double(6) is 12.",
+    },
+    {
+      q: "What does this print?",
+      code: { python: "count = 0\nfor x in [3, 8, 1, 9, 5]:\n    if x > 4:\n        count = count + 1\nprint(count)", javascript: "let count = 0;\nfor (const x of [3, 8, 1, 9, 5]) {\n  if (x > 4) count = count + 1;\n}\nconsole.log(count);" },
+      options: ["`2`", "`3`", "`5`", "`22`"],
+      answer: 1,
+      why: "8, 9 and 5 are greater than 4, so the count is 3. This is the accumulator pattern used for counting.",
+    },
+    {
+      q: "In `price = 0.5 × size + 10`, what are 0.5 and 10 called in machine learning?",
+      options: ["Labels", "Parameters of the model", "Indexes", "Arguments"],
+      answer: 1,
+      why: "They are the model's parameters (often called weight and bias). Training is the search for good values of them.",
+    },
+    {
+      q: "A function only prints its result and has no return. What does the caller get back?",
+      options: ["The printed value", "Nothing at all, it crashes", "None (Python) / undefined (JavaScript)", "Zero"],
+      answer: 2,
+      why: "Printing shows a value but doesn't hand it back. Without return, the caller gets None or undefined.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Write a mean function" level="easy">
+
+Write a function called `mean` that takes a list of numbers and returns their average. You can assume the list is never empty.
+
+<Starter>
+
+```python
+def mean(numbers):
+    # your code here
+    pass
+```
+
+```js
+function mean(numbers) {
+  // your code here
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert mean([2, 4, 6]) == 4, f"mean([2, 4, 6]) returned {mean([2, 4, 6])}, expected 4"
+assert mean([10]) == 10, f"mean([10]) returned {mean([10])}, expected 10"
+assert abs(mean([1, 2]) - 1.5) < 1e-9, f"mean([1, 2]) returned {mean([1, 2])}, expected 1.5"
+assert abs(mean([-5, 5, 3]) - 1) < 1e-9, f"mean([-5, 5, 3]) returned {mean([-5, 5, 3])}, expected 1"
+```
+
+```js
+assert(mean([2, 4, 6]) === 4, `mean([2, 4, 6]) returned ${mean([2, 4, 6])}, expected 4`);
+assert(mean([10]) === 10, `mean([10]) returned ${mean([10])}, expected 10`);
+assert(Math.abs(mean([1, 2]) - 1.5) < 1e-9, `mean([1, 2]) returned ${mean([1, 2])}, expected 1.5`);
+assert(Math.abs(mean([-5, 5, 3]) - 1) < 1e-9, `mean([-5, 5, 3]) returned ${mean([-5, 5, 3])}, expected 1`);
+```
+
+</Tests>
+
+<Hint>Use the accumulator pattern to add everything up, then divide by how many numbers there are.</Hint>
+
+<Hint>Don't forget to `return` the result, not just print it.</Hint>
+
+<Solution>
+
+```python
+def mean(numbers):
+    total = 0
+    for n in numbers:
+        total = total + n
+    return total / len(numbers)
+```
+
+```js
+function mean(numbers) {
+  let total = 0;
+  for (const n of numbers) {
+    total = total + n;
+  }
+  return total / numbers.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Count values above a limit" level="medium">
+
+Write a function that takes a list of numbers and a limit, and returns **how many** numbers are strictly greater than the limit.
+
+<Py>Name it `count_above(numbers, limit)`.</Py>
+<Js>Name it `countAbove(numbers, limit)`.</Js>
+
+For example, with `[3, 8, 1, 9, 5]` and limit `4`, the answer is `3`. An empty list should give `0`.
+
+<Starter>
+
+```python
+def count_above(numbers, limit):
+    pass
+```
+
+```js
+function countAbove(numbers, limit) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert count_above([3, 8, 1, 9, 5], 4) == 3, f"count_above([3, 8, 1, 9, 5], 4) returned {count_above([3, 8, 1, 9, 5], 4)}, expected 3"
+assert count_above([], 10) == 0, "an empty list should give 0"
+assert count_above([5, 5, 5], 5) == 0, "numbers equal to the limit should not be counted (strictly greater)"
+assert count_above([-1, -2, 0], -3) == 3, "count_above([-1, -2, 0], -3) should be 3"
+```
+
+```js
+assert(countAbove([3, 8, 1, 9, 5], 4) === 3, `countAbove([3, 8, 1, 9, 5], 4) returned ${countAbove([3, 8, 1, 9, 5], 4)}, expected 3`);
+assert(countAbove([], 10) === 0, "an empty array should give 0");
+assert(countAbove([5, 5, 5], 5) === 0, "numbers equal to the limit should not be counted (strictly greater)");
+assert(countAbove([-1, -2, 0], -3) === 3, "countAbove([-1, -2, 0], -3) should be 3");
+```
+
+</Tests>
+
+<Hint>Start a counter at 0. Loop over the numbers, and add 1 only when the condition is true.</Hint>
+
+<Hint>"Strictly greater" means `>`, not `>=`.</Hint>
+
+<Solution>
+
+```python
+def count_above(numbers, limit):
+    count = 0
+    for n in numbers:
+        if n > limit:
+            count = count + 1
+    return count
+```
+
+```js
+function countAbove(numbers, limit) {
+  let count = 0;
+  for (const n of numbers) {
+    if (n > limit) count = count + 1;
+  }
+  return count;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Mean absolute error" level="hard">
+
+The **mean absolute error (MAE)** is one of the most common ways to measure how wrong a model is: take the absolute difference between each prediction and the real value, then average those differences.
+
+Write a function that takes two lists of the same length, predictions and actual values, and returns the MAE. If the two lists have **different lengths**, or are empty, return <Py>`None`</Py><Js>`null`</Js>, because the comparison would make no sense.
+
+<Py>Name it `mean_absolute_error(predictions, actuals)`.</Py>
+<Js>Name it `meanAbsoluteError(predictions, actuals)`.</Js>
+
+Example: predictions `[35, 50, 70]` and actual values `[38, 47, 75]` are off by 3, 3 and 5, so the MAE is `11 / 3 ≈ 3.67`.
+
+<Starter>
+
+```python
+def mean_absolute_error(predictions, actuals):
+    pass
+```
+
+```js
+function meanAbsoluteError(predictions, actuals) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = mean_absolute_error([35, 50, 70], [38, 47, 75])
+assert r is not None and abs(r - 11 / 3) < 1e-9, f"mean_absolute_error([35, 50, 70], [38, 47, 75]) returned {r}, expected about 3.67"
+r = mean_absolute_error([1, 2, 3], [1, 2, 3])
+assert r == 0, f"perfect predictions should give 0, got {r}"
+r = mean_absolute_error([10, 0], [0, 10])
+assert r == 10, f"errors must be absolute (never negative): expected 10, got {r}"
+assert mean_absolute_error([1, 2], [1]) is None, "lists of different lengths should give None"
+assert mean_absolute_error([], []) is None, "empty lists should give None"
+```
+
+```js
+let r = meanAbsoluteError([35, 50, 70], [38, 47, 75]);
+assert(typeof r === "number" && Math.abs(r - 11 / 3) < 1e-9, `meanAbsoluteError([35, 50, 70], [38, 47, 75]) returned ${r}, expected about 3.67`);
+r = meanAbsoluteError([1, 2, 3], [1, 2, 3]);
+assert(r === 0, `perfect predictions should give 0, got ${r}`);
+r = meanAbsoluteError([10, 0], [0, 10]);
+assert(r === 10, `errors must be absolute (never negative): expected 10, got ${r}`);
+assert(meanAbsoluteError([1, 2], [1]) === null, "arrays of different lengths should give null");
+assert(meanAbsoluteError([], []) === null, "empty arrays should give null");
+```
+
+</Tests>
+
+<Hint>Check the two problem cases first, at the top of the function, and return early.</Hint>
+
+<Hint>
+<Py>`abs(x)` gives the absolute value. Use `zip(predictions, actuals)` to walk through both lists together.</Py>
+<Js>`Math.abs(x)` gives the absolute value. Use an index loop `for (let i = 0; i < predictions.length; i++)` to walk through both arrays together.</Js>
+</Hint>
+
+<Hint>You can reuse the accumulator pattern: add up all the absolute errors, then divide by the number of items.</Hint>
+
+<Solution>
+
+```python
+def mean_absolute_error(predictions, actuals):
+    if len(predictions) != len(actuals) or len(predictions) == 0:
+        return None
+    total = 0
+    for p, a in zip(predictions, actuals):
+        total = total + abs(p - a)
+    return total / len(predictions)
+```
+
+```js
+function meanAbsoluteError(predictions, actuals) {
+  if (predictions.length !== actuals.length || predictions.length === 0) {
+    return null;
+  }
+  let total = 0;
+  for (let i = 0; i < predictions.length; i++) {
+    total = total + Math.abs(predictions[i] - actuals[i]);
+  }
+  return total / predictions.length;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="tip" title="What's next">
+You just wrote the error measure that real ML libraries use. In the linear regression module, you will write code that **adjusts the parameters automatically** to make this number as small as possible. That is training.
+</Callout>

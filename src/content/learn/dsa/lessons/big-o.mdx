@@ -1,0 +1,398 @@
+export const searchSteps = (() => {
+  const array = [4, 8, 1, 9, 3, 7];
+  const target = 9;
+  const steps = [
+    { array, vars: { target, checks: 0 }, note: `We want to find ${target}. The only way, without knowing anything about the order, is to look at the items one by one, starting from the left.` },
+  ];
+  for (let i = 0; i < array.length; i++) {
+    const hit = array[i] === target;
+    steps.push({
+      array,
+      pointers: { i },
+      active: hit ? [] : [i],
+      found: hit ? [i] : [],
+      done: [...Array(i).keys()],
+      vars: { target, checks: i + 1 },
+      note: hit
+        ? `items[${i}] is ${array[i]}. Found it after ${i + 1} checks. In the worst case (the item is last, or missing), we check all n items.`
+        : `items[${i}] is ${array[i]}, not ${target}. Move one step right.`,
+    });
+    if (hit) break;
+  }
+  return steps;
+})();
+
+Two programs can both give the right answer, and one can take a second while the other takes a day. The difference shows up when the input gets **big**. **Big-O** is a simple way to describe how the amount of work grows as the input grows, so you can tell which program will cope before you run it.
+
+<KeyTerms
+  terms={[
+    { term: "Algorithm", def: "A step-by-step method for solving a problem, like a recipe." },
+    { term: "Input size (n)", def: "How big the input is: the number of items in a list, letters in a word, and so on." },
+    { term: "Step", def: "One small piece of work: a comparison, an addition, reading one item." },
+    { term: "Time complexity", def: "How the number of steps grows as n grows." },
+    { term: "Big-O", def: "A short name for that growth, like O(n) or O(n²). The O stands for \"order of\"." },
+    { term: "Worst case", def: "The input that makes the algorithm do the most work. Big-O usually describes this." },
+    { term: "Space complexity", def: "How the extra memory an algorithm needs grows as n grows." },
+  ]}
+/>
+
+## Watch an algorithm work
+
+Here is the simplest search there is: look at each item until you find the one you want. Press **Next** (or **Play**) and watch the `checks` counter.
+
+<ArrayTrace title="Linear search for 9" steps={searchSteps} />
+
+With 6 items, it took at most 6 checks. With 1,000 items it would take at most 1,000. The work grows **in a straight line** with n. We write that as **O(n)**, read "order n" or "linear".
+
+## Count the steps yourself
+
+Let's compare two ways of working through a list: one loop, and a loop inside a loop. Look at how the counts grow when n is 10 times bigger.
+
+<Run title="Counting steps">
+
+```python
+def one_loop(n):
+    steps = 0
+    for i in range(n):
+        steps += 1
+    return steps
+
+def loop_in_a_loop(n):
+    steps = 0
+    for i in range(n):
+        for j in range(n):
+            steps += 1
+    return steps
+
+for n in [10, 100, 1000]:
+    print(f"n = {n:>4}   one loop: {one_loop(n):>5} steps   loop in a loop: {loop_in_a_loop(n):>9} steps")
+```
+
+```js
+function oneLoop(n) {
+  let steps = 0;
+  for (let i = 0; i < n; i++) steps++;
+  return steps;
+}
+
+function loopInALoop(n) {
+  let steps = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) steps++;
+  }
+  return steps;
+}
+
+for (const n of [10, 100, 1000]) {
+  console.log(`n = ${String(n).padStart(4)}   one loop: ${String(oneLoop(n)).padStart(5)} steps   loop in a loop: ${String(loopInALoop(n)).padStart(9)} steps`);
+}
+```
+
+</Run>
+
+When n grows 10 times, one loop does 10 times more work, but a loop in a loop does **100 times** more. That's O(n) versus **O(n²)** ("n squared", or "quadratic").
+
+## The common growth rates
+
+How many steps for n = 1,000 and n = 1,000,000 items? (A computer does roughly 100 million simple steps per second.)
+
+| Big-O | Name | Example | n = 1,000 | n = 1,000,000 |
+| --- | --- | --- | --- | --- |
+| **O(1)** | constant | read `items[5]` | 1 | 1 |
+| **O(log n)** | logarithmic | binary search (halve each time) | ~10 | ~20 |
+| **O(n)** | linear | look at every item once | 1,000 | 1,000,000 (0.01 s) |
+| **O(n log n)** | "n log n" | good sorting | ~10,000 | ~20,000,000 (0.2 s) |
+| **O(n²)** | quadratic | compare every pair | 1,000,000 | 1,000,000,000,000 (**about 3 hours**) |
+
+The last row is why Big-O matters: an O(n²) program that is instant on your test data can take hours on real data.
+
+## Four rules to find the Big-O
+
+1. **Drop the constants.** A loop that does 3 steps per item is 3n steps, still **O(n)**. We care about the *shape* of the growth, not the exact count.
+2. **Keep only the biggest term.** n² + n is **O(n²)**: when n is large, the n part hardly matters.
+3. **Loops one after another add.** Two separate loops over the list: n + n = 2n → **O(n)**.
+4. **Loops inside loops multiply.** A loop over n inside a loop over n: n × n → **O(n²)**.
+
+<Callout type="mistake" title="Common mistake: counting lines of code">
+Short code is not always fast code. A single line like <Py>`if x in items:`</Py><Js>`items.includes(x)`</Js> looks like one step, but it secretly loops through the whole list: it is O(n). Put it inside another loop and you have O(n²).
+</Callout>
+
+<Callout type="note" title="What about memory?">
+Big-O also describes memory, called **space complexity**. Making a copy of a list of n items needs O(n) extra space; using a few variables needs O(1). Sometimes you trade one for the other: using more memory to save time is a classic move, as you'll see in the hashing lesson.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What is the time complexity of this code, for a list of n items?",
+      code: { python: "for x in items:\n    print(x)", javascript: "for (const x of items) {\n  console.log(x);\n}" },
+      options: ["`O(1)`", "`O(n)`", "`O(n²)`", "`O(log n)`"],
+      answer: 1,
+      why: "It does one step per item, so the work grows in a straight line with n.",
+    },
+    {
+      q: "And this one?",
+      code: { python: "print(items[0])", javascript: "console.log(items[0]);" },
+      options: ["`O(1)`", "`O(n)`", "`O(n²)`"],
+      answer: 0,
+      why: "Reading one position takes the same time however long the list is.",
+    },
+    {
+      q: "And this one?",
+      code: { python: "for a in items:\n    for b in items:\n        if a + b == 10:\n            print(a, b)", javascript: "for (const a of items) {\n  for (const b of items) {\n    if (a + b === 10) console.log(a, b);\n  }\n}" },
+      options: ["`O(n)`", "`O(2n)`", "`O(n²)`", "`O(n log n)`"],
+      answer: 2,
+      why: "A loop over n items inside another loop over n items: n × n.",
+    },
+    {
+      q: "And this one? (two loops, one after the other)",
+      code: { python: "for x in items:\n    total += x\nfor x in items:\n    print(x)", javascript: "for (const x of items) total += x;\nfor (const x of items) console.log(x);" },
+      options: ["`O(n²)`", "`O(n)`", "`O(1)`"],
+      answer: 1,
+      why: "n + n = 2n steps. Drop the constant 2 and it is O(n).",
+    },
+    {
+      q: "And this one?",
+      code: { python: "while n > 1:\n    n = n // 2", javascript: "while (n > 1) {\n  n = Math.floor(n / 2);\n}" },
+      options: ["`O(n)`", "`O(log n)`", "`O(n²)`", "`O(1)`"],
+      answer: 1,
+      why: "n is halved every step, so it takes about log₂(n) steps: 1,000,000 needs only about 20.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Does the list contain it?" level="easy">
+
+Write a function that returns <Py>`True`</Py><Js>`true`</Js> if `target` is in the list and <Py>`False`</Py><Js>`false`</Js> otherwise. Write the loop yourself (linear search), without <Py>`in`</Py><Js>`includes` or `indexOf`</Js>, so you see the steps.
+
+Name it `contains(items, target)`.
+
+<Starter>
+
+```python
+def contains(items, target):
+    pass
+```
+
+```js
+function contains(items, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert contains([4, 8, 1, 9], 9) == True, "9 is in [4, 8, 1, 9]"
+assert contains([4, 8, 1, 9], 4) == True, "4 is the first item, it should be found"
+assert contains([4, 8, 1, 9], 5) == False, "5 is not in the list, expected False"
+assert contains([], 1) == False, "an empty list contains nothing"
+```
+
+```js
+assert(contains([4, 8, 1, 9], 9) === true, "9 is in [4, 8, 1, 9]");
+assert(contains([4, 8, 1, 9], 4) === true, "4 is the first item, it should be found");
+assert(contains([4, 8, 1, 9], 5) === false, "5 is not in the array, expected false");
+assert(contains([], 1) === false, "an empty array contains nothing");
+```
+
+</Tests>
+
+<Hint>Loop over the items. As soon as one equals the target, return <Py>`True`</Py><Js>`true`</Js>.</Hint>
+
+<Hint>Only return <Py>`False`</Py><Js>`false`</Js> **after** the loop has finished: one non-matching item doesn't mean the target isn't further along.</Hint>
+
+<Solution>
+
+```python
+def contains(items, target):
+    for item in items:
+        if item == target:
+            return True
+    return False
+```
+
+```js
+function contains(items, target) {
+  for (const item of items) {
+    if (item === target) return true;
+  }
+  return false;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Any duplicates?" level="medium">
+
+Write a function that returns <Py>`True`</Py><Js>`true`</Js> if any value appears more than once in the list. Any correct method is fine here: the obvious one is to compare every pair.
+
+<Py>Name it `has_duplicate(items)`.</Py>
+<Js>Name it `hasDuplicate(items)`.</Js>
+
+<Starter>
+
+```python
+def has_duplicate(items):
+    pass
+```
+
+```js
+function hasDuplicate(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert has_duplicate([1, 2, 3, 2]) == True, "2 appears twice in [1, 2, 3, 2]"
+assert has_duplicate([1, 2, 3, 4]) == False, "[1, 2, 3, 4] has no duplicates"
+assert has_duplicate([7, 7]) == True, "[7, 7] has a duplicate"
+assert has_duplicate([]) == False, "an empty list has no duplicates"
+assert has_duplicate([5]) == False, "one item can't be a duplicate of itself"
+```
+
+```js
+assert(hasDuplicate([1, 2, 3, 2]) === true, "2 appears twice in [1, 2, 3, 2]");
+assert(hasDuplicate([1, 2, 3, 4]) === false, "[1, 2, 3, 4] has no duplicates");
+assert(hasDuplicate([7, 7]) === true, "[7, 7] has a duplicate");
+assert(hasDuplicate([]) === false, "an empty array has no duplicates");
+assert(hasDuplicate([5]) === false, "one item can't be a duplicate of itself");
+```
+
+</Tests>
+
+<Hint>Compare each item with every item **after** it. Use two index loops: `i` from the start, and `j` from `i + 1`.</Hint>
+
+<Hint>Starting `j` at `i + 1` (not 0) means an item is never compared with itself.</Hint>
+
+<Solution>
+
+```python
+def has_duplicate(items):
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            if items[i] == items[j]:
+                return True
+    return False
+```
+
+```js
+function hasDuplicate(items) {
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      if (items[i] === items[j]) return true;
+    }
+  }
+  return false;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Any duplicates, fast" level="hard">
+
+Same question, but now the list can be long, and comparing every pair (O(n²)) is too slow. Write a version that does it in **one pass**: O(n). The tests time your function on a list of thousands of items.
+
+<Py>Name it `has_duplicate_fast(items)`.</Py>
+<Js>Name it `hasDuplicateFast(items)`.</Js>
+
+This uses a tool from the next lessons, a **set**. The hints show you how.
+
+<Starter>
+
+```python
+def has_duplicate_fast(items):
+    pass
+```
+
+```js
+function hasDuplicateFast(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+assert has_duplicate_fast([1, 2, 3, 2]) == True, "2 appears twice in [1, 2, 3, 2]"
+assert has_duplicate_fast([1, 2, 3, 4]) == False, "[1, 2, 3, 4] has no duplicates"
+assert has_duplicate_fast([]) == False, "an empty list has no duplicates"
+big = list(range(8000)) + [7999]
+start = time.perf_counter()
+r = has_duplicate_fast(big)
+seconds = time.perf_counter() - start
+assert r == True, "the long list ends with a duplicate of 7999"
+assert seconds < 0.3, f"Correct, but too slow: {seconds:.2f} s for 8,001 items. Can you do it in one loop?"
+```
+
+```js
+assert(hasDuplicateFast([1, 2, 3, 2]) === true, "2 appears twice in [1, 2, 3, 2]");
+assert(hasDuplicateFast([1, 2, 3, 4]) === false, "[1, 2, 3, 4] has no duplicates");
+assert(hasDuplicateFast([]) === false, "an empty array has no duplicates");
+const big = [...Array(50000).keys(), 49999];
+const start = performance.now();
+const r = hasDuplicateFast(big);
+const ms = performance.now() - start;
+assert(r === true, "the long array ends with a duplicate of 49999");
+assert(ms < 100, `Correct, but too slow: ${Math.round(ms)} ms for 50,001 items. Can you do it in one loop?`);
+```
+
+</Tests>
+
+<Hint>Keep a collection of the values you have **already seen**. For each new item: if it is already in the collection, you found a duplicate. Otherwise, add it.</Hint>
+
+<Hint>
+<Py>Use a set: `seen = set()`, `x in seen` and `seen.add(x)`. Checking `x in seen` takes one step, even when the set is huge. (Checking `x in some_list` would loop!)</Py>
+<Js>Use a Set: `const seen = new Set()`, `seen.has(x)` and `seen.add(x)`. `seen.has(x)` takes one step, even when the set is huge. (`array.includes(x)` would loop!)</Js>
+</Hint>
+
+<Solution>
+
+```python
+def has_duplicate_fast(items):
+    seen = set()
+    for x in items:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False
+```
+
+```js
+function hasDuplicateFast(items) {
+  const seen = new Set();
+  for (const x of items) {
+    if (seen.has(x)) return true;
+    seen.add(x);
+  }
+  return false;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Big-O** describes how the work grows as the input size **n** grows.
+- O(1) < O(log n) < O(n) < O(n log n) < O(n²): the difference is huge for big n.
+- Drop constants, keep the biggest term; loops in a row **add**, loops inside loops **multiply**.
+- Using a little extra memory (like a set) can turn O(n²) into O(n).
+
+</Callout>

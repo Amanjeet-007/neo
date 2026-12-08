@@ -3,6 +3,8 @@ import { GeistMono } from "geist/font/mono";
 import { GeistPixelSquare } from "geist/font/pixel/square";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next"
+import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Providers } from "@/components/layout/providers";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -31,6 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteFooter />
           </Providers>
         </ClerkProvider>
+        <SpeedInsights/>
+        <Analytics/>
       </body>
     </html>
   );

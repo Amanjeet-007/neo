@@ -1,0 +1,402 @@
+export const twoSumSteps = (() => {
+  const array = [3, 8, 1, 6, 4];
+  const target = 10;
+  const seen = {};
+  const show = () => "{" + Object.entries(seen).map(([v, i]) => `${v}→${i}`).join(", ") + "}";
+  const steps = [
+    { array, vars: { target, seen: show() }, note: `Find two items that add up to ${target}. "seen" remembers every value we've passed, and where it was.` },
+  ];
+  for (let i = 0; i < array.length; i++) {
+    const need = target - array[i];
+    if (need in seen) {
+      steps.push({ array, pointers: { i }, found: [seen[need], i], done: [...Array(i).keys()].filter((d) => d !== seen[need]), vars: { target, need, seen: show() }, note: `${array[i]} needs ${need}, and ${need} is in "seen" (at index ${seen[need]}). Answer: indexes [${seen[need]}, ${i}]. One look-up, no second loop.` });
+      break;
+    }
+    steps.push({ array, pointers: { i }, active: [i], done: [...Array(i).keys()], vars: { target, need, seen: show() }, note: `${array[i]} needs a partner of ${target} − ${array[i]} = ${need}. Is ${need} in "seen"? No. Remember ${array[i]} (at index ${i}) and move on.` });
+    seen[array[i]] = i;
+  }
+  return steps;
+})();
+
+Finding something in an unsorted list means looking through it: O(n). A **hash map** (dictionary) and a **hash set** let you find things in **one step**, however many items they hold. They are the most useful tool in this whole path: when a solution feels slow, the fix is very often "use a hash map".
+
+<KeyTerms
+  terms={[
+    { term: "Hash map", def: "Stores key → value pairs and finds any key in one step. Python: dict. JavaScript: Map (or a plain object)." },
+    { term: "Set", def: "A collection of unique values that can answer \"is x in here?\" in one step. Python: set. JavaScript: Set." },
+    { term: "Lookup", def: "Asking a map or set whether it has a key." },
+    { term: "Hash function", def: "Turns a key into a slot number, so the computer knows exactly where to look." },
+    { term: "Collision", def: "Two keys landing in the same slot. The structure handles this for you." },
+    { term: "Frequency count", def: "How many times each value appears. A very common use of a hash map." },
+  ]}
+/>
+
+## How can lookup be one step?
+
+Imagine a cupboard with 100 numbered boxes. To store a word, you turn it into a box number with a fixed rule (say, add up its letters and keep the last two digits) and put it in that box. To find the word later, you use the same rule: it tells you **which box to open**. No searching.
+
+That rule is a **hash function**. Python and JavaScript handle all of this for you; you just use `dict`/`set` or `Map`/`Set`.
+
+| Question | List / array | Set or hash map |
+| --- | --- | --- |
+| Is x in it? | O(n): look at items one by one | **O(1)** on average |
+| Add an item | O(1) at the end | **O(1)** on average |
+| Keeps order of insertion? | Yes | Yes for dict / Map / Set (in practice) |
+| Allows duplicates? | Yes | Set: no. Map: keys are unique |
+
+## Sets: "have I seen this?"
+
+<Run title="Sets">
+
+```python
+emails = ["a@x.com", "b@x.com", "a@x.com", "c@x.com", "b@x.com"]
+
+unique = set(emails)
+print("Unique emails:", len(unique))
+
+print("Is b@x.com there?", "b@x.com" in unique)
+print("Is z@x.com there?", "z@x.com" in unique)
+```
+
+```js
+const emails = ["a@x.com", "b@x.com", "a@x.com", "c@x.com", "b@x.com"];
+
+const unique = new Set(emails);
+console.log("Unique emails:", unique.size);
+
+console.log("Is b@x.com there?", unique.has("b@x.com"));
+console.log("Is z@x.com there?", unique.has("z@x.com"));
+```
+
+</Run>
+
+## Maps: counting things
+
+Counting how often each value appears is a pattern you'll use constantly:
+
+<Run title="Count with a map">
+
+```python
+votes = ["tea", "coffee", "tea", "juice", "tea", "coffee"]
+
+counts = {}
+for v in votes:
+    counts[v] = counts.get(v, 0) + 1
+
+print(counts)
+print("Winner:", max(counts, key=counts.get))
+```
+
+```js
+const votes = ["tea", "coffee", "tea", "juice", "tea", "coffee"];
+
+const counts = new Map();
+for (const v of votes) {
+  counts.set(v, (counts.get(v) ?? 0) + 1);
+}
+
+console.log(counts);
+let winner = null;
+for (const [drink, n] of counts) {
+  if (winner === null || n > counts.get(winner)) winner = drink;
+}
+console.log("Winner:", winner);
+```
+
+</Run>
+
+<Py>`counts.get(v, 0)` gives the current count, or 0 the first time we meet `v`.</Py>
+<Js>`counts.get(v) ?? 0` gives the current count, or 0 the first time we meet `v`.</Js>
+
+## The classic: two numbers that add up to a target
+
+Given a list and a target, find two items that add up to the target. Comparing every pair is O(n²). With a map, you only need **one pass**: for each number, ask "have I already seen the partner I need?"
+
+<ArrayTrace title="Two sum with a hash map" steps={twoSumSteps} />
+
+This "remember what you've seen in a map" trick turns many O(n²) problems into O(n). The price is O(n) extra memory for the map, which is almost always worth it.
+
+<Callout type="mistake" title="Common mistake: checking a list inside a loop">
+<Py>`if x in some_list` inside a loop is O(n) per check, so O(n²) in total. Turn the list into a set once, before the loop: `lookup = set(some_list)`.</Py>
+<Js>`someArray.includes(x)` inside a loop is O(n) per check, so O(n²) in total. Turn the array into a Set once, before the loop: `const lookup = new Set(someArray)`.</Js>
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "A set holds 1,000,000 numbers. About how many steps does checking \"is 42 in it?\" take?",
+      options: ["About 1", "About 20", "About 1,000,000", "It depends on where 42 is"],
+      answer: 0,
+      why: "The hash function says exactly where 42 would be, so it's O(1) on average.",
+    },
+    {
+      q: "What does this print?",
+      code: { python: "s = set([3, 1, 3, 2, 1])\nprint(len(s))", javascript: "const s = new Set([3, 1, 3, 2, 1]);\nconsole.log(s.size);" },
+      options: ["`5`", "`3`", "`2`", "`1`"],
+      answer: 1,
+      why: "A set keeps each value once: {1, 2, 3}.",
+    },
+    {
+      q: "In two sum with a map, the list is [5, 2, 7] and the target is 9. When we reach 7, what do we look for in \"seen\"?",
+      options: ["`7`", "`9`", "`2`", "`16`"],
+      answer: 2,
+      why: "We need a partner p with 7 + p = 9, so p = 9 − 7 = 2, which was seen at index 1.",
+    },
+    {
+      q: "What's the usual cost of using a hash map to speed something up?",
+      options: ["Extra memory, O(n)", "The code becomes O(n²)", "It only works for numbers", "Nothing at all"],
+      answer: 0,
+      why: "Trading memory for time: the map stores up to n entries.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Count the letters" level="easy">
+
+Return a <Py>dictionary</Py><Js>plain object</Js> that says how many times each letter appears in a word.
+
+<Py>Name it `count_letters(word)`. Example: `"banana"` → `{"b": 1, "a": 3, "n": 2}`.</Py>
+<Js>Name it `countLetters(word)`. Example: `"banana"` → `{ b: 1, a: 3, n: 2 }`.</Js>
+
+<Starter>
+
+```python
+def count_letters(word):
+    pass
+```
+
+```js
+function countLetters(word) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+r = count_letters("banana")
+assert r == {"b": 1, "a": 3, "n": 2}, f"count_letters('banana') returned {r}, expected {{'b': 1, 'a': 3, 'n': 2}}"
+r = count_letters("aaa")
+assert r == {"a": 3}, f"count_letters('aaa') returned {r}, expected {{'a': 3}}"
+assert count_letters("") == {}, "an empty word has no letters"
+```
+
+```js
+const same = (got, want) => JSON.stringify(Object.entries(got ?? {}).sort()) === JSON.stringify(Object.entries(want).sort());
+let r = countLetters("banana");
+assert(same(r, { b: 1, a: 3, n: 2 }), `countLetters("banana") returned ${JSON.stringify(r)}, expected {"b":1,"a":3,"n":2}`);
+r = countLetters("aaa");
+assert(same(r, { a: 3 }), `countLetters("aaa") returned ${JSON.stringify(r)}, expected {"a":3}`);
+assert(same(countLetters(""), {}), "an empty word has no letters");
+```
+
+</Tests>
+
+<Hint>Loop over the letters. Start each new letter at 0 and add 1 every time you see it.</Hint>
+
+<Hint>
+<Py>`counts[letter] = counts.get(letter, 0) + 1`</Py>
+<Js>`counts[letter] = (counts[letter] ?? 0) + 1`</Js>
+</Hint>
+
+<Solution>
+
+```python
+def count_letters(word):
+    counts = {}
+    for letter in word:
+        counts[letter] = counts.get(letter, 0) + 1
+    return counts
+```
+
+```js
+function countLetters(word) {
+  const counts = {};
+  for (const letter of word) {
+    counts[letter] = (counts[letter] ?? 0) + 1;
+  }
+  return counts;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="First repeat" level="medium">
+
+Going from left to right, return the first value that appears **for the second time**. If nothing repeats, return <Py>`None`</Py><Js>`null`</Js>.
+
+<Py>Name it `first_repeat(items)`.</Py>
+<Js>Name it `firstRepeat(items)`.</Js>
+
+Example: `[3, 1, 4, 1, 5, 3]` → `1`. (Both 1 and 3 repeat, but the second 1, at index 3, comes before the second 3, at index 5.)
+
+<Starter>
+
+```python
+def first_repeat(items):
+    pass
+```
+
+```js
+function firstRepeat(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert first_repeat([3, 1, 4, 1, 5, 3]) == 1, f"first_repeat([3, 1, 4, 1, 5, 3]) returned {first_repeat([3, 1, 4, 1, 5, 3])}, expected 1"
+assert first_repeat(["a", "b", "b", "a"]) == "b", "the second 'b' comes before the second 'a'"
+assert first_repeat([1, 2, 3]) is None, "nothing repeats, expected None"
+assert first_repeat([]) is None, "an empty list has no repeats"
+```
+
+```js
+assert(firstRepeat([3, 1, 4, 1, 5, 3]) === 1, `firstRepeat([3, 1, 4, 1, 5, 3]) returned ${firstRepeat([3, 1, 4, 1, 5, 3])}, expected 1`);
+assert(firstRepeat(["a", "b", "b", "a"]) === "b", `the second "b" comes before the second "a"`);
+assert(firstRepeat([1, 2, 3]) === null, "nothing repeats, expected null");
+assert(firstRepeat([]) === null, "an empty array has no repeats");
+```
+
+</Tests>
+
+<Hint>Use a set of values you've seen so far. The first item that is **already** in the set is your answer.</Hint>
+
+<Solution>
+
+```python
+def first_repeat(items):
+    seen = set()
+    for x in items:
+        if x in seen:
+            return x
+        seen.add(x)
+    return None
+```
+
+```js
+function firstRepeat(items) {
+  const seen = new Set();
+  for (const x of items) {
+    if (seen.has(x)) return x;
+    seen.add(x);
+  }
+  return null;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Two sum" level="hard">
+
+Return the indexes `[i, j]` (with `i < j`) of two **different** items that add up to `target`. If there are several answers, return the one found first by the one-pass method in the animation (it finishes at the smallest possible `j`). If there is none, return <Py>`None`</Py><Js>`null`</Js>. The tests include a long list, so it must be O(n).
+
+<Py>Name it `two_sum(nums, target)`.</Py>
+<Js>Name it `twoSum(nums, target)`.</Js>
+
+<Starter>
+
+```python
+def two_sum(nums, target):
+    pass
+```
+
+```js
+function twoSum(nums, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+r = two_sum([3, 8, 1, 6, 4], 10)
+assert r is not None and list(r) == [3, 4], f"two_sum([3, 8, 1, 6, 4], 10) returned {r}, expected [3, 4]"
+r = two_sum([3, 3], 6)
+assert r is not None and list(r) == [0, 1], f"two_sum([3, 3], 6) returned {r}, expected [0, 1] (two different items with the same value)"
+r = two_sum([5], 10)
+assert r is None, f"one item can't pair with itself: expected None, got {r}"
+r = two_sum([-4, 7, 2], -2)
+assert r is not None and list(r) == [0, 2], f"negative numbers: expected [0, 2], got {r}"
+big = list(range(0, 16000, 2))
+start = time.perf_counter()
+r = two_sum(big, 1)
+seconds = time.perf_counter() - start
+assert r is None, "no two even numbers add up to 1"
+assert seconds < 0.3, f"Correct, but too slow: {seconds:.2f} s for 8,000 items. Use a map so you only need one loop."
+```
+
+```js
+let r = twoSum([3, 8, 1, 6, 4], 10);
+assert(JSON.stringify(r) === "[3,4]", `twoSum([3, 8, 1, 6, 4], 10) returned ${JSON.stringify(r)}, expected [3,4]`);
+r = twoSum([3, 3], 6);
+assert(JSON.stringify(r) === "[0,1]", `twoSum([3, 3], 6) returned ${JSON.stringify(r)}, expected [0,1] (two different items with the same value)`);
+r = twoSum([5], 10);
+assert(r === null, `one item can't pair with itself: expected null, got ${JSON.stringify(r)}`);
+r = twoSum([-4, 7, 2], -2);
+assert(JSON.stringify(r) === "[0,2]", `negative numbers: expected [0,2], got ${JSON.stringify(r)}`);
+const big = Array.from({ length: 50000 }, (_, i) => i * 2);
+const start = performance.now();
+r = twoSum(big, 1);
+const ms = performance.now() - start;
+assert(r === null, "no two even numbers add up to 1");
+assert(ms < 100, `Correct, but too slow: ${Math.round(ms)} ms for 50,000 items. Use a map so you only need one loop.`);
+```
+
+</Tests>
+
+<Hint>For each number, the partner it needs is `target - number`.</Hint>
+
+<Hint>Keep a map from **value → index** for the numbers you've passed. Check for the partner **before** adding the current number, so an item never pairs with itself.</Hint>
+
+<Solution>
+
+```python
+def two_sum(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        need = target - x
+        if need in seen:
+            return [seen[need], i]
+        seen[x] = i
+    return None
+```
+
+```js
+function twoSum(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(nums[i], i);
+  }
+  return null;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **hash function** turns a key into a slot number, so maps and sets find things in **O(1)** on average.
+- Use a **set** for "have I seen this?" and a **map** for "what do I know about this?" (counts, positions…).
+- "Remember what you've seen in a map" turns many O(n²) pair problems into **O(n)**.
+- The trade-off: extra memory.
+
+</Callout>
