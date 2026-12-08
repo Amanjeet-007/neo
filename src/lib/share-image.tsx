@@ -1,13 +1,14 @@
 import { ImageResponse } from "next/og";
 import { publicEnv } from "@/config/env";
+import { getSiteTheme } from "@/modules/theme/theme.service";
 
 /** The picture shown when a link is shared (WhatsApp, LinkedIn, X…). */
 export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
 
-// Colours of the dark theme in globals.css (CSS variables don't work in here).
-const COLOR = { bg: "#0c0c0b", fg: "#edece8", muted: "#8f8d86", accent: "#ff6a3d" };
+export async function shareImage({ eyebrow, title, footer }: { eyebrow: string; title: string; footer: string }) {
+  // The dark palette of the site theme (CSS variables don't work in here).
+  const COLOR = (await getSiteTheme()).dark;
 
-export function shareImage({ eyebrow, title, footer }: { eyebrow: string; title: string; footer: string }) {
   return new ImageResponse(
     (
       <div

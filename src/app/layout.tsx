@@ -10,6 +10,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { publicEnv } from "@/config/env";
 import { siteConfig } from "@/config/site";
+import { getSiteTheme } from "@/modules/theme/theme.service";
+import { themeCss } from "@/modules/theme/themes";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,15 +22,20 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const theme = await getSiteTheme();
+
   return (
     <html
       lang="en"
       suppressHydrationWarning
+      data-palette={theme.id}
       className={`${GeistSans.variable} ${GeistMono.variable} ${GeistPixelSquare.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
-        <ClerkProvider appearance={{ variables: { colorPrimary: "#ff4f1a" } }}>
+        {/* Colours picked in Admin → Theme. */}
+        <style>{themeCss(theme)}</style>
+        <ClerkProvider appearance={{ variables: { colorPrimary: theme.light.accent } }}>
           <Providers>
             <SiteHeader />
             <main className="flex-1">{children}</main>

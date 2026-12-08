@@ -8,6 +8,7 @@ Next.js 16 · Supabase · Clerk · Tailwind v4 · light/dark theme
 2. **Supabase**: create a project (one for dev, one for prod). Open the SQL editor and run `supabase/migrations/0001_init.sql`.
    It creates the tables, the RLS policies, realtime on `chat_messages`, and the public `project-media` storage bucket.
    Then run `supabase/migrations/0002_learn_progress.sql` (saved learning progress for signed-in learners).
+   Then `0003_waitlist.sql` (the "Notify me" list) and `0004_site_settings.sql` (the theme picked in Admin → Theme).
 3. **Clerk**: create an application with Email enabled (code or password). Copy the keys.
 4. Copy `.env.example` → `.env.development.local` (dev keys) and `.env.production.local` (prod keys).
    - `npm run dev` automatically uses the dev file. `npm run build` / `npm start` use the prod file.
