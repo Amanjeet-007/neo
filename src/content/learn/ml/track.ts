@@ -125,6 +125,7 @@ export const mlTrack: Track = {
           summary: "Build a film recommender with vectors and cosine similarity.",
           minutes: 30,
           ready: true,
+          premium: true,
         },
       ],
       project: {
@@ -165,6 +166,7 @@ export const mlTrack: Track = {
           summary: "Load, clean and explore 20 rental listings to answer five questions.",
           minutes: 35,
           ready: true,
+          premium: true,
         },
       ],
       project: {
@@ -212,6 +214,7 @@ export const mlTrack: Track = {
           summary: "Build your first model with no library: distance, scaling and evaluation.",
           minutes: 40,
           ready: true,
+          premium: true,
         },
       ],
       project: {
@@ -259,6 +262,7 @@ export const mlTrack: Track = {
           summary: "Predict prices from size and location with your own gradient descent.",
           minutes: 40,
           ready: true,
+          premium: true,
         },
       ],
       project: {
@@ -306,6 +310,7 @@ export const mlTrack: Track = {
           summary: "Turn messages into numbers and sort spam from real mail.",
           minutes: 40,
           ready: true,
+          premium: true,
         },
       ],
       project: {
@@ -353,6 +358,7 @@ export const mlTrack: Track = {
           summary: "Test three models fairly, pick one and defend the choice.",
           minutes: 40,
           ready: true,
+          premium: true,
         },
       ],
       project: {
@@ -386,6 +392,7 @@ export const mlTrack: Track = {
           summary: "Group shoppers by behaviour and describe each group.",
           minutes: 40,
           ready: true,
+          premium: true,
         },
       ],
       project: {
@@ -440,6 +447,7 @@ export const mlTrack: Track = {
           summary: "Draw a digit and let your model read it.",
           minutes: 40,
           ready: true,
+          premium: true,
         },
       ],
       project: {
@@ -494,6 +502,7 @@ export const mlTrack: Track = {
           summary: "Semantic search over notes with embeddings.",
           minutes: 40,
           ready: true,
+          premium: true,
         },
       ],
       project: {

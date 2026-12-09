@@ -51,11 +51,16 @@ export const learnCatalog = {
     };
   },
 
-  /** Route params for every lesson page that exists. */
+  /**
+   * Route params for every free lesson page that exists. Premium lessons are left out:
+   * they are served on request by /premium (see src/proxy.ts), and kept out of the sitemap.
+   */
   lessonParams(): { track: string; variant: VariantId; lesson: string }[] {
     return TRACKS.filter((t) => t.status === "available").flatMap((track) =>
       track.variants.flatMap((variant) =>
-        this.readyLessons(track).map((l) => ({ track: track.slug, variant, lesson: l.slug })),
+        this.readyLessons(track)
+          .filter((l) => !l.premium)
+          .map((l) => ({ track: track.slug, variant, lesson: l.slug })),
       ),
     );
   },

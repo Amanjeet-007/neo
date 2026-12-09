@@ -2,6 +2,7 @@
 
 import { ArrowRight, CheckCircle2, Circle, Hammer, Lock } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { VARIANTS, type Track, type VariantId } from "../learn.types";
@@ -176,7 +177,13 @@ export function Syllabus({ track }: { track: Track }) {
                   <span className="font-medium">Mini project: {module.project.title}</span>
                   <span className="text-muted"> · {module.project.summary}</span>
                 </div>
-                <span className="ml-auto shrink-0 text-xs text-muted">{projectLesson.minutes} min</span>
+                {projectLesson.premium ? (
+                  <Badge tone="accent" className="ml-auto shrink-0">
+                    <Lock size={10} /> Get Premium
+                  </Badge>
+                ) : (
+                  <span className="ml-auto shrink-0 text-xs text-muted">{projectLesson.minutes} min</span>
+                )}
               </Link>
             ) : module.project ? (
               <div className="mt-3 flex items-start gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-sm">

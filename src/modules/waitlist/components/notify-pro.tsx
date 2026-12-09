@@ -16,17 +16,17 @@ export function NotifyPro({ source }: { source: string }) {
   return (
     <section className="rounded-3xl border border-accent/40 bg-accent-soft/30 p-6 sm:p-8">
       <p className="label-mono">
-        <span className="text-accent">●</span> Pro · planned
+        <span className="text-accent">●</span> Premium · opening soon
       </p>
-      <h2 className="mt-3 text-2xl font-semibold tracking-tight">Want more practice?</h2>
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight">Want every project and course?</h2>
       <p className="mt-2 max-w-xl text-muted">
-        I am planning a paid Pro pack with interview problem sets, bigger projects and a certificate. Today&apos;s
-        lessons stay free.
+        Premium opens every course, topic and hands-on project. Pay once: ₹499 for a year, or ₹1,999 for lifetime
+        access. The lessons marked free stay free.
       </p>
 
       {result?.ok ? (
         <p role="status" className="mt-5 flex items-center gap-2 font-medium text-ok">
-          <Check size={18} /> Thanks. I will email you when Pro is ready.
+          <Check size={18} /> Thanks. I will email you when Premium is ready.
         </p>
       ) : (
         <form action={action} className="mt-5 flex max-w-md flex-col gap-2 sm:flex-row">
@@ -56,7 +56,7 @@ export function NotifyPro({ source }: { source: string }) {
           {result.error}
         </p>
       )}
-      <p className="mt-3 text-xs text-muted">Your email is only used to tell you about Pro.</p>
+      <p className="mt-3 text-xs text-muted">Your email is only used to tell you about Premium.</p>
     </section>
   );
 }

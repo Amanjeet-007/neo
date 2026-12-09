@@ -117,6 +117,7 @@ export function LessonNav({ track, current }: { track: Track; current: string })
                       <Circle size={13} className={cn("shrink-0", active && "text-accent")} />
                     )}
                     <span className="truncate">{lesson.title}</span>
+                    {lesson.premium && <Lock size={11} aria-label="Premium" className="ml-auto shrink-0 text-accent" />}
                   </LessonLink>
                 </li>
               );

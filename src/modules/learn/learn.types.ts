@@ -17,6 +17,8 @@ export type LessonMeta = {
   minutes: number;
   /** false = listed in the syllabus as "coming soon", no MDX file yet */
   ready: boolean;
+  /** true = only people with Premium (for now: admins) can open it. Served by /premium, see src/proxy.ts. */
+  premium?: boolean;
 };
 
 export type ModuleMeta = {
