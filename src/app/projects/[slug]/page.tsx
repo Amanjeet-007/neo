@@ -4,13 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container, SectionHeading } from "@/components/ui/container";
 import { RecentMentions } from "@/modules/chat/components/recent-mentions";
+import { chatTopics } from "@/modules/chat/chat.directory";
 import { chatService } from "@/modules/chat/chat.service";
+import { projectTopic } from "@/modules/chat/chat.topics";
 import { KindBadge, StatusBadge } from "@/modules/projects/components/project-badges";
 import { ProjectFeatures } from "@/modules/projects/components/project-features";
 import { ProjectGallery } from "@/modules/projects/components/project-gallery";
 import { ProjectHowTo } from "@/modules/projects/components/project-how-to";
 import { ProjectLinks } from "@/modules/projects/components/project-links";
-import { getPublishedProject, projectService } from "@/modules/projects/project.service";
+import { getPublishedProject } from "@/modules/projects/project.service";
 
 export async function generateMetadata({
   params,
@@ -27,13 +29,10 @@ export async function generateMetadata({
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
-  const [project, refs] = await Promise.all([
-    getPublishedProject(slug),
-    projectService.public().refs(),
-  ]);
+  const [project, topics] = await Promise.all([getPublishedProject(slug), chatTopics()]);
   if (!project) notFound();
 
-  const mentions = await chatService().feed({ projectId: project.id, limit: 5 });
+  const mentions = await chatService().feed({ topicId: project.id, limit: 5 });
 
   const sections = [
     project.description && { id: "about", label: "About" },
@@ -159,7 +158,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             description="Feature requests, upgrade ideas and questions from users."
           />
           <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-            <RecentMentions project={project} messages={mentions.slice().reverse()} projects={refs} />
+            <RecentMentions topic={projectTopic(project)} messages={mentions.slice().reverse()} topics={topics} />
             <Link
               href={`/projects/${project.slug}/plans`}
               className="group flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 transition hover:border-accent/50"

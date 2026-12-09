@@ -112,13 +112,13 @@ export default async function LessonPage({ params }: PageProps<"/learn/[track]/[
               )}
             </div>
             <Link
-              href="/community"
+              href={`/community?course=${track.slug}&lesson=${lesson.slug}`}
               className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-5 py-4 text-sm transition hover:border-fg/30"
             >
               <MessageSquare size={18} className="shrink-0 text-accent" />
               <span>
                 <span className="font-medium">Stuck or curious?</span>{" "}
-                <span className="text-muted">Ask in the community room. Mention the lesson name so others can help.</span>
+                <span className="text-muted">Ask in the community room. Your message starts tagged with this lesson.</span>
               </span>
             </Link>
           </footer>

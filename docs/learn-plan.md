@@ -74,7 +74,7 @@ with the method hidden.
 | **3. ML content** | Finish module 1 and its project, then modules 2–4. Matplotlib output in the Python runner | lessons done: modules 1–4 and their projects. Matplotlib output still to do |
 | **4. Retention** | Spaced review of key terms and missed questions, placement check, roadmap view, glossary with hover definitions | |
 | **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | all 12 modules written: 26 lessons open |
-| **6. Extras** | Lesson discussion threads in the community room, certificates, optional AI tutor (paid API, off by default) | |
+| **6. Extras** | Course channels in the community room, certificates, optional AI tutor (paid API, off by default) | course channels done: `@ml` / `@dsa` tags, a preview on each course page, lessons link there with their name filled in |
 
 ## How progress is saved (Phase 2)
 

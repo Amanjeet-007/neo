@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Container, SectionHeading } from "@/components/ui/container";
+import { courseDiscussion } from "@/modules/chat/chat.preview";
+import { RecentMentions } from "@/modules/chat/components/recent-mentions";
 import { Syllabus, TrackProgressBar, TrackStart } from "@/modules/learn/components/track-ui";
 import { learnCatalog } from "@/modules/learn/learn.catalog";
 import { NotifyPro } from "@/modules/waitlist/components/notify-pro";
@@ -28,6 +30,7 @@ export default async function TrackPage({ params }: PageProps<"/learn/[track]">)
 
   const stats = learnCatalog.stats(track);
   const available = track.status === "available";
+  const discussion = await courseDiscussion(track.slug);
 
   return (
     <>
@@ -81,6 +84,12 @@ export default async function TrackPage({ params }: PageProps<"/learn/[track]">)
       <Container className="py-14">
         <SectionHeading index="01" title="Syllabus" description="Every module ends with a mini project." />
         <Syllabus track={track} />
+        {discussion && (
+          <section id="community" className="mt-16 max-w-3xl">
+            <SectionHeading index="02" title="Community" description="Doubts, questions and ideas about this course." />
+            <RecentMentions {...discussion} />
+          </section>
+        )}
         <div className="mt-14">
           <NotifyPro source={track.slug} />
         </div>

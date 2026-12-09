@@ -3,7 +3,7 @@ import { AppError } from "@/lib/action-result";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getPublicClient } from "@/lib/supabase/public";
 import type { Viewer } from "@/modules/auth/auth.types";
-import { projectService, type ProjectService } from "@/modules/projects/project.service";
+import { chatTopics } from "./chat.directory";
 import { ChatRepository } from "./chat.repository";
 import {
   CHAT_COOLDOWN_MS,
@@ -17,10 +17,9 @@ export class ChatService {
   constructor(
     private readonly reader: ChatRepository,
     private readonly writer: ChatRepository,
-    private readonly projects: ProjectService,
   ) {}
 
-  async feed(opts: { before?: string; projectId?: string; limit?: number } = {}) {
+  async feed(opts: { before?: string; topicId?: string; limit?: number } = {}) {
     return this.reader.list({ ...opts, limit: opts.limit ?? CHAT_PAGE_SIZE });
   }
 
@@ -75,8 +74,8 @@ export class ChatService {
   private async resolveMentions(content: string): Promise<string[]> {
     const slugs = extractMentionSlugs(content);
     if (!slugs.length) return [];
-    const refs = await this.projects.refs();
-    return refs.filter((r) => slugs.includes(r.slug)).map((r) => r.id);
+    const topics = await chatTopics();
+    return topics.filter((r) => slugs.includes(r.slug)).map((r) => r.id);
   }
 }
 
@@ -84,5 +83,4 @@ export const chatService = () =>
   new ChatService(
     new ChatRepository(getPublicClient()),
     new ChatRepository(getAdminClient()),
-    projectService.public(),
   );

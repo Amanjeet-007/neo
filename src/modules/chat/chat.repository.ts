@@ -7,14 +7,14 @@ export type NewChatMessage = Omit<ChatMessage, "id" | "created_at" | "is_pinned"
 
 export class ChatRepository extends BaseRepository {
   /** Newest page, returned oldest → newest for rendering. */
-  async list(opts: { before?: string; projectId?: string; limit: number }): Promise<ChatMessage[]> {
+  async list(opts: { before?: string; topicId?: string; limit: number }): Promise<ChatMessage[]> {
     let q = this.db
       .from(TABLE)
       .select("*")
       .order("created_at", { ascending: false })
       .limit(opts.limit);
     if (opts.before) q = q.lt("created_at", opts.before);
-    if (opts.projectId) q = q.contains("mentions", [opts.projectId]);
+    if (opts.topicId) q = q.contains("mentions", [opts.topicId]);
     const rows: ChatMessage[] = this.unwrap(await q);
     return rows.reverse();
   }

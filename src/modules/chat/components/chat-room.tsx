@@ -2,33 +2,35 @@
 
 import { Hash, Loader2, Pin } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getPublicClient } from "@/lib/supabase/public";
 import { cn } from "@/lib/utils";
 import type { Viewer } from "@/modules/auth/auth.types";
-import { KindIcon } from "@/modules/projects/components/project-badges";
-import type { ProjectRef } from "@/modules/projects/project.types";
 import {
   deleteMessageAction,
   loadOlderAction,
   pinMessageAction,
   sendMessageAction,
 } from "../chat.actions";
-import { CHAT_PAGE_SIZE, type ChatMessage } from "../chat.types";
+import { channelHref, topicHref } from "../chat.topics";
+import { CHAT_PAGE_SIZE, type ChatMessage, type ChatTopic } from "../chat.types";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
+import { TopicIcon } from "./topic-icon";
 
 type Props = {
   initialMessages: ChatMessage[];
   initialPinned: ChatMessage[];
-  projects: ProjectRef[];
+  topics: ChatTopic[];
   viewer: Viewer | null;
-  activeProject: ProjectRef | null;
+  activeTopic: ChatTopic | null;
+  /** Start of a message, when arriving from a lesson. */
+  draft?: string;
 };
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 
-export function ChatRoom({ initialMessages, initialPinned, projects, viewer, activeProject }: Props) {
+export function ChatRoom({ initialMessages, initialPinned, topics, viewer, activeTopic, draft }: Props) {
   const [messages, setMessages] = useState(initialMessages);
   const [pinned, setPinned] = useState(initialPinned);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -41,12 +43,12 @@ export function ChatRoom({ initialMessages, initialPinned, projects, viewer, act
   const stickToBottom = useRef(true);
   const preserveFrom = useRef<number | null>(null);
 
-  const projectsBySlug = useMemo(() => new Map(projects.map((p) => [p.slug, p])), [projects]);
+  const topicsBySlug = useMemo(() => new Map(topics.map((t) => [t.slug, t])), [topics]);
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
 
   const matchesFilter = useCallback(
-    (m: ChatMessage) => !activeProject || m.mentions.includes(activeProject.id),
-    [activeProject],
+    (m: ChatMessage) => !activeTopic || m.mentions.includes(activeTopic.id),
+    [activeTopic],
   );
 
   const upsert = useCallback((m: ChatMessage) => {
@@ -114,7 +116,7 @@ export function ChatRoom({ initialMessages, initialPinned, projects, viewer, act
   async function loadOlder() {
     if (!messages.length || loadingOlder) return;
     setLoadingOlder(true);
-    const res = await loadOlderAction(messages[0].created_at, activeProject?.id);
+    const res = await loadOlderAction(messages[0].created_at, activeTopic?.id);
     setLoadingOlder(false);
     if (!res.ok) return setError(res.error);
     if (res.data.length < CHAT_PAGE_SIZE) setHasMore(false);
@@ -161,23 +163,24 @@ export function ChatRoom({ initialMessages, initialPinned, projects, viewer, act
         <div>
           <p className="label-mono mb-2 px-2">Channels</p>
           <nav className="flex gap-1 overflow-x-auto lg:flex-col">
-            <ChannelLink href="/community" active={!activeProject}>
-              <Hash size={15} /> all-projects
+            <ChannelLink href="/community" active={!activeTopic}>
+              <Hash size={15} /> general
             </ChannelLink>
-            {projects.map((p) => (
-              <ChannelLink
-                key={p.id}
-                href={`/community?project=${p.slug}`}
-                active={activeProject?.id === p.id}
-              >
-                {p.logo_image ? (
-                  <img src={p.logo_image} alt="" className="h-4 w-4 rounded" />
-                ) : (
-                  <KindIcon kind={p.kind} size={15} />
-                )}
-                {p.slug}
-              </ChannelLink>
-            ))}
+            {(["course", "project"] as const).map((type) => {
+              const group = topics.filter((t) => t.type === type);
+              if (!group.length) return null;
+              return (
+                <Fragment key={type}>
+                  <p className="label-mono mt-4 mb-1 hidden px-2 lg:block">{type}s</p>
+                  {group.map((t) => (
+                    <ChannelLink key={t.id} href={channelHref(t)} active={activeTopic?.id === t.id}>
+                      <TopicIcon topic={t} />
+                      {t.slug}
+                    </ChannelLink>
+                  ))}
+                </Fragment>
+              );
+            })}
           </nav>
         </div>
 
@@ -204,18 +207,18 @@ export function ChatRoom({ initialMessages, initialPinned, projects, viewer, act
           <div className="min-w-0">
             <h1 className="flex items-center gap-1.5 font-semibold">
               <Hash size={16} className="text-accent" />
-              {activeProject ? activeProject.slug : "all-projects"}
+              {activeTopic ? activeTopic.slug : "general"}
             </h1>
             <p className="truncate text-xs text-muted">
-              {activeProject ? (
+              {activeTopic ? (
                 <>
-                  Messages mentioning @{activeProject.slug} ·{" "}
-                  <Link href={`/projects/${activeProject.slug}`} className="underline">
-                    view project
+                  Messages mentioning @{activeTopic.slug} ·{" "}
+                  <Link href={topicHref(activeTopic)} className="underline">
+                    view {activeTopic.type}
                   </Link>
                 </>
               ) : (
-                "One room for everything. Use @project to tag what you're talking about."
+                "One room for everything. Use @ to tag a course or project."
               )}
             </p>
           </div>
@@ -243,9 +246,9 @@ export function ChatRoom({ initialMessages, initialPinned, projects, viewer, act
               <div>
                 <p className="text-base font-medium text-fg">No messages yet</p>
                 <p className="mt-1">
-                  {activeProject
-                    ? `Be the first to talk about @${activeProject.slug}.`
-                    : "Say hi, suggest a feature or ask how something works."}
+                  {activeTopic
+                    ? `Be the first to talk about @${activeTopic.slug}.`
+                    : "Say hi, ask about a lesson or suggest a feature."}
                 </p>
               </div>
             </div>
@@ -265,7 +268,7 @@ export function ChatRoom({ initialMessages, initialPinned, projects, viewer, act
                   parent={m.reply_to ? byId.get(m.reply_to) : undefined}
                   compact={compact}
                   viewer={viewer}
-                  projectsBySlug={projectsBySlug}
+                  topicsBySlug={topicsBySlug}
                   onReply={setReplyTo}
                   onDelete={remove}
                   onPin={togglePin}
@@ -281,11 +284,12 @@ export function ChatRoom({ initialMessages, initialPinned, projects, viewer, act
           )}
           <Composer
             viewer={viewer}
-            projects={projects}
+            topics={topics}
             replyTo={replyTo}
             onCancelReply={() => setReplyTo(null)}
             onSend={send}
-            defaultMention={activeProject?.slug}
+            prefix={activeTopic ? `@${activeTopic.slug} ` : ""}
+            draft={draft}
           />
         </div>
       </section>

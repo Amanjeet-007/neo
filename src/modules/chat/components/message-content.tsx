@@ -1,13 +1,14 @@
 import Link from "next/link";
-import type { ProjectRef } from "@/modules/projects/project.types";
+import { channelHref } from "../chat.topics";
+import type { ChatTopic } from "../chat.types";
 import { tokenize } from "../mention";
 
 export function MessageContent({
   content,
-  projectsBySlug,
+  topicsBySlug,
 }: {
   content: string;
-  projectsBySlug: Map<string, ProjectRef>;
+  topicsBySlug: Map<string, ChatTopic>;
 }) {
   return (
     <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">
@@ -25,16 +26,16 @@ export function MessageContent({
             </a>
           );
         if (seg.type === "mention") {
-          const project = projectsBySlug.get(seg.slug);
-          if (!project) return <span key={i}>{seg.value}</span>;
+          const topic = topicsBySlug.get(seg.slug);
+          if (!topic) return <span key={i}>{seg.value}</span>;
           return (
             <Link
               key={i}
-              href={`/community?project=${project.slug}`}
+              href={channelHref(topic)}
               className="whitespace-nowrap rounded-md bg-accent-soft px-1 py-0.5 font-medium text-accent hover:underline"
-              title={`See all messages about ${project.name}`}
+              title={`See all messages about ${topic.name}`}
             >
-              @{project.slug}
+              @{topic.slug}
             </Link>
           );
         }

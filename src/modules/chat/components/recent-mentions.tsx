@@ -1,27 +1,29 @@
 import { MessageSquare } from "lucide-react";
 import Link from "next/link";
-import { timeAgo } from "@/lib/utils";
-import type { ProjectRef } from "@/modules/projects/project.types";
-import type { ChatMessage } from "../chat.types";
+import { channelHref } from "../chat.topics";
+import type { ChatMessage, ChatTopic } from "../chat.types";
 import { MessageContent } from "./message-content";
 import { Avatar } from "./message-item";
+import { TimeAgo } from "./time-ago";
 
-/** Server-rendered preview of the latest chat messages about one project. */
+/** Server-rendered preview of the latest chat messages about one project or course. */
 export function RecentMentions({
-  project,
+  topic,
   messages,
-  projects,
+  topics,
 }: {
-  project: ProjectRef;
+  topic: ChatTopic;
   messages: ChatMessage[];
-  projects: ProjectRef[];
+  topics: ChatTopic[];
 }) {
-  const bySlug = new Map(projects.map((p) => [p.slug, p]));
+  const bySlug = new Map(topics.map((t) => [t.slug, t]));
   return (
     <div className="rounded-3xl border border-border bg-surface">
       {messages.length === 0 ? (
         <div className="p-6 text-sm text-muted">
-          No discussion yet. Got an idea or a bug? Start it in the community room.
+          {topic.type === "course"
+            ? "No questions yet. Stuck on something? Ask in the community room."
+            : "No discussion yet. Got an idea or a bug? Start it in the community room."}
         </div>
       ) : (
         <ul className="divide-y divide-border">
@@ -31,10 +33,10 @@ export function RecentMentions({
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
                   <span className="font-semibold">{m.user_name}</span>{" "}
-                  <span className="text-xs text-muted">{timeAgo(m.created_at)}</span>
+                  <TimeAgo iso={m.created_at} className="text-xs text-muted" />
                 </p>
                 <div className="line-clamp-3 text-muted">
-                  <MessageContent content={m.content} projectsBySlug={bySlug} />
+                  <MessageContent content={m.content} topicsBySlug={bySlug} />
                 </div>
               </div>
             </li>
@@ -42,11 +44,8 @@ export function RecentMentions({
         </ul>
       )}
       <div className="border-t border-border p-4">
-        <Link
-          href={`/community?project=${project.slug}`}
-          className="flex items-center gap-2 text-sm font-medium text-accent hover:underline"
-        >
-          <MessageSquare size={15} /> Discuss @{project.slug} in the community
+        <Link href={channelHref(topic)} className="flex items-center gap-2 text-sm font-medium text-accent hover:underline">
+          <MessageSquare size={15} /> Discuss @{topic.slug} in the community
         </Link>
       </div>
     </div>

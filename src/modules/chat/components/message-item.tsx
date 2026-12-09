@@ -3,8 +3,7 @@
 import { CornerUpLeft, Pin, PinOff, Trash2 } from "lucide-react";
 import { cn, timeAgo } from "@/lib/utils";
 import type { Viewer } from "@/modules/auth/auth.types";
-import type { ProjectRef } from "@/modules/projects/project.types";
-import type { ChatMessage } from "../chat.types";
+import type { ChatMessage, ChatTopic } from "../chat.types";
 import { MessageContent } from "./message-content";
 
 export function Avatar({ name, image, size = 36 }: { name: string; image: string | null; size?: number }) {
@@ -32,7 +31,7 @@ type Props = {
   parent: ChatMessage | null | undefined;
   compact: boolean;
   viewer: Viewer | null;
-  projectsBySlug: Map<string, ProjectRef>;
+  topicsBySlug: Map<string, ChatTopic>;
   onReply: (m: ChatMessage) => void;
   onDelete: (m: ChatMessage) => void;
   onPin: (m: ChatMessage) => void;
@@ -43,7 +42,7 @@ export function MessageItem({
   parent,
   compact,
   viewer,
-  projectsBySlug,
+  topicsBySlug,
   onReply,
   onDelete,
   onPin,
@@ -96,7 +95,7 @@ export function MessageItem({
             )}
           </div>
         )}
-        <MessageContent content={m.content} projectsBySlug={projectsBySlug} />
+        <MessageContent content={m.content} topicsBySlug={topicsBySlug} />
       </div>
 
       {viewer && (
