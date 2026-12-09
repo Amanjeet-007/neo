@@ -9,6 +9,7 @@ import { Providers } from "@/components/layout/providers";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ScrollReady } from "@/components/ui/scroll-to-top";
 import { SiteHeader } from "@/components/layout/site-header";
+import { clerkAppearance } from "@/config/clerk-appearance";
 import { publicEnv } from "@/config/env";
 import { siteConfig } from "@/config/site";
 import { getSiteTheme } from "@/modules/theme/theme.service";
@@ -43,7 +44,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         {/* Colours picked in Admin → Theme. */}
         <style>{themeCss(theme)}</style>
-        <ClerkProvider appearance={{ variables: { colorPrimary: theme.light.accent } }}>
+        <ClerkProvider appearance={clerkAppearance}>
           <Providers>
             <SiteHeader />
             <main className="flex-1">{children}</main>
