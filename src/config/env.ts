@@ -34,6 +34,17 @@ export function getSupabasePublicConfig() {
   };
 }
 
+/**
+ * Razorpay keys, or null while payments are not set up (the site then shows "opening soon").
+ * Test keys start with rzp_test_, live keys with rzp_live_: use test keys in dev.
+ */
+export function getRazorpayEnv() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) return null;
+  return { keyId, keySecret, webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? null };
+}
+
 /** Server-only values. Never import the result into a client component. */
 export function getServerEnv() {
   return {

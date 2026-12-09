@@ -32,6 +32,8 @@ export default async function PremiumLessonPage({ params }: PageProps<"/premium/
   const { track, lesson, variant } = found;
 
   const viewer = await authService.getViewer();
-  if (!canOpenPremium(viewer)) return <LessonLocked track={track} lesson={lesson} signedIn={Boolean(viewer)} />;
+  if (!(await canOpenPremium(viewer))) {
+    return <LessonLocked track={track} lesson={lesson} variant={variant} signedIn={Boolean(viewer)} />;
+  }
   return <LessonView track={track} lesson={lesson} variant={variant} />;
 }

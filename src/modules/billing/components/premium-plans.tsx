@@ -1,0 +1,134 @@
+"use client";
+
+import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { formatRupees, premiumPlans, type PlanId } from "@/config/pricing";
+import { confirmPaymentAction, startCheckoutAction } from "../billing.actions";
+import type { CheckoutOrder } from "../billing.types";
+
+type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+type RazorpayInstance = { open(): void; on(event: "payment.failed", cb: (r: { error: { description?: string } }) => void): void };
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+/** Razorpay's checkout script, loaded the first time someone presses Buy. */
+function loadCheckoutScript(): Promise<boolean> {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+/**
+ * The two plans with their Buy buttons.
+ * `enabled` is false until the Razorpay keys are set: the buttons then say "Opening soon".
+ */
+export function PremiumPlans({ enabled, signedIn, returnTo }: { enabled: boolean; signedIn: boolean; returnTo: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<PlanId | null>(null);
+  const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
+
+  async function buy(planId: PlanId) {
+    setMessage(null);
+    setBusy(planId);
+    try {
+      const started = await startCheckoutAction(planId);
+      if (!started.ok) return setMessage({ tone: "error", text: started.error });
+      if (!(await loadCheckoutScript()) || !window.Razorpay) {
+        return setMessage({ tone: "error", text: "Could not load the payment window. Check your connection and try again." });
+      }
+      open(started.data);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function open(order: CheckoutOrder) {
+    const checkout = new window.Razorpay!({
+      key: order.keyId,
+      amount: order.amount,
+      currency: order.currency,
+      order_id: order.orderId,
+      name: order.planName,
+      description: "One-time payment. Every course and topic.",
+      handler: async (response: RazorpayResponse) => {
+        const confirmed = await confirmPaymentAction(response);
+        if (confirmed.ok) {
+          setMessage({ tone: "ok", text: "Payment received. Opening your lesson…" });
+          router.refresh(); // the page now sees the purchase and shows the lesson
+        } else {
+          setMessage({
+            tone: "error",
+            text: `${confirmed.error} If money was taken, it will unlock within a few minutes, or contact me with your payment id: ${response.razorpay_payment_id}.`,
+          });
+        }
+      },
+      theme: { color: "#ff4f1a" },
+    });
+    checkout.on("payment.failed", (r) =>
+      setMessage({ tone: "error", text: r.error.description || "The payment failed. You have not been charged." }),
+    );
+    checkout.open();
+  }
+
+  return (
+    <div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {premiumPlans.map((plan) => (
+          <div
+            key={plan.id}
+            className={
+              plan.id === "lifetime"
+                ? "flex flex-col rounded-2xl border border-accent/50 bg-accent-soft/30 p-5"
+                : "flex flex-col rounded-2xl border border-border p-5"
+            }
+          >
+            <p className="label-mono">{plan.name}</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight">{formatRupees(plan.price)}</p>
+            <p className="mt-2 flex items-start gap-2 text-sm text-muted">
+              <Check size={15} className="mt-0.5 shrink-0 text-ok" /> {plan.note}
+            </p>
+            <div className="mt-5 flex-1 content-end">
+              {!enabled ? (
+                <Button variant="secondary" disabled className="w-full">
+                  Opening soon
+                </Button>
+              ) : !signedIn ? (
+                <ButtonLink
+                  href={`/sign-in?redirect_url=${encodeURIComponent(returnTo)}`}
+                  variant={plan.id === "lifetime" ? "primary" : "secondary"}
+                  className="w-full"
+                >
+                  Sign in to buy
+                </ButtonLink>
+              ) : (
+                <Button
+                  onClick={() => buy(plan.id)}
+                  disabled={busy !== null}
+                  variant={plan.id === "lifetime" ? "primary" : "secondary"}
+                  className="w-full"
+                >
+                  {busy === plan.id ? "Opening…" : `Buy ${plan.name}`}
+                </Button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {message && (
+        <p role={message.tone === "error" ? "alert" : "status"} className={`mt-4 text-sm ${message.tone === "error" ? "text-danger" : "text-ok"}`}>
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -8,7 +8,7 @@ Next.js 16 · Supabase · Clerk · Tailwind v4 · light/dark theme
 2. **Supabase**: create a project (one for dev, one for prod). Open the SQL editor and run `supabase/migrations/0001_init.sql`.
    It creates the tables, the RLS policies, realtime on `chat_messages`, and the public `project-media` storage bucket.
    Then run `supabase/migrations/0002_learn_progress.sql` (saved learning progress for signed-in learners).
-   Then `0003_waitlist.sql` (the "Notify me" list) and `0004_site_settings.sql` (the theme picked in Admin → Theme).
+   Then `0003_waitlist.sql` (the "Notify me" list), `0004_site_settings.sql` (the theme picked in Admin → Theme) and `0005_purchases.sql` (Premium purchases).
 3. **Clerk**: create an application with Email enabled (code or password). Copy the keys.
 4. Copy `.env.example` → `.env.development.local` (dev keys) and `.env.production.local` (prod keys).
    - `npm run dev` automatically uses the dev file. `npm run build` / `npm start` use the prod file.
@@ -60,6 +60,23 @@ src/
 **Security model:** the browser only has the publishable key, and RLS allows **read-only** access
 (published projects, chat, active plans). Every write goes through a server action. Each action checks Clerk
 first and then uses the secret key.
+
+## Premium (Razorpay)
+
+Locked lessons (`premium: true` in a track file) open for admins and for people with a paid purchase.
+Plans and prices live in `src/config/pricing.ts`. Code: `src/modules/billing/`.
+
+1. Run `supabase/migrations/0005_purchases.sql`.
+2. In Razorpay, switch the Dashboard to **Test mode**, create API keys and set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` (see `.env.example`).
+   With no keys the buttons say "Opening soon".
+3. Webhook (so a payment still unlocks if the tab closes): Dashboard → Webhooks → URL `https://YOUR-DOMAIN/api/webhooks/razorpay`,
+   event `payment.captured`, and the same secret as `RAZORPAY_WEBHOOK_SECRET`. On a local machine use a tunnel such as ngrok.
+4. Test card (test mode only): see Razorpay's "Test card details" page. UPI test: `success@razorpay`.
+5. Going live: complete Razorpay KYC, generate **live** keys, set them for Production on Vercel, and add the live webhook.
+
+Flow: the signed-in user presses Buy → `startCheckoutAction` creates the order on the server (price from `pricing.ts`) →
+Razorpay Checkout → `confirmPaymentAction` checks the signature with the key secret and marks the purchase paid.
+The webhook does the same from Razorpay's side. Both are safe to run twice.
 
 ## Adding Pro / paid plans later (e.g. StepStack Pro)
 

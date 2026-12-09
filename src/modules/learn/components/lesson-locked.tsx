@@ -1,14 +1,25 @@
-import { ArrowLeft, Check, Lock } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { formatRupees, premiumPlans } from "@/config/pricing";
+import { getRazorpayEnv } from "@/config/env";
+import { PremiumPlans } from "@/modules/billing/components/premium-plans";
 import { NotifyPro } from "@/modules/waitlist/components/notify-pro";
-import type { LessonRef, Track } from "../learn.types";
+import type { LessonRef, Track, VariantId } from "../learn.types";
 
 /** What a visitor sees on a Premium lesson they cannot open. Shows no lesson text. */
-export function LessonLocked({ track, lesson, signedIn }: { track: Track; lesson: LessonRef; signedIn: boolean }) {
+export function LessonLocked({
+  track,
+  lesson,
+  variant,
+  signedIn,
+}: {
+  track: Track;
+  lesson: LessonRef;
+  variant: VariantId;
+  signedIn: boolean;
+}) {
+  const billingOn = getRazorpayEnv() !== null;
   return (
     <Container className="max-w-3xl py-10 sm:py-14">
       <Link href={`/learn/${track.slug}`} className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
@@ -32,41 +43,21 @@ export function LessonLocked({ track, lesson, signedIn }: { track: Track; lesson
           Premium opens every course and topic on Neo, including the hands-on project that closes each module. You pay
           once. There is no subscription.
         </p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {premiumPlans.map((plan) => (
-            <div
-              key={plan.id}
-              className={
-                plan.id === "lifetime"
-                  ? "rounded-2xl border border-accent/50 bg-accent-soft/30 p-5"
-                  : "rounded-2xl border border-border p-5"
-              }
-            >
-              <p className="label-mono">{plan.name}</p>
-              <p className="mt-2 text-3xl font-semibold tracking-tight">{formatRupees(plan.price)}</p>
-              <p className="mt-2 flex items-start gap-2 text-sm text-muted">
-                <Check size={15} className="mt-0.5 shrink-0 text-ok" /> {plan.note}
-              </p>
-            </div>
-          ))}
+        <div className="mt-6">
+          <PremiumPlans enabled={billingOn} signedIn={signedIn} returnTo={`/learn/${track.slug}/${variant}/${lesson.slug}`} />
         </div>
-        <p className="mt-5 text-sm text-muted">
-          Payments open soon. Leave your email below and I will tell you the day it is ready.
-        </p>
-        {!signedIn && (
-          <ButtonLink
-            href={`/sign-in?redirect_url=/learn/${track.slug}/python/${lesson.slug}`}
-            variant="secondary"
-            className="mt-4"
-          >
-            Already have Premium? Sign in
-          </ButtonLink>
+        {!billingOn && (
+          <p className="mt-5 text-sm text-muted">
+            Payments open soon. Leave your email below and I will tell you the day it is ready.
+          </p>
         )}
       </section>
 
-      <div className="mt-8">
-        <NotifyPro source={`premium-${track.slug}`} />
-      </div>
+      {!billingOn && (
+        <div className="mt-8">
+          <NotifyPro source={`premium-${track.slug}`} />
+        </div>
+      )}
     </Container>
   );
 }
