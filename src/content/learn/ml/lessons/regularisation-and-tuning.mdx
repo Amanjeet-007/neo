@@ -1,0 +1,436 @@
+A student who memorises last year's exam word for word may fail this year's, because the questions changed. A model can do the same: bend itself around every tiny bump in the training data.
+
+You met this as **overfitting**. This lesson gives you a tool to hold a model back, called **regularisation**, and a fair way to decide **how much** to hold it back.
+
+<KeyTerms
+  terms={[
+    { term: "Regularisation", def: "Adding a cost for complexity, so the model prefers simpler answers." },
+    { term: "Penalty strength (lambda)", def: "How much large weights cost. Zero means no regularisation." },
+    { term: "Parameter", def: "A number the model learns from data, such as a weight." },
+    { term: "Hyperparameter", def: "A setting you choose before training, such as lambda, k, or tree depth." },
+    { term: "Validation set", def: "Data kept aside for choosing settings. It is not used for training." },
+    { term: "Tuning", def: "Trying different settings and keeping the one that does best on validation data." },
+  ]}
+/>
+
+## Big weights are a warning sign
+
+A model that wiggles sharply to touch every point usually needs very large weights, some positive and some negative. So we change what training tries to make small:
+
+```text
+loss = error on the data  +  lambda × (sum of the weights squared)
+```
+
+Now a large weight must **earn its place** by lowering the error enough to pay for itself.
+
+- **lambda = 0**: no penalty. The model may overfit.
+- **lambda very large**: the weights are crushed towards zero. The model is too simple (underfits).
+- **somewhere between**: usually best.
+
+This kind is called **ridge** (or L2) regularisation. **Lasso** (L1) uses the size of each weight instead of its square, and can set some weights to exactly zero.
+
+## See it happen
+
+A curve with seven weights, fitted to just eight noisy points. Watch the three columns as lambda grows.
+
+<Run title="Training error, validation error and weight size">
+
+```python
+train = [(-1.0, 0.96), (-0.75, 0.80), (-0.5, 0.62), (-0.25, 0.02),
+         (0.25, -0.12), (0.5, 0.37), (0.75, 0.46), (1.0, 1.09)]
+valid = [(-0.9, 0.90), (-0.6, 0.57), (-0.1, 0.01), (0.1, -0.05), (0.6, 0.32), (0.9, 0.89)]
+
+def features(x):
+    return [x ** p for p in range(7)]  # 1, x, x^2 ... x^6
+
+def solve(A, b):
+    n = len(b)
+    M = [row + [v] for row, v in zip(A, b)]
+    for c in range(n):
+        pivot = max(range(c, n), key=lambda r: abs(M[r][c]))
+        M[c], M[pivot] = M[pivot], M[c]
+        for r in range(n):
+            if r != c:
+                f = M[r][c] / M[c][c]
+                M[r] = [a - f * p for a, p in zip(M[r], M[c])]
+    return [M[i][n] / M[i][i] for i in range(n)]
+
+def fit(lam):
+    X = [features(x) for x, _ in train]
+    A = [[sum(r[i] * r[j] for r in X) + (lam if i == j and i > 0 else 0) for j in range(7)] for i in range(7)]
+    b = [sum(r[i] * y for r, (_, y) in zip(X, train)) for i in range(7)]
+    return solve(A, b)
+
+def error(w, data):
+    return sum((sum(a * f for a, f in zip(w, features(x))) - y) ** 2 for x, y in data) / len(data)
+
+print("lambda   train    validation   biggest weight")
+for lam in [0, 0.001, 0.01, 0.1, 1, 10]:
+    w = fit(lam)
+    print(f"{lam:<8} {error(w, train):.4f}   {error(w, valid):.4f}       {max(abs(v) for v in w[1:]):.2f}")
+```
+
+```js
+const train = [[-1.0, 0.96], [-0.75, 0.8], [-0.5, 0.62], [-0.25, 0.02],
+               [0.25, -0.12], [0.5, 0.37], [0.75, 0.46], [1.0, 1.09]];
+const valid = [[-0.9, 0.9], [-0.6, 0.57], [-0.1, 0.01], [0.1, -0.05], [0.6, 0.32], [0.9, 0.89]];
+
+const features = (x) => [0, 1, 2, 3, 4, 5, 6].map((p) => x ** p); // 1, x, x^2 ... x^6
+
+function solve(A, b) {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let pivot = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[pivot][c])) pivot = r;
+    [M[c], M[pivot]] = [M[pivot], M[c]];
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / M[c][c];
+      M[r] = M[r].map((a, k) => a - f * M[c][k]);
+    }
+  }
+  return M.map((row, i) => row[n] / row[i]);
+}
+
+function fit(lam) {
+  const X = train.map(([x]) => features(x));
+  const A = X[0].map((_, i) => X[0].map((_, j) => X.reduce((s, r) => s + r[i] * r[j], 0) + (i === j && i > 0 ? lam : 0)));
+  const b = X[0].map((_, i) => X.reduce((s, r, k) => s + r[i] * train[k][1], 0));
+  return solve(A, b);
+}
+
+const error = (w, data) =>
+  data.reduce((s, [x, y]) => s + (features(x).reduce((t, f, i) => t + f * w[i], 0) - y) ** 2, 0) / data.length;
+
+console.log("lambda   train    validation   biggest weight");
+for (const lam of [0, 0.001, 0.01, 0.1, 1, 10]) {
+  const w = fit(lam);
+  const biggest = Math.max(...w.slice(1).map(Math.abs));
+  console.log(`${String(lam).padEnd(8)} ${error(w, train).toFixed(4)}   ${error(w, valid).toFixed(4)}       ${biggest.toFixed(2)}`);
+}
+```
+
+</Run>
+
+Read it like this: the **training** error only gets worse as lambda grows. The **validation** error first improves, then gets worse. The best lambda is where validation is lowest, not where training is.
+
+## Tuning any model
+
+Almost every model has settings: the k in kNN, the depth of a tree, the number of trees, the learning rate. The method is always the same:
+
+1. Split into **training**, **validation** and **test** sets.
+2. For each setting, train on the training set and score on validation.
+3. Keep the best setting.
+4. Report the score on the **test** set, **once**.
+
+With little data, use cross-validation in step 2. A **grid search** simply tries every combination of the values you list.
+
+<Py>
+
+scikit-learn does the loop for you:
+
+<Run title="Grid search with cross-validation">
+
+```python
+from sklearn.datasets import load_iris
+from sklearn.model_selection import GridSearchCV, train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+
+X, y = load_iris(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)
+
+search = GridSearchCV(KNeighborsClassifier(), {"n_neighbors": [1, 3, 5, 9, 15, 25]}, cv=5)
+search.fit(X_train, y_train)
+
+print("best setting:", search.best_params_)
+print(f"cross-validation score: {search.best_score_:.0%}")
+print(f"test score:             {search.score(X_test, y_test):.0%}")
+```
+
+</Run>
+
+</Py>
+
+## Other ways to hold a model back
+
+| Model | Ways to regularise |
+|---|---|
+| Linear and logistic regression | ridge or lasso penalty |
+| Decision trees | limit the depth, require more rows per leaf |
+| Neural networks | weight penalty, **dropout** (switch off random neurons while training), **early stopping** (stop when validation error starts rising) |
+| Any model | get more data, use fewer features |
+
+<Callout type="mistake" title="Tuning on the test set">
+If you try twenty settings and keep the one with the best **test** score, that score is no longer honest. The test set must play no part in choosing.
+</Callout>
+
+<Callout type="note" title="Scale your features first">
+The penalty treats all weights alike. If one feature is measured in millions and another in single digits, their weights are not comparable, so bring features to a similar scale before regularising.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What happens to the weights when lambda is made very large?",
+      options: ["They grow", "They are pushed towards zero", "They stay the same", "They become random"],
+      answer: 1,
+      why: "Large weights cost so much that the model keeps them tiny, and it may underfit.",
+    },
+    {
+      q: "Which of these is a hyperparameter?",
+      options: ["A weight learned by regression", "The bias learned by regression", "The k in k-nearest neighbours", "A prediction"],
+      answer: 2,
+      why: "You choose k before training; the model does not learn it.",
+    },
+    {
+      q: "Which data should you use to choose lambda?",
+      options: ["Validation data", "Test data", "Training data only", "Any data"],
+      answer: 0,
+      why: "Training data would always favour no penalty, and the test data must stay untouched.",
+    },
+    {
+      q: "Training error is tiny and validation error is large. What might help?",
+      options: ["A smaller lambda", "A deeper tree", "A larger lambda", "Removing the validation set"],
+      answer: 2,
+      why: "That gap means overfitting, so hold the model back more.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Add the penalty" level="easy">
+
+Return the regularised loss: `error + lam × (sum of each weight squared)`.
+
+<Py>Name it `ridge_loss(error, weights, lam)`.</Py>
+<Js>Name it `ridgeLoss(error, weights, lam)`.</Js>
+
+<Starter>
+
+```python
+def ridge_loss(error, weights, lam):
+    pass
+```
+
+```js
+function ridgeLoss(error, weights, lam) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for error, weights, lam, want in [(1.0, [2, 3], 0.1, 2.3), (5.0, [10, -10], 0, 5.0), (0.0, [-2], 1, 4.0), (2.0, [], 3, 2.0)]:
+    got = ridge_loss(error, list(weights), lam)
+    assert got is not None and abs(got - want) < 1e-9, f"ridge_loss({error}, {weights}, {lam}) returned {got}, expected {want}"
+```
+
+```js
+for (const [error, weights, lam, want] of [[1.0, [2, 3], 0.1, 2.3], [5.0, [10, -10], 0, 5.0], [0.0, [-2], 1, 4.0], [2.0, [], 3, 2.0]]) {
+  const got = ridgeLoss(error, [...weights], lam);
+  assert(Math.abs(got - want) < 1e-9, `ridgeLoss(${error}, ${JSON.stringify(weights)}, ${lam}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Square every weight, add the squares, multiply by `lam`, and add the error.</Hint>
+
+<Solution>
+
+```python
+def ridge_loss(error, weights, lam):
+    return error + lam * sum(w * w for w in weights)
+```
+
+```js
+function ridgeLoss(error, weights, lam) {
+  return error + lam * weights.reduce((s, w) => s + w * w, 0);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="A ridge line" level="medium">
+
+For the model `prediction = w × x` (no bias), the best weight with a ridge penalty has a neat formula:
+
+```text
+w = sum of (x × y)  /  (sum of (x × x) + lam)
+```
+
+Return that weight.
+
+<Py>Name it `ridge_weight(xs, ys, lam)`.</Py>
+<Js>Name it `ridgeWeight(xs, ys, lam)`.</Js>
+
+<Starter>
+
+```python
+def ridge_weight(xs, ys, lam):
+    pass
+```
+
+```js
+function ridgeWeight(xs, ys, lam) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for xs, ys, lam, want in [([1, 2, 3], [2, 4, 6], 0, 2.0), ([1, 2, 3], [2, 4, 6], 14, 1.0), ([2], [10], 1, 4.0), ([1, 1], [3, 5], 2, 2.0)]:
+    got = ridge_weight(list(xs), list(ys), lam)
+    assert got is not None and abs(got - want) < 1e-9, f"ridge_weight({xs}, {ys}, {lam}) returned {got}, expected {want}"
+```
+
+```js
+for (const [xs, ys, lam, want] of [[[1, 2, 3], [2, 4, 6], 0, 2.0], [[1, 2, 3], [2, 4, 6], 14, 1.0], [[2], [10], 1, 4.0], [[1, 1], [3, 5], 2, 2.0]]) {
+  const got = ridgeWeight([...xs], [...ys], lam);
+  assert(Math.abs(got - want) < 1e-9, `ridgeWeight(${JSON.stringify(xs)}, ${JSON.stringify(ys)}, ${lam}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Work out the two sums separately first.</Hint>
+
+<Hint>`lam` is added to the bottom of the fraction only.</Hint>
+
+<Solution>
+
+```python
+def ridge_weight(xs, ys, lam):
+    top = sum(x * y for x, y in zip(xs, ys))
+    bottom = sum(x * x for x in xs) + lam
+    return top / bottom
+```
+
+```js
+function ridgeWeight(xs, ys, lam) {
+  const top = xs.reduce((s, x, i) => s + x * ys[i], 0);
+  const bottom = xs.reduce((s, x) => s + x * x, 0) + lam;
+  return top / bottom;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Tune any model" level="hard">
+
+You are given two functions: `fit(setting, train)` returns a model, and `error(model, data)` returns how wrong it is. Try every setting and return the one whose model has the **lowest validation error**. On a tie, keep the earlier setting.
+
+<Py>Name it `tune(settings, train, valid, fit, error)`.</Py>
+<Js>Name it `tune(settings, train, valid, fit, error)`.</Js>
+
+<Starter>
+
+```python
+def tune(settings, train, valid, fit, error):
+    pass
+```
+
+```js
+function tune(settings, train, valid, fit, error) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+seen = []
+
+def fake_fit(setting, data):
+    seen.append(list(data))
+    return setting
+
+def fake_error(model, data):
+    return abs(model - sum(data) / len(data))
+
+got = tune([1, 5, 9], [100, 100], [4, 6], fake_fit, fake_error)
+assert got == 5, f"setting 5 has the lowest validation error, got {got}"
+assert all(rows == [100, 100] for rows in seen), "Fit on the training data only."
+got = tune([3, 7], [0], [5], fake_fit, fake_error)
+assert got == 3, f"on a tie keep the earlier setting (3), got {got}"
+got = tune([8], [0], [1], fake_fit, fake_error)
+assert got == 8, f"with one setting, return it; got {got}"
+```
+
+```js
+const seen = [];
+const fakeFit = (setting, data) => {
+  seen.push(JSON.stringify(data));
+  return setting;
+};
+const fakeError = (model, data) => Math.abs(model - data.reduce((s, x) => s + x, 0) / data.length);
+
+let got = tune([1, 5, 9], [100, 100], [4, 6], fakeFit, fakeError);
+assert(got === 5, `setting 5 has the lowest validation error, got ${got}`);
+assert(seen.every((rows) => rows === "[100,100]"), "Fit on the training data only.");
+got = tune([3, 7], [0], [5], fakeFit, fakeError);
+assert(got === 3, `on a tie keep the earlier setting (3), got ${got}`);
+got = tune([8], [0], [1], fakeFit, fakeError);
+assert(got === 8, `with one setting, return it; got ${got}`);
+```
+
+</Tests>
+
+<Hint>Keep the best setting and its error as you loop.</Hint>
+
+<Hint>Train with `train`, score with `valid`, and replace the best only when the new error is **strictly** lower.</Hint>
+
+<Solution>
+
+```python
+def tune(settings, train, valid, fit, error):
+    best = None
+    best_error = float("inf")
+    for setting in settings:
+        score = error(fit(setting, train), valid)
+        if score < best_error:
+            best, best_error = setting, score
+    return best
+```
+
+```js
+function tune(settings, train, valid, fit, error) {
+  let best = null;
+  let bestError = Infinity;
+  for (const setting of settings) {
+    const score = error(fit(setting, train), valid);
+    if (score < bestError) {
+      best = setting;
+      bestError = score;
+    }
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Regularisation** adds a cost for complexity, which fights overfitting.
+- Too little overfits, too much underfits.
+- **Hyperparameters** are chosen on **validation** data (or by cross-validation).
+- The **test** set is used once, at the end.
+
+</Callout>

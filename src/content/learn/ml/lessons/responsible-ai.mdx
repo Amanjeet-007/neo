@@ -1,0 +1,414 @@
+A hiring tool learns from ten years of a company's decisions. If those decisions favoured one group, the tool learns to favour that group too. It does it quietly, thousands of times a day, and looks objective while doing it.
+
+A model that scores well can still **harm people**. Checking for that is part of the job, not an extra.
+
+<KeyTerms
+  terms={[
+    { term: "Bias (in data)", def: "The data does not reflect people fairly: some are missing, under-counted or judged unfairly in the past." },
+    { term: "Fairness", def: "Whether the model treats groups of people acceptably. There is more than one way to measure it." },
+    { term: "Proxy feature", def: "A harmless-looking column that stands in for a sensitive one, such as a postcode for income or community." },
+    { term: "Personal data", def: "Anything that points to a person: name, email, phone number, ID, location." },
+    { term: "Human in the loop", def: "A person checks or can overturn the model's decision." },
+  ]}
+/>
+
+## Where bias comes from
+
+| Source | Example |
+|---|---|
+| Past decisions | Loans were refused unfairly before, and the labels record that. |
+| Missing people | A face model trained mostly on one skin tone works badly on others. |
+| The wrong target | "Money spent on health" used as "how ill a person is": people who could not afford care look healthy. |
+| Feedback loops | Police are sent where a model predicts crime, find more there, and the model grows more sure. |
+
+## Measure each group separately
+
+One overall score can hide a model that fails some people badly.
+
+<Run title="A good average can hide a bad result">
+
+```python
+# (group, true answer, model's answer)
+results = ([("A", 1, 1)] * 45 + [("A", 0, 0)] * 45 +
+           [("B", 1, 1)] * 2 + [("B", 1, 0)] * 4 + [("B", 0, 0)] * 4)
+
+def accuracy(rows):
+    return sum(truth == guess for _, truth, guess in rows) / len(rows)
+
+print(f"everyone: {accuracy(results):.0%}")
+for group in ["A", "B"]:
+    rows = [r for r in results if r[0] == group]
+    print(f"group {group}:  {accuracy(rows):.0%}  ({len(rows)} people)")
+```
+
+```js
+// [group, true answer, model's answer]
+const make = (n, row) => Array.from({ length: n }, () => row);
+const results = [
+  ...make(45, ["A", 1, 1]), ...make(45, ["A", 0, 0]),
+  ...make(2, ["B", 1, 1]), ...make(4, ["B", 1, 0]), ...make(4, ["B", 0, 0]),
+];
+
+const accuracy = (rows) => rows.filter(([, truth, guess]) => truth === guess).length / rows.length;
+const percent = (v) => `${Math.round(v * 100)}%`;
+
+console.log("everyone:", percent(accuracy(results)));
+for (const group of ["A", "B"]) {
+  const rows = results.filter((r) => r[0] === group);
+  console.log(`group ${group}:  ${percent(accuracy(rows))}  (${rows.length} people)`);
+}
+```
+
+</Run>
+
+## Removing the column is not enough
+
+"We don't use the group, so we can't be unfair." But other columns often reveal it.
+
+<Run title="A postcode stands in for the group">
+
+```python
+# (postcode, group): the model is only allowed to see the postcode
+people = [("north", "A")] * 18 + [("north", "B")] * 2 + [("south", "B")] * 17 + [("south", "A")] * 3
+
+def approve(postcode):
+    return postcode == "north"   # no group used at all
+
+for group in ["A", "B"]:
+    members = [p for p, g in people if g == group]
+    rate = sum(approve(p) for p in members) / len(members)
+    print(f"group {group}: {rate:.0%} approved")
+```
+
+```js
+// [postcode, group]: the model is only allowed to see the postcode
+const make = (n, row) => Array.from({ length: n }, () => row);
+const people = [...make(18, ["north", "A"]), ...make(2, ["north", "B"]), ...make(17, ["south", "B"]), ...make(3, ["south", "A"])];
+
+const approve = (postcode) => postcode === "north"; // no group used at all
+
+for (const group of ["A", "B"]) {
+  const members = people.filter((p) => p[1] === group);
+  const rate = members.filter(([postcode]) => approve(postcode)).length / members.length;
+  console.log(`group ${group}: ${Math.round(rate * 100)}% approved`);
+}
+```
+
+</Run>
+
+To find this out you must **have** the group information while testing, even if the model never sees it.
+
+## Privacy
+
+- Collect only what the task needs, and delete it when you no longer need it.
+- Tell people what their data is used for, and get consent where the law requires it.
+- Removing names is not always enough: a birth date, postcode and job together may point to one person.
+- **Don't paste personal or secret data into a chatbot or an outside AI service** unless you are allowed to and know what happens to it.
+
+<Callout type="warning" title="LLMs sound sure even when wrong">
+A language model can invent facts, links and quotes. Check important answers against a real source, and never let it make a decision about a person on its own. Text it reads from documents or web pages can also carry hidden instructions (**prompt injection**), so don't give it more power than the task needs.
+</Callout>
+
+## Questions to ask before you ship
+
+1. Who could be harmed if it is wrong, and how badly?
+2. Does it work as well for every group of people it will meet?
+3. Can a person understand why it decided that, and challenge it?
+4. Do people know a model is involved?
+5. What happens when the world changes? Who is watching?
+
+Write the answers down with the model: what it is for, what data it learned from, where it fails. This short note is often called a **model card**.
+
+| Stakes | Example | Sensible care |
+|---|---|---|
+| Low | suggesting a song | check now and then |
+| Medium | sorting support messages | measure per group, let people correct it |
+| High | loans, jobs, health, justice | a person decides, strict testing, legal rules apply |
+
+<Quiz
+  questions={[
+    {
+      q: "A model is 95% accurate overall. What should you check next?",
+      options: ["Nothing", "How accurate it is for each group", "The colour of the chart", "Whether it can be made bigger"],
+      answer: 1,
+      why: "A large group can hide poor results for a small one.",
+    },
+    {
+      q: "You delete the gender column. Is the model now sure to be fair?",
+      options: ["Yes", "No, other columns may reveal it"],
+      answer: 1,
+      why: "Proxy features can carry the same information.",
+    },
+    {
+      q: "Which is the safest thing to paste into a public chatbot?",
+      options: ["A customer list with phone numbers", "Your database password", "A made-up example with no real people", "A patient's report"],
+      answer: 2,
+      why: "Real personal data and secrets should not go to an outside service without permission.",
+    },
+    {
+      q: "Who should have the final say when a model suggests refusing someone a loan?",
+      options: ["A person who can look into it", "The model alone", "Nobody", "Whoever trained it last year"],
+      answer: 0,
+      why: "High-stakes decisions need a human who can check and overturn them.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Accuracy per group" level="easy">
+
+`rows` is a list of `[group, truth, guess]`. Return a <Py>dictionary</Py><Js>plain object</Js> that maps each group to its accuracy, a number from 0 to 1.
+
+<Py>Name it `accuracy_by_group(rows)`.</Py>
+<Js>Name it `accuracyByGroup(rows)`.</Js>
+
+<Starter>
+
+```python
+def accuracy_by_group(rows):
+    pass
+```
+
+```js
+function accuracyByGroup(rows) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rows = [["A", 1, 1], ["A", 0, 0], ["B", 1, 0], ["B", 0, 0], ["A", 1, 0], ["A", 0, 0]]
+got = accuracy_by_group(rows)
+assert got == {"A": 0.75, "B": 0.5}, f"expected {{'A': 0.75, 'B': 0.5}}, got {got}"
+got = accuracy_by_group([["x", 1, 1]])
+assert got == {"x": 1.0}, f"expected {{'x': 1.0}}, got {got}"
+assert accuracy_by_group([]) == {}, "No rows means an empty dictionary."
+```
+
+```js
+const rows = [["A", 1, 1], ["A", 0, 0], ["B", 1, 0], ["B", 0, 0], ["A", 1, 0], ["A", 0, 0]];
+const got = accuracyByGroup(rows);
+assert(got && Object.keys(got).length === 2 && got.A === 0.75 && got.B === 0.5, `expected {"A":0.75,"B":0.5}, got ${JSON.stringify(got)}`);
+const one = accuracyByGroup([["x", 1, 1]]);
+assert(one.x === 1, `expected {"x":1}, got ${JSON.stringify(one)}`);
+assert(Object.keys(accuracyByGroup([])).length === 0, "No rows means an empty object.");
+```
+
+</Tests>
+
+<Hint>For each group keep two counts: how many rows, and how many were right.</Hint>
+
+<Hint>At the end divide right by total for every group.</Hint>
+
+<Solution>
+
+```python
+def accuracy_by_group(rows):
+    total = {}
+    right = {}
+    for group, truth, guess in rows:
+        total[group] = total.get(group, 0) + 1
+        right[group] = right.get(group, 0) + (truth == guess)
+    return {group: right[group] / total[group] for group in total}
+```
+
+```js
+function accuracyByGroup(rows) {
+  const total = {};
+  const right = {};
+  for (const [group, truth, guess] of rows) {
+    total[group] = (total[group] ?? 0) + 1;
+    right[group] = (right[group] ?? 0) + (truth === guess ? 1 : 0);
+  }
+  return Object.fromEntries(Object.keys(total).map((g) => [g, right[g] / total[g]]));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The approval gap" level="medium">
+
+`decisions` is a list of `[group, approved]`, where approved is 0 or 1. Work out each group's approval rate and return the **difference between the highest and the lowest**. With no decisions, return 0.
+
+<Py>Name it `approval_gap(decisions)`.</Py>
+<Js>Name it `approvalGap(decisions)`.</Js>
+
+<Starter>
+
+```python
+def approval_gap(decisions):
+    pass
+```
+
+```js
+function approvalGap(decisions) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+cases = [
+    ([["A", 1], ["A", 1], ["B", 1], ["B", 0]], 0.5),
+    ([["A", 1], ["B", 1]], 0.0),
+    ([["A", 0], ["B", 1], ["C", 1], ["C", 0]], 1.0),
+    ([["A", 1], ["A", 0], ["A", 0], ["A", 0]], 0.0),
+    ([], 0),
+]
+for decisions, want in cases:
+    got = approval_gap([list(d) for d in decisions])
+    assert got is not None and abs(got - want) < 1e-9, f"approval_gap({decisions}) returned {got}, expected {want}"
+```
+
+```js
+const cases = [
+  [[["A", 1], ["A", 1], ["B", 1], ["B", 0]], 0.5],
+  [[["A", 1], ["B", 1]], 0],
+  [[["A", 0], ["B", 1], ["C", 1], ["C", 0]], 1],
+  [[["A", 1], ["A", 0], ["A", 0], ["A", 0]], 0],
+  [[], 0],
+];
+for (const [decisions, want] of cases) {
+  const got = approvalGap(decisions.map((d) => [...d]));
+  assert(Math.abs(got - want) < 1e-9, `approvalGap(${JSON.stringify(decisions)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>First collect the 0s and 1s of each group.</Hint>
+
+<Hint>A group's rate is the sum of its list divided by its length. Take the largest rate minus the smallest, and handle the empty case first.</Hint>
+
+<Solution>
+
+```python
+def approval_gap(decisions):
+    groups = {}
+    for group, approved in decisions:
+        groups.setdefault(group, []).append(approved)
+    if not groups:
+        return 0
+    rates = [sum(v) / len(v) for v in groups.values()]
+    return max(rates) - min(rates)
+```
+
+```js
+function approvalGap(decisions) {
+  const groups = new Map();
+  for (const [group, approved] of decisions) {
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(approved);
+  }
+  if (groups.size === 0) return 0;
+  const rates = [...groups.values()].map((v) => v.reduce((s, x) => s + x, 0) / v.length);
+  return Math.max(...rates) - Math.min(...rates);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Hide personal details" level="hard">
+
+Before text leaves your computer, replace every email address with `[email]` and every 10-digit phone number with `[phone]`. A phone number is exactly ten digits in a row: leave shorter and longer runs of digits as they are.
+
+<Py>Name it `mask(text)`.</Py>
+<Js>Name it `mask(text)`.</Js>
+
+<Starter>
+
+```python
+def mask(text):
+    pass
+```
+
+```js
+function mask(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+cases = [
+    ("Mail asha@example.com today", "Mail [email] today"),
+    ("Call 9876543210.", "Call [phone]."),
+    ("a.b+c@test.co.in or 1234567890", "[email] or [phone]"),
+    ("Order 12345 and ref 123456789012", "Order 12345 and ref 123456789012"),
+    ("x@y.org, z@w.net", "[email], [email]"),
+    ("nothing to hide", "nothing to hide"),
+]
+for text, want in cases:
+    got = mask(text)
+    assert got == want, f"mask({text!r}) returned {got!r}, expected {want!r}"
+```
+
+```js
+const cases = [
+  ["Mail asha@example.com today", "Mail [email] today"],
+  ["Call 9876543210.", "Call [phone]."],
+  ["a.b+c@test.co.in or 1234567890", "[email] or [phone]"],
+  ["Order 12345 and ref 123456789012", "Order 12345 and ref 123456789012"],
+  ["x@y.org, z@w.net", "[email], [email]"],
+  ["nothing to hide", "nothing to hide"],
+];
+for (const [text, want] of cases) {
+  const got = mask(text);
+  assert(got === want, `mask(${JSON.stringify(text)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Use a regular expression: <Py>`re.sub(pattern, replacement, text)`</Py><Js>`text.replace(/pattern/g, replacement)`</Js>.</Hint>
+
+<Hint>An email is some letters, digits, dots, plus or minus signs, then `@`, then a name with at least one dot. For the phone, `\b\d{10}\b` matches exactly ten digits.</Hint>
+
+<Solution>
+
+```python
+import re
+
+def mask(text):
+    text = re.sub(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", "[email]", text)
+    return re.sub(r"\b\d{10}\b", "[phone]", text)
+```
+
+```js
+function mask(text) {
+  return text
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[email]")
+    .replace(/\b\d{10}\b/g, "[phone]");
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="note" title="Real masking is harder">
+This task catches two simple patterns. Real personal data comes in many forms (names, addresses, ID numbers), so treat a filter like this as one safety net, not a guarantee.
+</Callout>
+
+<Callout type="recap">
+
+- A model **learns the unfairness** in its data.
+- Measure results **for each group**, not only overall.
+- Removing a sensitive column is not enough: watch for **proxies**.
+- Protect **personal data**, and keep a **person** in charge of high-stakes decisions.
+
+</Callout>

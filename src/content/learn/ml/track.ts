@@ -294,6 +294,13 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "random-forests-and-boosting",
+          title: "Random forests and boosting",
+          summary: "Many small trees together beat one big one.",
+          minutes: 30,
+          ready: true,
+        },
+        {
           slug: "spam-classifier",
           title: "Project: Spam classifier",
           summary: "Turn messages into numbers and sort spam from real mail.",
@@ -331,6 +338,13 @@ export const mlTrack: Track = {
           title: "Cross-validation",
           summary: "A fairer test with limited data.",
           minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "regularisation-and-tuning",
+          title: "Regularisation and tuning",
+          summary: "Hold a model back, and choose its settings fairly.",
+          minutes: 30,
           ready: true,
         },
         {
@@ -414,6 +428,13 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "convolutional-networks",
+          title: "Networks for images (CNNs)",
+          summary: "Small filters that slide over a picture.",
+          minutes: 30,
+          ready: true,
+        },
+        {
           slug: "digit-recogniser",
           title: "Project: Handwritten digit recogniser",
           summary: "Draw a digit and let your model read it.",
@@ -457,6 +478,13 @@ export const mlTrack: Track = {
           slug: "rag",
           title: "Retrieval-augmented generation",
           summary: "Let an LLM answer from your own documents.",
+          minutes: 30,
+          ready: true,
+        },
+        {
+          slug: "responsible-ai",
+          title: "Responsible AI",
+          summary: "Bias, fairness, privacy and checking before you ship.",
           minutes: 30,
           ready: true,
         },

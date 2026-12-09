@@ -1,0 +1,445 @@
+export const slideSteps = (() => {
+  const array = [0, 0, 0, 9, 9, 9];
+  const filter = [-1, 0, 1];
+  const out = [];
+  const steps = [
+    { array, vars: { filter: "[-1, 0, 1]", output: "[]" }, note: "A row of pixels: dark (0) then bright (9). Slide a small filter along it. At each stop, multiply and add." },
+  ];
+  for (let i = 0; i + filter.length <= array.length; i++) {
+    const value = filter.reduce((s, w, k) => s + w * array[i + k], 0);
+    out.push(value);
+    steps.push({ array, active: [i, i + 1, i + 2], vars: { filter: "[-1, 0, 1]", output: `[${out.join(", ")}]` }, note: `-1×${array[i]} + 0×${array[i + 1]} + 1×${array[i + 2]} = ${value}. ${value === 0 ? "Nothing changes here." : "The brightness changes here: an edge."}` });
+  }
+  steps.push({ array, found: [2, 3], vars: { output: `[${out.join(", ")}]` }, note: "The output is large exactly where dark turns into bright. This filter detects edges." });
+  return steps;
+})();
+
+You recognise a cat whether it sits in the left corner of a photo or the right. A plain neural network does not get this for free: it has a separate weight for every pixel, so a cat in a new place looks like something entirely new.
+
+A **convolutional neural network** (CNN) solves this by sliding the **same small detector** across the whole image.
+
+<KeyTerms
+  terms={[
+    { term: "Pixel", def: "One dot of an image, stored as a number such as its brightness." },
+    { term: "Filter (kernel)", def: "A small grid of weights, often 3 × 3, that looks for one pattern." },
+    { term: "Convolution", def: "Sliding the filter over the image and taking a weighted sum at each position." },
+    { term: "Feature map", def: "The grid of results: it shows where the pattern was found." },
+    { term: "Pooling", def: "Shrinking a feature map, usually by keeping the biggest value in each small block." },
+    { term: "CNN", def: "A network made of convolution and pooling layers, followed by ordinary layers." },
+  ]}
+/>
+
+## Why not connect everything?
+
+A small 200 × 200 grey photo has 40,000 pixels. One ordinary layer of 100 neurons would need **4 million** weights. A 3 × 3 filter has **9** weights, however big the image is.
+
+## A filter in one dimension
+
+<ArrayTrace title="Finding an edge" steps={slideSteps} />
+
+## In two dimensions
+
+Images are grids, so the filter is a small grid too. This one responds to **vertical** edges.
+
+<Run title="Run an edge filter over a picture">
+
+```python
+image = [[0, 0, 0, 9, 9, 9]] * 4 + [[0, 0, 0, 0, 0, 0]] * 2
+kernel = [[-1, 0, 1],
+          [-1, 0, 1],
+          [-1, 0, 1]]
+
+def convolve(image, kernel):
+    size = len(kernel)
+    result = []
+    for r in range(len(image) - size + 1):
+        row = []
+        for c in range(len(image[0]) - size + 1):
+            row.append(sum(kernel[i][j] * image[r + i][c + j] for i in range(size) for j in range(size)))
+        result.append(row)
+    return result
+
+for row in convolve(image, kernel):
+    print(" ".join(f"{v:3}" for v in row))
+```
+
+```js
+const image = [...Array(4).fill([0, 0, 0, 9, 9, 9]), ...Array(2).fill([0, 0, 0, 0, 0, 0])];
+const kernel = [[-1, 0, 1],
+                [-1, 0, 1],
+                [-1, 0, 1]];
+
+function convolve(image, kernel) {
+  const size = kernel.length;
+  const result = [];
+  for (let r = 0; r + size <= image.length; r++) {
+    const row = [];
+    for (let c = 0; c + size <= image[0].length; c++) {
+      let sum = 0;
+      for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size; j++) sum += kernel[i][j] * image[r + i][c + j];
+      }
+      row.push(sum);
+    }
+    result.push(row);
+  }
+  return result;
+}
+
+for (const row of convolve(image, kernel)) {
+  console.log(row.map((v) => String(v).padStart(3)).join(" "));
+}
+```
+
+</Run>
+
+The large numbers mark the vertical edge. The filter stays quiet over flat areas.
+
+**In a real CNN nobody writes the filters.** They start random and are **learned** by backpropagation, like any other weights. Early layers tend to learn edges, later ones corners and textures, and the deepest ones parts such as eyes or wheels.
+
+## Pooling
+
+Pooling keeps the strongest signal in each 2 × 2 block, so the map becomes a quarter of the size. The network then cares less about the exact position of a pattern.
+
+```text
+  1  3 | 2  0
+  4  2 | 1  1          4  2
+ ------+------   →
+  0  0 | 5  6          1  8
+  1  0 | 7  8
+```
+
+## The usual shape of a CNN
+
+```text
+image → convolution → pooling → convolution → pooling → ordinary layers → answer
+```
+
+## Building one
+
+Training a CNN on real photos needs a graphics card and a deep learning library that does not run inside this page. You can try this code for free in [Google Colab](https://colab.research.google.com/).
+
+<Py>
+
+Open a new notebook in Colab, paste this and run it. It uses Keras to read handwritten digits:
+
+```python
+from tensorflow import keras
+
+(x_train, y_train), (x_test, y_test) = keras.datasets.mnist.load_data()
+x_train = x_train[..., None] / 255.0
+x_test = x_test[..., None] / 255.0
+
+model = keras.Sequential([
+    keras.layers.Input((28, 28, 1)),
+    keras.layers.Conv2D(16, 3, activation="relu"),
+    keras.layers.MaxPooling2D(),
+    keras.layers.Conv2D(32, 3, activation="relu"),
+    keras.layers.MaxPooling2D(),
+    keras.layers.Flatten(),
+    keras.layers.Dense(10, activation="softmax"),
+])
+model.compile(optimizer="adam", loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+model.fit(x_train, y_train, epochs=3)
+print(model.evaluate(x_test, y_test))
+```
+
+</Py>
+
+<Js>
+
+With TensorFlow.js the same network looks like this:
+
+```js
+const model = tf.sequential({
+  layers: [
+    tf.layers.conv2d({ inputShape: [28, 28, 1], filters: 16, kernelSize: 3, activation: "relu" }),
+    tf.layers.maxPooling2d({ poolSize: 2 }),
+    tf.layers.conv2d({ filters: 32, kernelSize: 3, activation: "relu" }),
+    tf.layers.maxPooling2d({ poolSize: 2 }),
+    tf.layers.flatten(),
+    tf.layers.dense({ units: 10, activation: "softmax" }),
+  ],
+});
+model.compile({ optimizer: "adam", loss: "sparseCategoricalCrossentropy", metrics: ["accuracy"] });
+```
+
+</Js>
+
+<Callout type="tip" title="Don't start from zero">
+For real photo tasks, take a network already trained on millions of images and retrain only its last layers on yours. This is **transfer learning**, and it works with surprisingly few pictures.
+</Callout>
+
+| Layer | What it does | Weights it learns |
+|---|---|---|
+| Ordinary (dense) | connects every input to every neuron | inputs × neurons |
+| Convolution | slides small filters | filter size × filters, plus one bias each |
+| Pooling | shrinks the map | none |
+
+<Quiz
+  questions={[
+    {
+      q: "Why does a convolution layer need far fewer weights than a dense layer?",
+      options: ["It ignores most pixels", "The same small filter is reused at every position", "It stores weights as text", "Images are small"],
+      answer: 1,
+      why: "Weight sharing: one filter looks everywhere.",
+    },
+    {
+      q: "Where do the filter values in a trained CNN come from?",
+      options: ["A person types them", "They are learned during training", "They are always edge filters", "They are the first pixels"],
+      answer: 1,
+      why: "They are weights, adjusted by backpropagation.",
+    },
+    {
+      q: "You apply a 3 × 3 filter to a 5 × 5 image with no padding. How big is the result?",
+      options: ["`5 × 5`", "`3 × 3`", "`2 × 2`", "`8 × 8`"],
+      answer: 1,
+      why: "The filter fits in 3 positions across and 3 down.",
+    },
+    {
+      q: "What does 2 × 2 max pooling do to the block [[2, 9], [4, 1]]?",
+      options: ["Gives `4`", "Gives `16`", "Gives `9`", "Gives `1`"],
+      answer: 2,
+      why: "It keeps only the biggest value.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Slide a filter along a row" level="easy">
+
+Return the result of sliding `kernel` along `signal`: at each position where it fits completely, multiply matching items and add them.
+
+<Py>Name it `convolve_row(signal, kernel)`.</Py>
+<Js>Name it `convolveRow(signal, kernel)`.</Js>
+
+<Starter>
+
+```python
+def convolve_row(signal, kernel):
+    pass
+```
+
+```js
+function convolveRow(signal, kernel) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for signal, kernel, want in [([0, 0, 0, 9, 9, 9], [-1, 0, 1], [0, 9, 9, 0]), ([1, 2, 3, 4], [1, 1], [3, 5, 7]), ([5, 5], [2], [10, 10]), ([1, 2], [1, 1, 1], [])]:
+    got = convolve_row(list(signal), list(kernel))
+    assert got == want, f"convolve_row({signal}, {kernel}) returned {got}, expected {want}"
+```
+
+```js
+for (const [signal, kernel, want] of [[[0, 0, 0, 9, 9, 9], [-1, 0, 1], [0, 9, 9, 0]], [[1, 2, 3, 4], [1, 1], [3, 5, 7]], [[5, 5], [2], [10, 10]], [[1, 2], [1, 1, 1], []]]) {
+  const got = convolveRow([...signal], [...kernel]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `convolveRow(${JSON.stringify(signal)}, ${JSON.stringify(kernel)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>The filter can start at positions 0 up to `len(signal) - len(kernel)`.</Hint>
+
+<Hint>For each start `i`, add `kernel[k] * signal[i + k]` for every `k`.</Hint>
+
+<Solution>
+
+```python
+def convolve_row(signal, kernel):
+    size = len(kernel)
+    return [sum(kernel[k] * signal[i + k] for k in range(size)) for i in range(len(signal) - size + 1)]
+```
+
+```js
+function convolveRow(signal, kernel) {
+  const result = [];
+  for (let i = 0; i + kernel.length <= signal.length; i++) {
+    result.push(kernel.reduce((s, w, k) => s + w * signal[i + k], 0));
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Max pooling" level="medium">
+
+Shrink a grid by taking the biggest value in each 2 × 2 block, with blocks side by side (not overlapping). The grid has an even number of rows and columns.
+
+<Py>Name it `max_pool(grid)`.</Py>
+<Js>Name it `maxPool(grid)`.</Js>
+
+<Starter>
+
+```python
+def max_pool(grid):
+    pass
+```
+
+```js
+function maxPool(grid) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for grid, want in [([[1, 3, 2, 0], [4, 2, 1, 1], [0, 0, 5, 6], [1, 0, 7, 8]], [[4, 2], [1, 8]]), ([[2, 9], [4, 1]], [[9]]), ([[-5, -2], [-9, -3]], [[-2]]), ([[1, 2, 3, 4], [5, 6, 7, 8]], [[6, 8]])]:
+    got = max_pool([list(row) for row in grid])
+    assert got == want, f"max_pool({grid}) returned {got}, expected {want}"
+```
+
+```js
+for (const [grid, want] of [[[[1, 3, 2, 0], [4, 2, 1, 1], [0, 0, 5, 6], [1, 0, 7, 8]], [[4, 2], [1, 8]]], [[[2, 9], [4, 1]], [[9]]], [[[-5, -2], [-9, -3]], [[-2]]], [[[1, 2, 3, 4], [5, 6, 7, 8]], [[6, 8]]]]) {
+  const got = maxPool(grid.map((row) => [...row]));
+  assert(JSON.stringify(got) === JSON.stringify(want), `maxPool(${JSON.stringify(grid)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Step through the rows and columns two at a time.</Hint>
+
+<Hint>The block starting at (r, c) holds `grid[r][c]`, `grid[r][c+1]`, `grid[r+1][c]` and `grid[r+1][c+1]`.</Hint>
+
+<Solution>
+
+```python
+def max_pool(grid):
+    return [
+        [max(grid[r][c], grid[r][c + 1], grid[r + 1][c], grid[r + 1][c + 1]) for c in range(0, len(grid[0]), 2)]
+        for r in range(0, len(grid), 2)
+    ]
+```
+
+```js
+function maxPool(grid) {
+  const result = [];
+  for (let r = 0; r < grid.length; r += 2) {
+    const row = [];
+    for (let c = 0; c < grid[0].length; c += 2) {
+      row.push(Math.max(grid[r][c], grid[r][c + 1], grid[r + 1][c], grid[r + 1][c + 1]));
+    }
+    result.push(row);
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Convolution in two dimensions" level="hard">
+
+Slide the square `kernel` over the `image` and return the feature map. Use only positions where the kernel fits completely. The image is at least as large as the kernel, and need not be square.
+
+<Py>Name it `convolve(image, kernel)`.</Py>
+<Js>Name it `convolve(image, kernel)`.</Js>
+
+<Starter>
+
+```python
+def convolve(image, kernel):
+    pass
+```
+
+```js
+function convolve(image, kernel) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+cases = [
+    ([[1, 2], [3, 4]], [[1, 0], [0, 1]], [[5]]),
+    ([[1, 2, 3], [4, 5, 6]], [[2]], [[2, 4, 6], [8, 10, 12]]),
+    ([[1, 2, 3], [4, 5, 6]], [[1, -1], [0, 0]], [[-1, -1]]),
+    ([[0, 0, 9, 9]] * 3, [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]], [[27, 27]]),
+]
+for image, kernel, want in cases:
+    got = convolve([list(row) for row in image], kernel)
+    assert got == want, f"convolve({image}, {kernel}) returned {got}, expected {want}"
+```
+
+```js
+const cases = [
+  [[[1, 2], [3, 4]], [[1, 0], [0, 1]], [[5]]],
+  [[[1, 2, 3], [4, 5, 6]], [[2]], [[2, 4, 6], [8, 10, 12]]],
+  [[[1, 2, 3], [4, 5, 6]], [[1, -1], [0, 0]], [[-1, -1]]],
+  [[[0, 0, 9, 9], [0, 0, 9, 9], [0, 0, 9, 9]], [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]], [[27, 27]]],
+];
+for (const [image, kernel, want] of cases) {
+  const got = convolve(image.map((row) => [...row]), kernel);
+  assert(JSON.stringify(got) === JSON.stringify(want), `convolve(${JSON.stringify(image)}, ${JSON.stringify(kernel)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>The result has `rows - size + 1` rows and `cols - size + 1` columns.</Hint>
+
+<Hint>For each position, use two more loops over the kernel and add `kernel[i][j] * image[r + i][c + j]`.</Hint>
+
+<Solution>
+
+```python
+def convolve(image, kernel):
+    size = len(kernel)
+    return [
+        [
+            sum(kernel[i][j] * image[r + i][c + j] for i in range(size) for j in range(size))
+            for c in range(len(image[0]) - size + 1)
+        ]
+        for r in range(len(image) - size + 1)
+    ]
+```
+
+```js
+function convolve(image, kernel) {
+  const size = kernel.length;
+  const result = [];
+  for (let r = 0; r + size <= image.length; r++) {
+    const row = [];
+    for (let c = 0; c + size <= image[0].length; c++) {
+      let sum = 0;
+      for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size; j++) sum += kernel[i][j] * image[r + i][c + j];
+      }
+      row.push(sum);
+    }
+    result.push(row);
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A CNN slides **small shared filters** over an image.
+- Each filter produces a **feature map** showing where its pattern is.
+- **Pooling** shrinks maps and forgives small shifts.
+- Filters are **learned**, and for real tasks you start from a pre-trained network.
+
+</Callout>

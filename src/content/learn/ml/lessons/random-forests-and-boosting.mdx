@@ -1,0 +1,499 @@
+You want to guess how many sweets are in a jar. One friend may be far off. Ask fifty friends and combine their guesses, and you usually get much closer. Their mistakes partly cancel out.
+
+Models can do the same. An **ensemble** combines many small models into a stronger one. For data in tables, ensembles of decision trees are among the best methods there are.
+
+<KeyTerms
+  terms={[
+    { term: "Ensemble", def: "Several models whose answers are combined." },
+    { term: "Random forest", def: "Many decision trees, each trained on a random view of the data, that vote." },
+    { term: "Bootstrap sample", def: "Rows picked at random from the data, where the same row may be picked more than once." },
+    { term: "Majority vote", def: "The answer that most models give." },
+    { term: "Boosting", def: "Adding small models one at a time, each correcting the mistakes left by the ones before." },
+    { term: "Stump", def: "A decision tree with only one question." },
+  ]}
+/>
+
+## One tree is jumpy
+
+A deep decision tree can memorise its training data. Change a few rows and it may ask completely different questions. That is overfitting, and ensembles are one of the cures.
+
+## Random forest: many trees, one vote
+
+1. Take a **bootstrap sample** of the rows.
+2. Grow a tree on it, letting each split look at only **some** of the features.
+3. Repeat, say, 100 times.
+4. To predict, let every tree vote.
+
+The randomness makes the trees **different**. A hundred copies of the same tree would all make the same mistake.
+
+<Run title="Three weak rules vote">
+
+```python
+# (hours studied, hours slept, practice tests, passed)
+students = [(2, 8, 3, 1), (6, 4, 3, 1), (7, 7, 0, 1), (1, 5, 1, 0),
+            (5, 8, 4, 1), (2, 4, 0, 0), (6, 8, 1, 1), (3, 5, 1, 0)]
+
+rules = {
+    "studied 4+": lambda s: int(s[0] >= 4),
+    "slept 7+":   lambda s: int(s[1] >= 7),
+    "2+ tests":   lambda s: int(s[2] >= 2),
+}
+
+def vote(s):
+    return int(sum(rule(s) for rule in rules.values()) >= 2)
+
+def accuracy(model):
+    return sum(model(s) == s[3] for s in students) / len(students)
+
+for name, rule in rules.items():
+    print(f"{name:11} {accuracy(rule):.0%}")
+print(f"{'vote':11} {accuracy(vote):.0%}")
+```
+
+```js
+// [hours studied, hours slept, practice tests, passed]
+const students = [[2, 8, 3, 1], [6, 4, 3, 1], [7, 7, 0, 1], [1, 5, 1, 0],
+                  [5, 8, 4, 1], [2, 4, 0, 0], [6, 8, 1, 1], [3, 5, 1, 0]];
+
+const rules = {
+  "studied 4+": (s) => Number(s[0] >= 4),
+  "slept 7+": (s) => Number(s[1] >= 7),
+  "2+ tests": (s) => Number(s[2] >= 2),
+};
+
+const vote = (s) => Number(Object.values(rules).reduce((sum, rule) => sum + rule(s), 0) >= 2);
+const accuracy = (model) => students.filter((s) => model(s) === s[3]).length / students.length;
+const percent = (v) => `${Math.round(v * 100)}%`;
+
+for (const [name, rule] of Object.entries(rules)) console.log(name.padEnd(11), percent(accuracy(rule)));
+console.log("vote".padEnd(11), percent(accuracy(vote)));
+```
+
+</Run>
+
+No single rule is right every time, yet the vote does better than any of them. This works when the voters make **different** mistakes.
+
+## Boosting: fix what is left
+
+Boosting builds models **in a line**, not side by side:
+
+1. Start with a very simple guess, such as the average.
+2. Work out the **residuals**: what is still wrong for each row.
+3. Fit a small tree to predict those residuals.
+4. Add a **fraction** of it to your prediction (the learning rate).
+5. Go back to step 2.
+
+<Run title="Watch the error shrink">
+
+```python
+xs = [1, 2, 3, 4, 5, 6, 7, 8]
+ys = [3, 4, 8, 9, 15, 16, 22, 24]
+
+def mean(v):
+    return sum(v) / len(v)
+
+def fit_stump(xs, targets):
+    best = None
+    for cut in xs[:-1]:
+        left = mean([t for x, t in zip(xs, targets) if x <= cut])
+        right = mean([t for x, t in zip(xs, targets) if x > cut])
+        error = sum((t - (left if x <= cut else right)) ** 2 for x, t in zip(xs, targets))
+        if best is None or error < best[0]:
+            best = (error, cut, left, right)
+    _, cut, left, right = best
+    return lambda x: left if x <= cut else right
+
+prediction = [mean(ys)] * len(ys)
+for round_number in range(1, 31):
+    residuals = [y - p for y, p in zip(ys, prediction)]
+    stump = fit_stump(xs, residuals)
+    prediction = [p + 0.5 * stump(x) for p, x in zip(prediction, xs)]
+    if round_number in (1, 2, 5, 10, 30):
+        error = mean([abs(y - p) for y, p in zip(ys, prediction)])
+        print(f"after {round_number:2} trees: average error {error:.2f}")
+```
+
+```js
+const xs = [1, 2, 3, 4, 5, 6, 7, 8];
+const ys = [3, 4, 8, 9, 15, 16, 22, 24];
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+function fitStump(xs, targets) {
+  let best = null;
+  for (const cut of xs.slice(0, -1)) {
+    const left = mean(targets.filter((_, i) => xs[i] <= cut));
+    const right = mean(targets.filter((_, i) => xs[i] > cut));
+    const error = targets.reduce((s, t, i) => s + (t - (xs[i] <= cut ? left : right)) ** 2, 0);
+    if (!best || error < best.error) best = { error, cut, left, right };
+  }
+  return (x) => (x <= best.cut ? best.left : best.right);
+}
+
+let prediction = ys.map(() => mean(ys));
+for (let round = 1; round <= 30; round++) {
+  const residuals = ys.map((y, i) => y - prediction[i]);
+  const stump = fitStump(xs, residuals);
+  prediction = prediction.map((p, i) => p + 0.5 * stump(xs[i]));
+  if ([1, 2, 5, 10, 30].includes(round)) {
+    const error = mean(ys.map((y, i) => Math.abs(y - prediction[i])));
+    console.log(`after ${String(round).padStart(2)} trees: average error ${error.toFixed(2)}`);
+  }
+}
+```
+
+</Run>
+
+That error is measured on the **training** rows. Keep adding trees and boosting will eventually fit the noise too, so check it on data it has not seen.
+
+## In practice
+
+<Py>
+
+Use the library. Here are a single tree, a forest and boosting on the same data:
+
+<Run title="Tree, forest and boosting with scikit-learn">
+
+```python
+from sklearn.datasets import make_moons
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+
+X, y = make_moons(n_samples=400, noise=0.35, random_state=8)
+X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=8)
+
+models = {
+    "one tree": DecisionTreeClassifier(random_state=0),
+    "forest": RandomForestClassifier(n_estimators=100, random_state=0),
+    "boosting": GradientBoostingClassifier(n_estimators=50, random_state=0),
+}
+for name, model in models.items():
+    model.fit(X_train, y_train)
+    print(f"{name:9} train {model.score(X_train, y_train):.0%}   test {model.score(X_test, y_test):.0%}")
+```
+
+</Run>
+
+The single tree scores perfectly on its own training rows and worst on new ones. The forest and boosting generalise better.
+
+Popular libraries for large data are XGBoost and LightGBM, which are fast kinds of boosting.
+
+</Py>
+
+<Js>
+
+JavaScript has fewer ready-made tree libraries. Models like these are usually trained in Python (scikit-learn, XGBoost, LightGBM) and then served to a web app through an API.
+
+</Js>
+
+| | One tree | Random forest | Boosting |
+|---|---|---|---|
+| Trees are built | one | independently | one after another |
+| Main strength | easy to explain | hard to get badly wrong | often the most accurate |
+| Main risk | overfits | larger and slower | overfits if left running |
+
+<Callout type="why" title="What to try first">
+On a table of data, a random forest with default settings is an excellent first strong model. Compare it with your simple baseline before reaching for a neural network.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Why does a random forest give each tree a different random sample?",
+      options: ["To make training slower", "So the trees make different mistakes", "To remove bad rows for ever", "So all trees agree"],
+      answer: 1,
+      why: "Voting only helps if the voters are not all wrong in the same way.",
+    },
+    {
+      q: "What does each new tree in boosting try to predict?",
+      options: ["The original labels again", "A random number", "What the earlier trees still get wrong", "The test data"],
+      answer: 2,
+      why: "It is fitted to the residuals, the remaining errors.",
+    },
+    {
+      q: "Five trees vote 1, 0, 1, 1, 0. What does the forest answer?",
+      options: ["`1`", "`0`", "`0.6`", "`5`"],
+      answer: 0,
+      why: "Three trees say 1 and two say 0, so the majority is 1.",
+    },
+    {
+      q: "Boosting keeps lowering the training error. What should you check?",
+      options: ["Nothing, lower is always better", "The error on data it has not seen", "The number of columns", "The file size"],
+      answer: 1,
+      why: "Training error can fall while the model starts memorising noise.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Majority vote" level="easy">
+
+`votes` is a list of 0s and 1s, one from each tree. Return `1` if **more than half** are 1, otherwise `0`.
+
+<Py>Name it `majority(votes)`.</Py>
+<Js>Name it `majority(votes)`.</Js>
+
+<Starter>
+
+```python
+def majority(votes):
+    pass
+```
+
+```js
+function majority(votes) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for votes, want in [([1, 0, 1, 1, 0], 1), ([0, 0, 1], 0), ([1], 1), ([0], 0), ([1, 0], 0), ([1, 1, 1, 0], 1)]:
+    got = majority(list(votes))
+    assert got == want, f"majority({votes}) returned {got}, expected {want}"
+```
+
+```js
+for (const [votes, want] of [[[1, 0, 1, 1, 0], 1], [[0, 0, 1], 0], [[1], 1], [[0], 0], [[1, 0], 0], [[1, 1, 1, 0], 1]]) {
+  const got = majority([...votes]);
+  assert(got === want, `majority(${JSON.stringify(votes)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Adding up a list of 0s and 1s counts the 1s.</Hint>
+
+<Solution>
+
+```python
+def majority(votes):
+    return 1 if sum(votes) > len(votes) / 2 else 0
+```
+
+```js
+function majority(votes) {
+  const ones = votes.reduce((s, v) => s + v, 0);
+  return ones > votes.length / 2 ? 1 : 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Forest predictions" level="medium">
+
+`trees` is a list of functions, each taking one row and returning 0 or 1. Return a list with the forest's answer for **every** row: 1 when more than half the trees say 1, otherwise 0.
+
+<Py>Name it `forest_predict(trees, rows)`.</Py>
+<Js>Name it `forestPredict(trees, rows)`.</Js>
+
+<Starter>
+
+```python
+def forest_predict(trees, rows):
+    pass
+```
+
+```js
+function forestPredict(trees, rows) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+trees = [lambda r: int(r[0] > 5), lambda r: int(r[1] > 5), lambda r: int(r[0] + r[1] > 8)]
+for rows, want in [([[6, 6], [1, 1]], [1, 0]), ([[9, 0], [0, 9], [4, 5]], [1, 1, 0]), ([], [])]:
+    got = forest_predict(trees, rows)
+    assert got == want, f"forest_predict(trees, {rows}) returned {got}, expected {want}"
+```
+
+```js
+const trees = [(r) => Number(r[0] > 5), (r) => Number(r[1] > 5), (r) => Number(r[0] + r[1] > 8)];
+for (const [rows, want] of [[[[6, 6], [1, 1]], [1, 0]], [[[9, 0], [0, 9], [4, 5]], [1, 1, 0]], [[], []]]) {
+  const got = forestPredict(trees, rows);
+  assert(JSON.stringify(got) === JSON.stringify(want), `forestPredict(trees, ${JSON.stringify(rows)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>For one row, call every tree and count how many answered 1.</Hint>
+
+<Hint>Do that for each row and collect the results in a new list.</Hint>
+
+<Solution>
+
+```python
+def forest_predict(trees, rows):
+    answers = []
+    for row in rows:
+        ones = sum(tree(row) for tree in trees)
+        answers.append(1 if ones > len(trees) / 2 else 0)
+    return answers
+```
+
+```js
+function forestPredict(trees, rows) {
+  return rows.map((row) => {
+    const ones = trees.reduce((s, tree) => s + tree(row), 0);
+    return ones > trees.length / 2 ? 1 : 0;
+  });
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Boost it yourself" level="hard">
+
+Write the boosting loop. Start with the average of `ys` for every row. Then, `rounds` times: work out the residuals, fit a stump to them with `fit_stump` (given), and add `rate` times the stump's answer to each prediction. Return the final predictions.
+
+<Py>Name it `boost(xs, ys, rounds, rate)`.</Py>
+<Js>Name it `boost(xs, ys, rounds, rate)`.</Js>
+
+<Starter>
+
+```python
+def mean(v):
+    return sum(v) / len(v)
+
+def fit_stump(xs, targets):
+    best = None
+    for cut in sorted(set(xs))[:-1]:
+        left = mean([t for x, t in zip(xs, targets) if x <= cut])
+        right = mean([t for x, t in zip(xs, targets) if x > cut])
+        error = sum((t - (left if x <= cut else right)) ** 2 for x, t in zip(xs, targets))
+        if best is None or error < best[0]:
+            best = (error, cut, left, right)
+    _, cut, left, right = best
+    return lambda x: left if x <= cut else right
+
+def boost(xs, ys, rounds, rate):
+    pass
+```
+
+```js
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+function fitStump(xs, targets) {
+  let best = null;
+  for (const cut of [...new Set(xs)].sort((a, b) => a - b).slice(0, -1)) {
+    const left = mean(targets.filter((_, i) => xs[i] <= cut));
+    const right = mean(targets.filter((_, i) => xs[i] > cut));
+    const error = targets.reduce((s, t, i) => s + (t - (xs[i] <= cut ? left : right)) ** 2, 0);
+    if (!best || error < best.error) best = { error, cut, left, right };
+  }
+  return (x) => (x <= best.cut ? best.left : best.right);
+}
+
+function boost(xs, ys, rounds, rate) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+def close(got, want):
+    return got is not None and len(got) == len(want) and all(abs(a - b) < 1e-9 for a, b in zip(got, want))
+
+for rounds, rate, want in [(0, 1, [5, 5, 5, 5]), (1, 1, [0, 0, 10, 10]), (1, 0.5, [2.5, 2.5, 7.5, 7.5]), (2, 0.5, [1.25, 1.25, 8.75, 8.75])]:
+    got = boost([1, 2, 3, 4], [0, 0, 10, 10], rounds, rate)
+    assert close(got, want), f"boost with {rounds} rounds and rate {rate} returned {got}, expected {want}"
+got = boost([1, 2, 3, 4], [1, 2, 3, 4], 60, 0.5)
+assert max(abs(a - b) for a, b in zip(got, [1, 2, 3, 4])) < 0.01, f"after 60 rounds the predictions should be very close to [1, 2, 3, 4], got {got}"
+```
+
+```js
+const close = (got, want) => Array.isArray(got) && got.length === want.length && got.every((v, i) => Math.abs(v - want[i]) < 1e-9);
+
+for (const [rounds, rate, want] of [[0, 1, [5, 5, 5, 5]], [1, 1, [0, 0, 10, 10]], [1, 0.5, [2.5, 2.5, 7.5, 7.5]], [2, 0.5, [1.25, 1.25, 8.75, 8.75]]]) {
+  const got = boost([1, 2, 3, 4], [0, 0, 10, 10], rounds, rate);
+  assert(close(got, want), `boost with ${rounds} rounds and rate ${rate} returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const final = boost([1, 2, 3, 4], [1, 2, 3, 4], 60, 0.5);
+assert(final.every((v, i) => Math.abs(v - (i + 1)) < 0.01), `after 60 rounds the predictions should be very close to [1,2,3,4], got ${JSON.stringify(final)}`);
+```
+
+</Tests>
+
+<Hint>Begin with <Py>`prediction = [mean(ys)] * len(ys)`</Py><Js>`let prediction = ys.map(() => mean(ys))`</Js>.</Hint>
+
+<Hint>Inside the loop, the residuals are each `y` minus its current prediction. Fit the stump on `xs` and those residuals.</Hint>
+
+<Solution>
+
+```python
+def mean(v):
+    return sum(v) / len(v)
+
+def fit_stump(xs, targets):
+    best = None
+    for cut in sorted(set(xs))[:-1]:
+        left = mean([t for x, t in zip(xs, targets) if x <= cut])
+        right = mean([t for x, t in zip(xs, targets) if x > cut])
+        error = sum((t - (left if x <= cut else right)) ** 2 for x, t in zip(xs, targets))
+        if best is None or error < best[0]:
+            best = (error, cut, left, right)
+    _, cut, left, right = best
+    return lambda x: left if x <= cut else right
+
+def boost(xs, ys, rounds, rate):
+    prediction = [mean(ys)] * len(ys)
+    for _ in range(rounds):
+        residuals = [y - p for y, p in zip(ys, prediction)]
+        stump = fit_stump(xs, residuals)
+        prediction = [p + rate * stump(x) for p, x in zip(prediction, xs)]
+    return prediction
+```
+
+```js
+const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+
+function fitStump(xs, targets) {
+  let best = null;
+  for (const cut of [...new Set(xs)].sort((a, b) => a - b).slice(0, -1)) {
+    const left = mean(targets.filter((_, i) => xs[i] <= cut));
+    const right = mean(targets.filter((_, i) => xs[i] > cut));
+    const error = targets.reduce((s, t, i) => s + (t - (xs[i] <= cut ? left : right)) ** 2, 0);
+    if (!best || error < best.error) best = { error, cut, left, right };
+  }
+  return (x) => (x <= best.cut ? best.left : best.right);
+}
+
+function boost(xs, ys, rounds, rate) {
+  let prediction = ys.map(() => mean(ys));
+  for (let r = 0; r < rounds; r++) {
+    const residuals = ys.map((y, i) => y - prediction[i]);
+    const stump = fitStump(xs, residuals);
+    prediction = prediction.map((p, i) => p + rate * stump(xs[i]));
+  }
+  return prediction;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- An **ensemble** combines many models.
+- A **random forest** grows many different trees and lets them **vote**.
+- **Boosting** adds small trees one by one, each fixing the remaining errors.
+- For table data, try these before neural networks.
+
+</Callout>
