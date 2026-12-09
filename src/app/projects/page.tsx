@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import { Container, EmptyState } from "@/components/ui/container";
+import { pageSeo } from "@/config/seo";
 import { KindFilter } from "@/modules/projects/components/kind-filter";
 import { ProjectGrid } from "@/modules/projects/components/project-card";
 import { projectService } from "@/modules/projects/project.service";
 import { PROJECT_KINDS, type ProjectKind } from "@/modules/projects/project.types";
 
-export const metadata: Metadata = { title: "Projects" };
+// The ?kind= filter shows a subset of the same page, so its canonical is /projects.
+export const metadata: Metadata = pageSeo({
+  title: "Projects: Web Apps, Mobile Apps & Browser Extensions",
+  description:
+    "Web apps, mobile apps and browser extensions built in the open, each with a guide on how to use it.",
+  path: "/projects",
+});
 
 export default async function ProjectsPage({ searchParams }: PageProps<"/projects">) {
   const { kind: rawKind } = await searchParams;

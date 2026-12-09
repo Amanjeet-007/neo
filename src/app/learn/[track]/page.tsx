@@ -3,7 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Container, SectionHeading } from "@/components/ui/container";
+import { publicEnv } from "@/config/env";
+import { pageSeo } from "@/config/seo";
+import { siteConfig } from "@/config/site";
 import { courseDiscussion } from "@/modules/chat/chat.preview";
 import { RecentMentions } from "@/modules/chat/components/recent-mentions";
 import { Syllabus, TrackProgressBar, TrackStart } from "@/modules/learn/components/track-ui";
@@ -20,7 +24,11 @@ export async function generateMetadata({ params }: PageProps<"/learn/[track]">):
   const { track: slug } = await params;
   const track = learnCatalog.track(slug);
   if (!track) return { title: "Not found" };
-  return { title: track.title, description: track.tagline };
+  return pageSeo({
+    title: `${track.title}: Free Course`,
+    description: track.description || track.tagline,
+    path: `/learn/${track.slug}`,
+  });
 }
 
 export default async function TrackPage({ params }: PageProps<"/learn/[track]">) {
@@ -34,6 +42,23 @@ export default async function TrackPage({ params }: PageProps<"/learn/[track]">)
 
   return (
     <>
+      {available && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "Course",
+            name: track.title,
+            description: track.description,
+            url: `${publicEnv.siteUrl}/learn/${track.slug}`,
+            inLanguage: "en",
+            educationalLevel: track.level,
+            isAccessibleForFree: true,
+            provider: { "@type": "Organization", name: siteConfig.name, url: publicEnv.siteUrl },
+            offers: { "@type": "Offer", price: 0, priceCurrency: "USD", category: "Free" },
+            hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" },
+          }}
+        />
+      )}
       <section className="border-b border-border">
         <Container className="py-10 sm:py-14">
           <Link href="/learn" className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">

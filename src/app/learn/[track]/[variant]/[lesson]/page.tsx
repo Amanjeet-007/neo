@@ -2,7 +2,11 @@ import { ArrowLeft, ArrowRight, BarChart3, Clock, List, MessageSquare } from "lu
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Container } from "@/components/ui/container";
+import { publicEnv } from "@/config/env";
+import { pageSeo } from "@/config/seo";
+import { siteConfig } from "@/config/site";
 import { lessonComponents } from "@/modules/learn/components/lesson-components";
 import { CompleteLesson, LessonNav, VisitTracker } from "@/modules/learn/components/lesson-progress";
 import { SignInHint } from "@/modules/learn/components/sign-in-hint";
@@ -29,17 +33,20 @@ export async function generateMetadata({ params }: PageProps<"/learn/[track]/[va
   const found = await resolve(params);
   if (!found) return { title: "Not found" };
   const { track, lesson, variant } = found;
-  return {
-    title: `${lesson.title} (${VARIANTS[variant].label}) · ${track.title}`,
+  return pageSeo({
+    title: `${lesson.title} in ${VARIANTS[variant].label} · ${track.title}`,
     description: lesson.summary,
-    alternates: { canonical: `/learn/${track.slug}/${variant}/${lesson.slug}` },
-  };
+    path: `/learn/${track.slug}/${variant}/${lesson.slug}`,
+    type: "article",
+  });
 }
 
 export default async function LessonPage({ params }: PageProps<"/learn/[track]/[variant]/[lesson]">) {
   const found = await resolve(params);
   if (!found) notFound();
-  const { track, lesson } = found;
+  const { track, lesson, variant } = found;
+  const base = publicEnv.siteUrl;
+  const url = `${base}/learn/${track.slug}/${variant}/${lesson.slug}`;
 
   // The language switch only changes the URL on the client (see VariantToggle), so
   // nothing below depends on it: the parts that differ per language read it themselves.
@@ -48,6 +55,33 @@ export default async function LessonPage({ params }: PageProps<"/learn/[track]/[
 
   return (
     <Container className="py-8 sm:py-12">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "LearningResource",
+              name: lesson.title,
+              description: lesson.summary,
+              url,
+              inLanguage: "en",
+              isAccessibleForFree: true,
+              learningResourceType: "lesson",
+              timeRequired: `PT${lesson.minutes}M`,
+              isPartOf: { "@type": "Course", name: track.title, url: `${base}/learn/${track.slug}` },
+              publisher: { "@type": "Organization", name: siteConfig.name, url: base },
+            },
+            {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Learn", item: `${base}/learn` },
+                { "@type": "ListItem", position: 2, name: track.title, item: `${base}/learn/${track.slug}` },
+                { "@type": "ListItem", position: 3, name: lesson.title, item: url },
+              ],
+            },
+          ],
+        }}
+      />
       <VisitTracker track={track.slug} lesson={lesson.slug} />
       <div className="grid gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-14">
         <aside className="hidden lg:block">

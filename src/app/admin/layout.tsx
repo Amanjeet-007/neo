@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { Container } from "@/components/ui/container";
 import { authService } from "@/modules/auth/auth.service";
 import { AdminTabs } from "./admin-tabs";
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   await authService.guardAdminPage();

@@ -4,17 +4,19 @@ import { ButtonLink } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { pageSeo } from "@/config/seo";
 import { Container, SectionHeading } from "@/components/ui/container";
 import { TrackProgressBar } from "@/modules/learn/components/track-ui";
 import { learnCatalog } from "@/modules/learn/learn.catalog";
 import { VARIANTS } from "@/modules/learn/learn.types";
 import { NotifyPro } from "@/modules/waitlist/components/notify-pro";
 
-export const metadata: Metadata = {
-  title: "Learn",
+export const metadata: Metadata = pageSeo({
+  title: "Learn AI, Machine Learning & DSA for Free",
   description:
     "Free, hands-on learning paths for AI, machine learning and DSA. Learn the terms, run code in your browser, and practise with easy, medium and hard tasks.",
-};
+  path: "/learn",
+});
 
 const LOOP = [
   { title: "Key terms", text: "Plain-language meanings first." },

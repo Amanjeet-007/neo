@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import { Container } from "@/components/ui/container";
+import { pageSeo } from "@/config/seo";
 import { authService } from "@/modules/auth/auth.service";
 import { ChatRoom } from "@/modules/chat/components/chat-room";
 import { chatTopics } from "@/modules/chat/chat.directory";
 import { chatService } from "@/modules/chat/chat.service";
 import { learnCatalog } from "@/modules/learn/learn.catalog";
 
-export const metadata: Metadata = {
+// ?course= / ?project= only pick a room on the same page.
+export const metadata: Metadata = pageSeo({
   title: "Community",
   description: "Ask about a lesson, suggest features, report bugs and talk about any course or project.",
-};
+  path: "/community",
+});
 
 export default async function CommunityPage({ searchParams }: PageProps<"/community">) {
   const { project, course, lesson } = await searchParams;

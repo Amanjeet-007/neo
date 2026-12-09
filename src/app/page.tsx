@@ -1,10 +1,28 @@
 import { ArrowRight, MessageSquare } from "lucide-react";
+import type { Metadata } from "next";
 import { Hero } from "@/components/layout/hero-blocks";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ButtonLink } from "@/components/ui/button";
 import { Container, EmptyState, SectionHeading } from "@/components/ui/container";
+import { publicEnv } from "@/config/env";
 import { siteConfig } from "@/config/site";
 import { ProjectCard, ProjectGrid } from "@/modules/projects/components/project-card";
 import { projectService } from "@/modules/projects/project.service";
+
+export const metadata: Metadata = {
+  title: { absolute: siteConfig.title },
+  description: siteConfig.description,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: siteConfig.title,
+    description: siteConfig.description,
+    url: "/",
+    siteName: siteConfig.name,
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image", title: siteConfig.title, description: siteConfig.description },
+};
 
 // Reads projects from the database: render on each visit so changes show at once.
 export const dynamic = "force-dynamic";
@@ -18,6 +36,27 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              "@id": `${publicEnv.siteUrl}/#website`,
+              url: publicEnv.siteUrl,
+              name: siteConfig.name,
+              description: siteConfig.description,
+              inLanguage: "en",
+            },
+            {
+              "@type": "Organization",
+              "@id": `${publicEnv.siteUrl}/#organization`,
+              name: siteConfig.name,
+              url: publicEnv.siteUrl,
+            },
+          ],
+        }}
+      />
       {/* ── Hero ── */}
       <Hero>
         <Container className="py-20 sm:py-28">

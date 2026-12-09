@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container, SectionHeading } from "@/components/ui/container";
+import { pageSeo } from "@/config/seo";
 import { RecentMentions } from "@/modules/chat/components/recent-mentions";
 import { chatTopics } from "@/modules/chat/chat.directory";
 import { chatService } from "@/modules/chat/chat.service";
@@ -20,11 +21,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const project = await getPublishedProject(slug);
   if (!project) return { title: "Not found" };
-  return {
+  return pageSeo({
     title: project.name,
     description: project.tagline || undefined,
-    openGraph: project.cover_image ? { images: [project.cover_image] } : undefined,
-  };
+    path: `/projects/${project.slug}`,
+    image: project.cover_image || undefined,
+  });
 }
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
