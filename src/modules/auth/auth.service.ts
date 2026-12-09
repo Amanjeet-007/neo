@@ -4,31 +4,52 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { getServerEnv } from "@/config/env";
 import { AppError } from "@/lib/action-result";
-import type { Viewer } from "./auth.types";
+import type { Profile, Viewer } from "./auth.types";
 
 /**
  * Wraps Clerk so the rest of the app never imports Clerk directly
  * for identity — swap auth providers here only.
  */
 export class AuthService {
-  /** Deduped per request: header and page share one Clerk API call. */
-  getViewer = cache(async (): Promise<Viewer | null> => {
-    const user = await currentUser();
-    if (!user) return null;
+  /** One Clerk API call per request, shared by everything below. */
+  private user = cache(() => currentUser());
 
+  private isAdminUser(user: NonNullable<Awaited<ReturnType<typeof currentUser>>>): boolean {
     const emails = user.emailAddresses.map((e) => e.emailAddress.toLowerCase());
     const { adminEmails } = getServerEnv();
-    const isAdmin =
-      user.publicMetadata?.role === "admin" ||
-      emails.some((e) => adminEmails.includes(e));
+    return user.publicMetadata?.role === "admin" || emails.some((e) => adminEmails.includes(e));
+  }
 
-    const name =
+  private displayName(user: NonNullable<Awaited<ReturnType<typeof currentUser>>>): string {
+    return (
       [user.firstName, user.lastName].filter(Boolean).join(" ") ||
       user.username ||
       // never expose the full email publicly — only the local part
-      (user.primaryEmailAddress?.emailAddress.split("@")[0] ?? "User");
+      (user.primaryEmailAddress?.emailAddress.split("@")[0] ?? "User")
+    );
+  }
 
-    return { id: user.id, name, image: user.imageUrl ?? null, isAdmin };
+  /** Deduped per request: header and page share one Clerk API call. */
+  getViewer = cache(async (): Promise<Viewer | null> => {
+    const user = await this.user();
+    if (!user) return null;
+    return { id: user.id, name: this.displayName(user), image: user.imageUrl ?? null, isAdmin: this.isAdminUser(user) };
+  });
+
+  /**
+   * The signed-in person's own details, for their profile page only.
+   * Includes the full email, so never send this to anyone else.
+   */
+  getProfile = cache(async (): Promise<Profile | null> => {
+    const user = await this.user();
+    if (!user) return null;
+    return {
+      name: this.displayName(user),
+      email: user.primaryEmailAddress?.emailAddress ?? null,
+      image: user.imageUrl ?? null,
+      joinedAt: new Date(user.createdAt).toISOString(),
+      isAdmin: this.isAdminUser(user),
+    };
   });
 
   /** For server actions — throws a user-safe error. */

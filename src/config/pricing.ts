@@ -10,14 +10,14 @@ export const premiumPlans = [
     price: 499,
     /** Access lasts this many years from the payment. null = for as long as Neo runs. */
     years: 1,
-    note: "One payment. Every course and topic for a year.",
+    note: "One payment. Every course and its projects, for a year.",
   },
   {
     id: "lifetime",
     name: "Lifetime",
     price: 1999,
     years: null,
-    note: "One payment. Every course and topic, for as long as Neo runs.",
+    note: "One payment. Every course and its projects, for as long as Neo runs.",
   },
 ] as const;
 

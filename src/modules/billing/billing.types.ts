@@ -14,6 +14,9 @@ export type Purchase = {
   expires_at: string | null;
 };
 
+/** A person's current Premium access, for showing on their profile. `expiresAt` null = lifetime. */
+export type PremiumStatus = { plan: PlanId; paidAt: string | null; expiresAt: string | null };
+
 /** What the browser needs to open Razorpay Checkout. */
 export type CheckoutOrder = {
   keyId: string;

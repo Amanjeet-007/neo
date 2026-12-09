@@ -24,7 +24,7 @@ const LOOP = [
   { title: "Try it", text: "Edit and run real code in your browser." },
   { title: "Quick check", text: "A few questions to test yourself." },
   { title: "Practice", text: "Easy, medium and hard tasks, checked automatically." },
-  { title: "Build", text: "A mini project closes every module." },
+  { title: "Build", text: "A project closes every module." },
 ];
 
 export default function LearnPage() {

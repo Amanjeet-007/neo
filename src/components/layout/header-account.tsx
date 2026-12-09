@@ -1,6 +1,7 @@
 "use client";
 
 import { ClerkLoading, Show, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { BarChart3, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { buttonClass } from "../ui/button";
@@ -48,7 +49,12 @@ export function AccountButtons() {
         </SignInButton>
       </Show>
       <Show when="signed-in">
-        <UserButton />
+        <UserButton>
+          <UserButton.MenuItems>
+            <UserButton.Link label="Profile" labelIcon={<UserRound size={16} />} href="/profile" />
+            <UserButton.Link label="My progress" labelIcon={<BarChart3 size={16} />} href="/profile#learning" />
+          </UserButton.MenuItems>
+        </UserButton>
       </Show>
     </>
   );

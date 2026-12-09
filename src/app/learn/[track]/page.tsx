@@ -107,7 +107,7 @@ export default async function TrackPage({ params }: PageProps<"/learn/[track]">)
       </section>
 
       <Container className="py-14">
-        <SectionHeading index="01" title="Syllabus" description="Every module ends with a mini project." />
+        <SectionHeading index="01" title="Syllabus" description="Every module ends with a project." />
         <Syllabus track={track} />
         {discussion && (
           <section id="community" className="mt-16 max-w-3xl">

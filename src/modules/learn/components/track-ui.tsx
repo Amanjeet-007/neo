@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { VARIANTS, type Track, type VariantId } from "../learn.types";
 import { isLessonDone, lastLesson, preferredVariant, type LearnProgress } from "../progress/progress-model";
 import { learnProgress, useHydrated, useLearnProgress } from "../progress/progress-store";
+import { usePremiumAccess } from "./use-premium-access";
 
 function readySlugs(track: Track) {
   return track.modules.flatMap((m) => m.lessons.filter((l) => l.ready).map((l) => l.slug));
@@ -109,6 +110,7 @@ export function Syllabus({ track }: { track: Track }) {
   const hydrated = useHydrated();
   const progress = useLearnProgress();
   const variant = useVariant(track);
+  const hasPremium = usePremiumAccess();
   const open = track.status === "available";
 
   return (
@@ -174,10 +176,10 @@ export function Syllabus({ track }: { track: Track }) {
                   <Hammer size={15} className="mt-0.5 shrink-0 text-accent" />
                 )}
                 <div>
-                  <span className="font-medium">Mini project: {module.project.title}</span>
+                  <span className="font-medium">Project: {module.project.title}</span>
                   <span className="text-muted"> · {module.project.summary}</span>
                 </div>
-                {projectLesson.premium ? (
+                {projectLesson.premium && !hasPremium ? (
                   <Badge tone="accent" className="ml-auto shrink-0">
                     <Lock size={10} /> Get Premium
                   </Badge>
@@ -189,7 +191,7 @@ export function Syllabus({ track }: { track: Track }) {
               <div className="mt-3 flex items-start gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-sm">
                 <Hammer size={15} className="mt-0.5 shrink-0 text-accent" />
                 <div>
-                  <span className="font-medium">Mini project: {module.project.title}</span>
+                  <span className="font-medium">Project: {module.project.title}</span>
                   <span className="text-muted"> · {module.project.summary}</span>
                 </div>
                 <span className="ml-auto shrink-0 text-[11px] uppercase tracking-wider text-muted">Soon</span>

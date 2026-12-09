@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Track } from "../learn.types";
 import { isLessonDone } from "../progress/progress-model";
 import { learnProgress, useHydrated, useLearnProgress } from "../progress/progress-store";
+import { usePremiumAccess } from "./use-premium-access";
 import { LessonLink, lessonHref, useVariant } from "./variant";
 
 /** Remembers the lesson and language for "Continue" (also when the language is switched). */
@@ -80,6 +81,7 @@ export function CompleteLesson({
  */
 export function LessonNav({ track, current }: { track: Track; current: string }) {
   const hydrated = useHydrated();
+  const hasPremium = usePremiumAccess();
   const progress = useLearnProgress();
 
   return (
@@ -117,7 +119,7 @@ export function LessonNav({ track, current }: { track: Track; current: string })
                       <Circle size={13} className={cn("shrink-0", active && "text-accent")} />
                     )}
                     <span className="truncate">{lesson.title}</span>
-                    {lesson.premium && <Lock size={11} aria-label="Premium" className="ml-auto shrink-0 text-accent" />}
+                    {lesson.premium && !hasPremium && <Lock size={11} aria-label="Premium" className="ml-auto shrink-0 text-accent" />}
                   </LessonLink>
                 </li>
               );

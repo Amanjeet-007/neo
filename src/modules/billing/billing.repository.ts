@@ -1,5 +1,5 @@
 import { BaseRepository } from "@/modules/core/base.repository";
-import type { Purchase } from "./billing.types";
+import type { Purchase, PremiumStatus } from "./billing.types";
 
 export class BillingRepository extends BaseRepository {
   async create(row: Pick<Purchase, "user_id" | "plan" | "amount_paise" | "razorpay_order_id">): Promise<void> {
@@ -29,6 +29,25 @@ export class BillingRepository extends BaseRepository {
         .eq("razorpay_order_id", orderId)
         .eq("status", "created"),
     );
+  }
+
+  /** The paid purchase that has not run out and lasts longest (lifetime first), or null. */
+  async activePurchase(userId: string): Promise<PremiumStatus | null> {
+    const rows = this.unwrap(
+      await this.db
+        .from("purchases")
+        .select("plan, paid_at, expires_at")
+        .eq("user_id", userId)
+        .eq("status", "paid")
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+    ) as Pick<Purchase, "plan" | "paid_at" | "expires_at">[];
+    if (rows.length === 0) return null;
+    const best = [...rows].sort((a, b) => {
+      if (a.expires_at === null) return -1;
+      if (b.expires_at === null) return 1;
+      return b.expires_at.localeCompare(a.expires_at);
+    })[0];
+    return { plan: best.plan, paidAt: best.paid_at, expiresAt: best.expires_at };
   }
 
   /** Is there a paid purchase that has not run out? */

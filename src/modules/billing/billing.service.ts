@@ -6,7 +6,7 @@ import { siteConfig } from "@/config/site";
 import { AppError } from "@/lib/action-result";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { BillingRepository } from "./billing.repository";
-import type { CheckoutOrder, Purchase } from "./billing.types";
+import type { CheckoutOrder, PremiumStatus, Purchase } from "./billing.types";
 import { createRazorpayOrder, verifyPaymentSignature, verifyWebhookSignature } from "./razorpay.client";
 
 const confirmSchema = z.object({
@@ -106,6 +106,11 @@ export class BillingService {
 
   hasPremium(userId: string): Promise<boolean> {
     return this.repo.hasActive(userId);
+  }
+
+  /** The person's current Premium plan and when it ends, or null if they have none. */
+  premiumStatus(userId: string): Promise<PremiumStatus | null> {
+    return this.repo.activePurchase(userId);
   }
 }
 

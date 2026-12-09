@@ -18,10 +18,11 @@ export function NotifyPro({ source }: { source: string }) {
       <p className="label-mono">
         <span className="text-accent">●</span> Premium · opening soon
       </p>
-      <h2 className="mt-3 text-2xl font-semibold tracking-tight">Want every project and course?</h2>
+      <h2 className="mt-3 text-2xl font-semibold tracking-tight">Want every course and its projects?</h2>
       <p className="mt-2 max-w-xl text-muted">
-        Premium opens every course, topic and hands-on project. Pay once: ₹499 for a year, or ₹1,999 for lifetime
-        access. The lessons marked free stay free.
+        Premium opens every course and the project in each module. Pay once: ₹499 for a year, or ₹1,999 for
+        lifetime access. The lessons marked free stay free. Standalone step-by-step builds are separate and priced on
+        their own.
       </p>
 
       {result?.ok ? (

@@ -40,8 +40,12 @@ export function LessonLocked({
       <section className="mt-10 rounded-3xl border border-border bg-surface p-6 sm:p-8">
         <h2 className="text-xl font-semibold tracking-tight">Get Premium to open this project</h2>
         <p className="mt-2 text-muted">
-          Premium opens every course and topic on Neo, including the hands-on project that closes each module. You pay
-          once. There is no subscription.
+          Premium opens every course on Neo, including the project that closes each module. You pay once. There is
+          no subscription.
+        </p>
+        <p className="mt-2 text-sm text-muted">
+          Premium covers the courses and the project in each module. Standalone step-by-step builds are separate and priced
+          on their own.
         </p>
         <div className="mt-6">
           <PremiumPlans enabled={billingOn} signedIn={signedIn} returnTo={`/learn/${track.slug}/${variant}/${lesson.slug}`} />

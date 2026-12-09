@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { isPremiumLesson } from "@/modules/learn/learn.premium";
 
 // Only "signed in" is checked here (optimistic). Admin role is verified
-// server-side in AuthService.guardAdminPage / requireAdmin.
-const isProtected = createRouteMatcher(["/admin(.*)"]);
+// server-side in AuthService.guardAdminPage / requireAdmin. /profile needs a signed-in person.
+const isProtected = createRouteMatcher(["/admin(.*)", "/profile(.*)"]);
 
 // /learn/<track>/<python|javascript>/<lesson>
 const LESSON_PATH = /^\/learn\/([^/]+)\/(python|javascript)\/([^/]+)\/?$/;

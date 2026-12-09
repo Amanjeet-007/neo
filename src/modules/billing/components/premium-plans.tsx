@@ -59,7 +59,7 @@ export function PremiumPlans({ enabled, signedIn, returnTo }: { enabled: boolean
       currency: order.currency,
       order_id: order.orderId,
       name: order.planName,
-      description: "One-time payment. Every course and topic.",
+      description: "One-time payment. Every course and its projects.",
       handler: async (response: RazorpayResponse) => {
         const confirmed = await confirmPaymentAction(response);
         if (confirmed.ok) {
