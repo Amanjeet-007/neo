@@ -1,9 +1,11 @@
 import { Container } from "./container";
+import { ScrollToTop } from "./scroll-to-top";
 
 /** Shown instantly on navigation while the server renders the next page. */
 export function PageLoading() {
   return (
     <Container className="py-16">
+      <ScrollToTop />
       <div role="status" className="animate-pulse space-y-4">
         <span className="sr-only">Loading…</span>
         <div className="h-4 w-20 rounded-full bg-surface-2" />

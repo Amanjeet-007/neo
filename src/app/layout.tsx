@@ -7,6 +7,7 @@ import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Providers } from "@/components/layout/providers";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { ScrollReady } from "@/components/ui/scroll-to-top";
 import { SiteHeader } from "@/components/layout/site-header";
 import { publicEnv } from "@/config/env";
 import { siteConfig } from "@/config/site";
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <SiteFooter />
           </Providers>
         </ClerkProvider>
+        <ScrollReady />
         <SpeedInsights/>
         <Analytics/>
       </body>
