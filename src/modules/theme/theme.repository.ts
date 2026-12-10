@@ -13,6 +13,14 @@ export class SettingsRepository extends BaseRepository {
     return this.unwrapMaybe<{ value: string }>(result)?.value ?? null;
   }
 
+  /** Several settings at once, as { key: value }. Empty when the table is not there yet. */
+  async getMany(keys: string[]): Promise<Record<string, string>> {
+    const result = await this.db.from("site_settings").select("key, value").in("key", keys);
+    if (isMissingTable(result.error)) return {};
+    const rows = this.unwrap<{ key: string; value: string }[]>(result);
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  }
+
   async set(key: string, value: string): Promise<void> {
     const result = await this.db.from("site_settings").upsert({ key, value }, { onConflict: "key" });
     if (isMissingTable(result.error)) {

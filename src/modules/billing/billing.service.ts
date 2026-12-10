@@ -5,6 +5,7 @@ import { planById } from "@/config/pricing";
 import { siteConfig } from "@/config/site";
 import { AppError } from "@/lib/action-result";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { getPlans } from "./billing.pricing";
 import { BillingRepository } from "./billing.repository";
 import type { CheckoutOrder, PremiumStatus, Purchase } from "./billing.types";
 import { createRazorpayOrder, verifyPaymentSignature, verifyWebhookSignature } from "./razorpay.client";
@@ -39,11 +40,11 @@ export class BillingService {
     return getRazorpayEnv() !== null;
   }
 
-  /** Step 1: create the order (the price comes from our plan list, never from the browser). */
+  /** Step 1: create the order (the price comes from our database, never from the browser). */
   async startCheckout(userId: string, planId: unknown): Promise<CheckoutOrder> {
     const keys = getRazorpayEnv();
     if (!keys) throw new AppError("Payments are not open yet.", 503);
-    const plan = planById(planId);
+    const plan = (await getPlans()).find((p) => p.id === planId);
     if (!plan) throw new AppError("Unknown plan.");
 
     const amount = plan.price * 100;

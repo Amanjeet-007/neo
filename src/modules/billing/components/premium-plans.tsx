@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { formatRupees, premiumPlans, type PlanId } from "@/config/pricing";
+import { formatRupees, type Plan, type PlanId } from "@/config/pricing";
 import { confirmPaymentAction, startCheckoutAction } from "../billing.actions";
 import type { CheckoutOrder } from "../billing.types";
 
@@ -29,10 +29,20 @@ function loadCheckoutScript(): Promise<boolean> {
 }
 
 /**
- * The two plans with their Buy buttons.
+ * The plans with their Buy buttons. `plans` carries the prices in force now (see getPlans).
  * `enabled` is false until the Razorpay keys are set: the buttons then say "Opening soon".
  */
-export function PremiumPlans({ enabled, signedIn, returnTo }: { enabled: boolean; signedIn: boolean; returnTo: string }) {
+export function PremiumPlans({
+  plans,
+  enabled,
+  signedIn,
+  returnTo,
+}: {
+  plans: Plan[];
+  enabled: boolean;
+  signedIn: boolean;
+  returnTo: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState<PlanId | null>(null);
   const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
@@ -83,7 +93,7 @@ export function PremiumPlans({ enabled, signedIn, returnTo }: { enabled: boolean
   return (
     <div>
       <div className="grid gap-4 sm:grid-cols-2">
-        {premiumPlans.map((plan) => (
+        {plans.map((plan) => (
           <div
             key={plan.id}
             className={

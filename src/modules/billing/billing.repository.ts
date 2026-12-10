@@ -36,18 +36,18 @@ export class BillingRepository extends BaseRepository {
     const rows = this.unwrap(
       await this.db
         .from("purchases")
-        .select("plan, paid_at, expires_at")
+        .select("plan, amount_paise, paid_at, expires_at")
         .eq("user_id", userId)
         .eq("status", "paid")
         .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
-    ) as Pick<Purchase, "plan" | "paid_at" | "expires_at">[];
+    ) as Pick<Purchase, "plan" | "amount_paise" | "paid_at" | "expires_at">[];
     if (rows.length === 0) return null;
     const best = [...rows].sort((a, b) => {
       if (a.expires_at === null) return -1;
       if (b.expires_at === null) return 1;
       return b.expires_at.localeCompare(a.expires_at);
     })[0];
-    return { plan: best.plan, paidAt: best.paid_at, expiresAt: best.expires_at };
+    return { plan: best.plan, amountPaise: best.amount_paise, paidAt: best.paid_at, expiresAt: best.expires_at };
   }
 
   /** Is there a paid purchase that has not run out? */

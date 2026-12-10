@@ -84,7 +84,7 @@ export default async function ProfilePage() {
           <div className="mt-2 space-y-1 text-muted">
             <p>
               <span className="font-medium text-fg">Premium · {planById(premium.plan)?.name ?? premium.plan}</span>
-              {planById(premium.plan) && <> ({formatRupees(planById(premium.plan)!.price)})</>}
+              {" "}({formatRupees(premium.amountPaise / 100)})
             </p>
             <p className="text-sm">
               {premium.expiresAt ? `Access until ${formatDate(premium.expiresAt)}.` : "Lifetime access. It does not expire."}
