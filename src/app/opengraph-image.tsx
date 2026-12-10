@@ -8,6 +8,6 @@ export default function Image() {
   return shareImage({
     eyebrow: "Learn by doing",
     title: "AI, machine learning and DSA",
-    footer: "Free lessons. Code runs in your browser.",
+    footer: "Free lessons. Run and edit code in the browser.",
   });
 }
