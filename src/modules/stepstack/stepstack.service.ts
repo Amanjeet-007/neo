@@ -1,0 +1,276 @@
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
+import { z } from "zod";
+import { getStepstackEnv, publicEnv } from "@/config/env";
+import { AppError } from "@/lib/action-result";
+import { getAdminClient } from "@/lib/supabase/admin";
+import { BillingService, billingService } from "@/modules/billing/billing.service";
+import type { PaidPurchase } from "@/modules/billing/billing.types";
+import { UsersRepository } from "@/modules/users/users.repository";
+import { bestActive, decideEntitlement, NEO_LIFETIME_BONUS_DAYS } from "./stepstack.entitlement";
+import { StepstackRepository } from "./stepstack.repository";
+import type {
+  AdminStepstackPayment,
+  AdminStepstackUser,
+  ConnectedUser,
+  ConnectRequest,
+  Entitlement,
+  StepstackOverview,
+  StepstackToken,
+} from "./stepstack.types";
+
+const CODE_TTL_MS = 5 * 60_000;
+const TOKEN_PREFIX = "sst_";
+const DAY_MS = 24 * 3600_000;
+const ADMIN_LIST_LIMIT = 300;
+const PAYMENTS_SHOWN = 25;
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+const base64url = (buf: Buffer) => buf.toString("base64url");
+/** What the PKCE S256 method sends as code_challenge for a verifier. */
+const challengeOf = (verifier: string) => base64url(createHash("sha256").update(verifier).digest());
+
+/** https://<32 letters a–p>.chromiumapp.org/<path>: where chrome.identity.launchWebAuthFlow listens. */
+const REDIRECT = /^https:\/\/([a-p]{32})\.chromiumapp\.org\/[\w\-./]*$/;
+const PKCE = /^[A-Za-z0-9\-._~]{43,128}$/;
+const CHALLENGE = /^[A-Za-z0-9\-_]{43}$/;
+
+const exchangeSchema = z.object({
+  code: z.string().min(20).max(200),
+  code_verifier: z.string().regex(PKCE),
+  redirect_uri: z.string().max(300),
+  label: z.string().trim().max(60).optional(),
+});
+
+const checkInSchema = z
+  .object({
+    version: z.string().trim().max(20).optional(),
+    // Small counters the extension reports for the admin tab (roadmaps, steps done, focus minutes…).
+    stats: z
+      .record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,39}$/), z.number().finite().min(0).max(1e9))
+      .refine((s) => Object.keys(s).length <= 30, "Too many stats.")
+      .optional(),
+  });
+
+export class StepstackService {
+  constructor(
+    private readonly repo: StepstackRepository,
+    private readonly billing: BillingService,
+    private readonly users: UsersRepository,
+  ) {}
+
+  // ── Connecting the extension (OAuth-style code flow with PKCE) ────────────
+
+  /** Checks what the extension sent to the connect page. Returns a message that is safe to show when it is wrong. */
+  parseConnectRequest(params: Record<string, string | string[] | undefined>): ConnectRequest | { error: string } {
+    const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
+    const redirectUri = one("redirect_uri");
+    const state = one("state");
+    const codeChallenge = one("code_challenge");
+    const method = one("code_challenge_method") || "S256";
+
+    const match = REDIRECT.exec(redirectUri);
+    if (!match) return { error: "This link did not come from the StepStack extension." };
+    const { extensionIds } = getStepstackEnv();
+    if (extensionIds.length === 0 && publicEnv.isProduction) {
+      return { error: "Connecting StepStack is not open yet." };
+    }
+    if (extensionIds.length > 0 && !extensionIds.includes(match[1])) {
+      return { error: "This copy of StepStack cannot connect to Neo. Install it from the Chrome Web Store." };
+    }
+    if (method !== "S256" || !CHALLENGE.test(codeChallenge)) return { error: "This connect link is broken. Try again from StepStack." };
+    if (state.length < 8 || state.length > 200) return { error: "This connect link is broken. Try again from StepStack." };
+    return { redirectUri, state, codeChallenge };
+  }
+
+  /** The person said yes: make a one-time code and the address that hands it to the extension. */
+  async approve(userId: string, request: ConnectRequest): Promise<string> {
+    const code = base64url(randomBytes(32));
+    await this.repo.createCode({
+      code_hash: sha256(code),
+      user_id: userId,
+      code_challenge: request.codeChallenge,
+      redirect_uri: request.redirectUri,
+      expires_at: new Date(Date.now() + CODE_TTL_MS).toISOString(),
+    });
+    await this.repo.ensureAccount(userId);
+    const url = new URL(request.redirectUri);
+    url.searchParams.set("code", code);
+    url.searchParams.set("state", request.state);
+    return url.toString();
+  }
+
+  /** The person said no: tell the extension, the way OAuth does. */
+  denyUrl(request: ConnectRequest): string {
+    const url = new URL(request.redirectUri);
+    url.searchParams.set("error", "access_denied");
+    url.searchParams.set("state", request.state);
+    return url.toString();
+  }
+
+  /** The extension trades the code (plus its PKCE verifier) for a long-lived token for this browser. */
+  async exchange(input: unknown): Promise<{ token: string; user: ConnectedUser; entitlement: Entitlement }> {
+    const parsed = exchangeSchema.safeParse(input);
+    if (!parsed.success) throw new AppError("The connect request could not be read.", 400);
+    const { code, code_verifier, redirect_uri, label } = parsed.data;
+
+    const row = await this.repo.takeCode(sha256(code));
+    // One message for every failure, so the answer does not tell which part was wrong.
+    const invalid = new AppError("This connect code is not valid any more. Connect again from StepStack.", 400);
+    if (!row || row.redirect_uri !== redirect_uri || row.code_challenge !== challengeOf(code_verifier)) throw invalid;
+
+    const token = TOKEN_PREFIX + base64url(randomBytes(32));
+    await this.repo.createToken({ user_id: row.user_id, token_hash: sha256(token), label: label || null });
+    await this.repo.ensureAccount(row.user_id);
+    this.repo.deleteOldCodes().catch((e) => console.error("[stepstack] could not clear old codes", e));
+
+    const [user, entitlement] = await Promise.all([this.connectedUser(row.user_id), this.entitlementFor(row.user_id)]);
+    return { token, user, entitlement };
+  }
+
+  // ── Calls from the extension with its token ───────────────────────────────
+
+  /** The token row for a raw token, or null when it is unknown or revoked. */
+  async authenticate(rawToken: string | null): Promise<StepstackToken | null> {
+    if (!rawToken || !rawToken.startsWith(TOKEN_PREFIX) || rawToken.length > 100) return null;
+    return this.repo.activeToken(sha256(rawToken));
+  }
+
+  /** The weekly check: records that the extension is in use and answers with the current entitlement. */
+  async checkIn(token: StepstackToken, input: unknown): Promise<{ user: ConnectedUser; entitlement: Entitlement }> {
+    const parsed = checkInSchema.safeParse(input ?? {});
+    const report = parsed.success ? parsed.data : {};
+    await this.repo.ensureAccount(token.user_id);
+    await Promise.all([
+      this.repo.touchToken(token.id),
+      this.repo.updateAccount(token.user_id, {
+        last_seen_at: new Date().toISOString(),
+        ...(report.version ? { extension_version: report.version } : {}),
+        ...(report.stats ? { stats: report.stats } : {}),
+      }),
+    ]);
+    const [user, entitlement] = await Promise.all([this.connectedUser(token.user_id), this.entitlementFor(token.user_id)]);
+    return { user, entitlement };
+  }
+
+  /** "Sign out" in the extension: this browser's token stops working. */
+  revoke(token: StepstackToken): Promise<void> {
+    return this.repo.revokeToken(token.id);
+  }
+
+  /** Signs every browser of this person out of StepStack (from their Neo profile). */
+  disconnectAll(userId: string): Promise<void> {
+    return this.repo.revokeAllTokens(userId);
+  }
+
+  /**
+   * What this person gets in StepStack right now. Starts the Neo Lifetime bonus the first time it is
+   * asked for after they own Neo Lifetime (and only if they have connected StepStack).
+   */
+  async entitlementFor(userId: string): Promise<Entitlement> {
+    const now = new Date();
+    const [purchase, person, account] = await Promise.all([
+      this.billing.premiumStatus(userId, "stepstack"),
+      this.repo.person(userId),
+      this.repo.account(userId),
+    ]);
+    let bonusUntil = account?.bonus_until ?? null;
+    if (account && !bonusUntil && (await this.billing.hasNeoLifetime(userId))) {
+      await this.repo.startBonus(userId, new Date(now.getTime() + NEO_LIFETIME_BONUS_DAYS * DAY_MS).toISOString());
+      // Read back what was stored: if two checks raced, the first one's date is the one that counts.
+      bonusUntil = (await this.repo.account(userId))?.bonus_until ?? null;
+    }
+    return decideEntitlement({
+      purchase: purchase ? { plan: purchase.plan, expiresAt: purchase.expiresAt } : null,
+      isAdmin: person?.is_admin ?? false,
+      bonusUntil,
+      now,
+    });
+  }
+
+  /** For the person's own profile: their StepStack Premium and how many browsers are connected. */
+  async profileStatus(userId: string): Promise<{ entitlement: Entitlement; devices: number }> {
+    const [entitlement, devices] = await Promise.all([this.entitlementFor(userId), this.repo.deviceCount(userId)]);
+    return { entitlement, devices };
+  }
+
+  private async connectedUser(userId: string): Promise<ConnectedUser> {
+    const person = await this.repo.person(userId);
+    return { name: person?.name ?? "Neo user", email: person?.email ?? null, image: person?.image ?? null };
+  }
+
+  // ── Admin ─────────────────────────────────────────────────────────────────
+
+  /** Everyone who connected StepStack or bought StepStack Premium, for the admin StepStack tab. */
+  async overview(): Promise<StepstackOverview> {
+    const weekAgo = new Date(Date.now() - 7 * DAY_MS).toISOString();
+    const [accounts, connected, activeWeek, paid, devices] = await Promise.all([
+      this.repo.listAccounts(ADMIN_LIST_LIMIT),
+      this.repo.countAccounts(),
+      this.repo.countAccounts(weekAgo),
+      this.billing.paidPurchases("stepstack"),
+      this.repo.deviceCounts(),
+    ]);
+
+    const accountIds = new Set(accounts.map((a) => a.user_id));
+    const buyersOnly = [...new Set(paid.map((p) => p.user_id))].filter((id) => !accountIds.has(id));
+    const people = await this.users.byIds([...accountIds, ...buyersOnly]);
+    const byId = new Map(people.map((p) => [p.id, p]));
+
+    const paidBy = new Map<string, PaidPurchase[]>();
+    for (const p of paid) paidBy.set(p.user_id, [...(paidBy.get(p.user_id) ?? []), p]);
+
+    const now = new Date();
+    const row = (userId: string, account: (typeof accounts)[number] | null): AdminStepstackUser => {
+      const person = byId.get(userId);
+      const theirs = paidBy.get(userId) ?? [];
+      const e = decideEntitlement({
+        purchase: bestActive(theirs, now.getTime()),
+        isAdmin: person?.is_admin ?? false,
+        bonusUntil: account?.bonus_until ?? null,
+        now,
+      });
+      return {
+        userId,
+        name: person?.name ?? "Unknown",
+        email: person?.email ?? null,
+        firstConnectedAt: account?.first_connected_at ?? null,
+        lastSeenAt: account?.last_seen_at ?? null,
+        extensionVersion: account?.extension_version ?? null,
+        devices: devices.get(userId) ?? 0,
+        entitlement: { plan: e.plan, period_end: e.period_end, lifetime: e.lifetime, source: e.source },
+        paidPaise: theirs.reduce((sum, p) => sum + p.amount_paise, 0),
+        stats: account?.stats ?? {},
+      };
+    };
+
+    const users = [...accounts.map((a) => row(a.user_id, a)), ...buyersOnly.map((id) => row(id, null))];
+    const premium = [...paidBy.values()].filter((list) => bestActive(list, now.getTime()) !== null).length;
+
+    const payments: AdminStepstackPayment[] = paid.slice(0, PAYMENTS_SHOWN).map((p) => {
+      const person = byId.get(p.user_id);
+      return {
+        userId: p.user_id,
+        name: person?.name ?? "Unknown",
+        email: person?.email ?? null,
+        plan: p.plan,
+        amountPaise: p.amount_paise,
+        paidAt: p.paid_at,
+      };
+    });
+
+    return {
+      connected,
+      activeWeek,
+      premium,
+      revenuePaise: paid.reduce((sum, p) => sum + p.amount_paise, 0),
+      users,
+      payments,
+    };
+  }
+}
+
+export const stepstackService = () => {
+  const db = getAdminClient();
+  return new StepstackService(new StepstackRepository(db), billingService(), new UsersRepository(db));
+};

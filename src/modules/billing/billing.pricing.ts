@@ -1,15 +1,15 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import { MAX_PRICE, MIN_PRICE, premiumPlans, type Plan, type PlanId } from "@/config/pricing";
+import { MAX_PRICE, MIN_PRICE, plansOf, premiumPlans, type Plan, type PlanId, type Product } from "@/config/pricing";
 import { AppError } from "@/lib/action-result";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { SettingsRepository } from "@/modules/theme/theme.repository";
 
 /**
- * The price of each Premium plan lives in the `site_settings` table (keys `price_year`, `price_lifetime`),
- * so it can be changed from Admin → Pricing without a new deploy. It is not a new table, so no migration is needed.
- * The regular (struck-through) price is kept the same way under `list_price_year`, `list_price_lifetime`;
+ * The price of each plan lives in the `site_settings` table (keys `price_<plan id>`, e.g. `price_year`,
+ * `price_ss_month`), so it can be changed from Admin → Pricing without a new deploy.
+ * The regular (struck-through) price is kept the same way under `list_price_<plan id>`;
  * "0" there means "no regular price", so no discount is shown.
  */
 export const PRICES_TAG = "plan-prices";
@@ -44,18 +44,22 @@ const readPrices = unstable_cache(
   { tags: [PRICES_TAG], revalidate: 300 },
 );
 
-/** The plans with today's prices. A database problem must never stop sales: fall back to the default prices. */
-export const getPlans = cache(async (): Promise<Plan[]> => {
+/**
+ * One product's plans with today's prices (Neo when no product is named).
+ * A database problem must never stop sales: fall back to the default prices.
+ */
+export const getPlans = cache(async (product: Product = "neo"): Promise<Plan[]> => {
   let stored: StoredPrices = { prices: {}, listPrices: {} };
   try {
     stored = await readPrices();
   } catch (e) {
     console.error("[pricing] could not read prices, using the defaults", e);
   }
-  return premiumPlans.map((p) => ({
+  return plansOf(product).map((p) => ({
     id: p.id,
+    product: p.product,
     name: p.name,
-    years: p.years,
+    months: p.months,
     note: p.note,
     price: stored.prices[p.id] ?? p.defaultPrice,
     listPrice: p.id in stored.listPrices ? (stored.listPrices[p.id] ?? null) : p.defaultListPrice,

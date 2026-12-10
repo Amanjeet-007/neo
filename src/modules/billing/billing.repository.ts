@@ -1,8 +1,15 @@
+import type { Product } from "@/config/pricing";
 import { BaseRepository } from "@/modules/core/base.repository";
-import type { Purchase, PremiumStatus } from "./billing.types";
+import type { PaidPurchase, Purchase, PremiumStatus } from "./billing.types";
 
+/** PostgREST filter: no end date (lifetime), or an end date still ahead. */
+const notExpired = () => `expires_at.is.null,expires_at.gt.${new Date().toISOString()}`;
+
+/**
+ * Every read that decides access takes the product: a StepStack purchase must never unlock Neo, and the other way round.
+ */
 export class BillingRepository extends BaseRepository {
-  async create(row: Pick<Purchase, "user_id" | "plan" | "amount_paise" | "razorpay_order_id">): Promise<void> {
+  async create(row: Pick<Purchase, "user_id" | "product" | "plan" | "amount_paise" | "razorpay_order_id">): Promise<void> {
     this.unwrapMaybe(await this.db.from("purchases").insert(row));
   }
 
@@ -31,15 +38,16 @@ export class BillingRepository extends BaseRepository {
     );
   }
 
-  /** The paid purchase that has not run out and lasts longest (lifetime first), or null. */
-  async activePurchase(userId: string): Promise<PremiumStatus | null> {
+  /** The paid purchase of this product that has not run out and lasts longest (lifetime first), or null. */
+  async activePurchase(userId: string, product: Product): Promise<PremiumStatus | null> {
     const rows = this.unwrap(
       await this.db
         .from("purchases")
         .select("plan, amount_paise, paid_at, expires_at")
         .eq("user_id", userId)
+        .eq("product", product)
         .eq("status", "paid")
-        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
+        .or(notExpired()),
     ) as Pick<Purchase, "plan" | "amount_paise" | "paid_at" | "expires_at">[];
     if (rows.length === 0) return null;
     const best = [...rows].sort((a, b) => {
@@ -50,26 +58,54 @@ export class BillingRepository extends BaseRepository {
     return { plan: best.plan, amountPaise: best.amount_paise, paidAt: best.paid_at, expiresAt: best.expires_at };
   }
 
-  /** Every paid purchase, newest first. For the admin Users tab. */
-  async listPaid(): Promise<Pick<Purchase, "user_id" | "plan" | "amount_paise" | "paid_at" | "expires_at">[]> {
-    return this.unwrap(
+  /** The latest end date of this person's paid purchases of a product (null when none, or none timed). */
+  async latestExpiry(userId: string, product: Product): Promise<string | null> {
+    const rows = this.unwrap(
       await this.db
         .from("purchases")
-        .select("user_id, plan, amount_paise, paid_at, expires_at")
+        .select("expires_at")
+        .eq("user_id", userId)
+        .eq("product", product)
         .eq("status", "paid")
-        .order("paid_at", { ascending: false }),
-    );
+        .not("expires_at", "is", null)
+        .order("expires_at", { ascending: false })
+        .limit(1),
+    ) as Pick<Purchase, "expires_at">[];
+    return rows[0]?.expires_at ?? null;
   }
 
-  /** Is there a paid purchase that has not run out? */
-  async hasActive(userId: string): Promise<boolean> {
+  /** Every paid purchase (of one product, or of all), newest first. For the admin pages. */
+  async listPaid(product?: Product): Promise<PaidPurchase[]> {
+    let query = this.db.from("purchases").select("user_id, product, plan, amount_paise, paid_at, expires_at").eq("status", "paid");
+    if (product) query = query.eq("product", product);
+    return this.unwrap(await query.order("paid_at", { ascending: false }));
+  }
+
+  /** Is there a paid purchase of this product that has not run out? */
+  async hasActive(userId: string, product: Product): Promise<boolean> {
     const rows = this.unwrap(
       await this.db
         .from("purchases")
         .select("id")
         .eq("user_id", userId)
+        .eq("product", product)
         .eq("status", "paid")
-        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+        .or(notExpired())
+        .limit(1),
+    );
+    return rows.length > 0;
+  }
+
+  /** Does this person own Neo Lifetime? (It comes with 30 days of StepStack.) */
+  async hasLifetime(userId: string, product: Product): Promise<boolean> {
+    const rows = this.unwrap(
+      await this.db
+        .from("purchases")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("product", product)
+        .eq("status", "paid")
+        .is("expires_at", null)
         .limit(1),
     );
     return rows.length > 0;

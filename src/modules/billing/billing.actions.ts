@@ -2,7 +2,7 @@
 
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
-import { MAX_PRICE, MIN_PRICE, type PlanId } from "@/config/pricing";
+import { MAX_PRICE, MIN_PRICE, premiumPlans, type PlanId } from "@/config/pricing";
 import { AppError, ok, toResult, type ActionResult } from "@/lib/action-result";
 import { authService } from "@/modules/auth/auth.service";
 import { PRICES_TAG, savePlanPrices, type PriceInput } from "./billing.pricing";
@@ -37,14 +37,17 @@ export async function confirmPaymentAction(payment: {
 const priceSchema = z.number().int().min(MIN_PRICE).max(MAX_PRICE);
 const entrySchema = z.object({ price: priceSchema, listPrice: priceSchema.nullable() });
 
+/** Any subset of the plans; every key must be a real plan id. */
+const pricesSchema = z.partialRecord(z.enum(premiumPlans.map((p) => p.id) as [PlanId, ...PlanId[]]), entrySchema);
+
 /**
  * Admin → Pricing: sets what Premium costs from now on, and the regular price shown struck through
  * (null = no discount shown). Past purchases keep the price they paid.
  */
-export async function setPlanPricesAction(prices: Record<PlanId, PriceInput>): Promise<ActionResult<null>> {
+export async function setPlanPricesAction(prices: Partial<Record<PlanId, PriceInput>>): Promise<ActionResult<null>> {
   try {
     await authService.requireAdmin();
-    const parsed = z.object({ year: entrySchema, lifetime: entrySchema }).safeParse(prices);
+    const parsed = pricesSchema.safeParse(prices);
     if (!parsed.success) {
       throw new AppError(`Each price must be a whole number from ₹${MIN_PRICE} to ₹${MAX_PRICE.toLocaleString("en-IN")}.`);
     }

@@ -45,6 +45,20 @@ export function getRazorpayEnv() {
   return { keyId, keySecret, webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? null };
 }
 
+/**
+ * The Chrome extension ids allowed to connect StepStack to a Neo account (comma separated,
+ * the 32-letter id from chrome://extensions). Empty in development = any extension may connect,
+ * so an unpacked copy works; empty in production = nobody can connect until it is set.
+ */
+export function getStepstackEnv() {
+  return {
+    extensionIds: (process.env.STEPSTACK_EXTENSION_IDS ?? "")
+      .split(",")
+      .map((id) => id.trim().toLowerCase())
+      .filter(Boolean),
+  };
+}
+
 /** Server-only values. Never import the result into a client component. */
 export function getServerEnv() {
   return {

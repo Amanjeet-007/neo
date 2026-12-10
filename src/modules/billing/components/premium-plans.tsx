@@ -37,11 +37,17 @@ export function PremiumPlans({
   enabled,
   signedIn,
   returnTo,
+  description = "One-time payment. Every course and its projects.",
+  successText = "Payment received. Opening your lesson…",
 }: {
   plans: Plan[];
   enabled: boolean;
   signedIn: boolean;
   returnTo: string;
+  /** The line under the plan name in the Razorpay window. */
+  description?: string;
+  /** Shown after the payment is confirmed, while the page reloads. */
+  successText?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<PlanId | null>(null);
@@ -69,11 +75,11 @@ export function PremiumPlans({
       currency: order.currency,
       order_id: order.orderId,
       name: order.planName,
-      description: "One-time payment. Every course and its projects.",
+      description,
       handler: async (response: RazorpayResponse) => {
         const confirmed = await confirmPaymentAction(response);
         if (confirmed.ok) {
-          setMessage({ tone: "ok", text: "Payment received. Opening your lesson…" });
+          setMessage({ tone: "ok", text: successText });
           router.refresh(); // the page now sees the purchase and shows the lesson
         } else {
           setMessage({
@@ -92,12 +98,12 @@ export function PremiumPlans({
 
   return (
     <div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={plans.length > 2 ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-4 sm:grid-cols-2"}>
         {plans.map((plan) => (
           <div
             key={plan.id}
             className={
-              plan.id === "lifetime"
+              plan.months === null
                 ? "flex flex-col rounded-2xl border border-accent/50 bg-accent-soft/30 p-5"
                 : "flex flex-col rounded-2xl border border-border p-5"
             }
@@ -127,7 +133,7 @@ export function PremiumPlans({
               ) : !signedIn ? (
                 <ButtonLink
                   href={`/sign-in?redirect_url=${encodeURIComponent(returnTo)}`}
-                  variant={plan.id === "lifetime" ? "primary" : "secondary"}
+                  variant={plan.months === null ? "primary" : "secondary"}
                   className="w-full"
                 >
                   Sign in to buy
@@ -136,7 +142,7 @@ export function PremiumPlans({
                 <Button
                   onClick={() => buy(plan.id)}
                   disabled={busy !== null}
-                  variant={plan.id === "lifetime" ? "primary" : "secondary"}
+                  variant={plan.months === null ? "primary" : "secondary"}
                   className="w-full"
                 >
                   {busy === plan.id ? "Opening…" : `Buy ${plan.name}`}

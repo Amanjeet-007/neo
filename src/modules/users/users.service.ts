@@ -28,7 +28,8 @@ export class UsersService {
       this.repo.count(),
       this.repo.count(true),
       this.repo.list(LIST_LIMIT),
-      billingService().paidPurchases(),
+      // Neo purchases only. StepStack has its own admin tab.
+      billingService().paidPurchases("neo"),
     ]);
 
     // Someone may have paid without ever being copied here: add them so no payment is hidden.

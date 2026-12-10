@@ -1,0 +1,91 @@
+import type { PlanId } from "@/config/pricing";
+
+export type StepstackAccount = {
+  user_id: string;
+  first_connected_at: string;
+  last_seen_at: string;
+  extension_version: string | null;
+  bonus_until: string | null;
+  stats: Record<string, number>;
+};
+
+export type StepstackToken = {
+  id: string;
+  user_id: string;
+  token_hash: string;
+  label: string | null;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
+export type ConnectCode = {
+  code_hash: string;
+  user_id: string;
+  code_challenge: string;
+  redirect_uri: string;
+  created_at: string;
+  expires_at: string;
+  used_at: string | null;
+};
+
+/** Why someone has Premium in StepStack. */
+export type EntitlementSource = "purchase" | "neo_bonus" | "admin";
+
+/**
+ * What the extension stores and checks offline. The field names match what the extension already
+ * reads (`plan`, `period_end`, `lifetime`), so its premium checks keep working.
+ */
+export type Entitlement = {
+  plan: "pro" | "free";
+  status: "active" | "none";
+  /** When Premium ends (ISO). null with lifetime=true = never; null with plan=free = no Premium. */
+  period_end: string | null;
+  lifetime: boolean;
+  source: EntitlementSource | null;
+  /** The plan bought, when the source is a purchase. */
+  plan_id: PlanId | null;
+  /** When this answer was made (ISO). */
+  checkedAt: string;
+  /** Ask again within this many days; past that the extension should treat Premium as unknown. */
+  recheckDays: number;
+};
+
+/** Who the token belongs to, for the extension's account screen. */
+export type ConnectedUser = { name: string; email: string | null; image: string | null };
+
+/** The connect page's request, after checking. */
+export type ConnectRequest = { redirectUri: string; state: string; codeChallenge: string };
+
+/** One row of the admin StepStack tab. */
+export type AdminStepstackUser = {
+  userId: string;
+  name: string;
+  email: string | null;
+  /** null = bought Premium but has not connected the extension yet. */
+  firstConnectedAt: string | null;
+  lastSeenAt: string | null;
+  extensionVersion: string | null;
+  devices: number;
+  entitlement: Pick<Entitlement, "plan" | "period_end" | "lifetime" | "source">;
+  paidPaise: number;
+  stats: Record<string, number>;
+};
+
+export type AdminStepstackPayment = {
+  userId: string;
+  name: string;
+  email: string | null;
+  plan: string;
+  amountPaise: number;
+  paidAt: string | null;
+};
+
+export type StepstackOverview = {
+  connected: number;
+  activeWeek: number;
+  premium: number;
+  revenuePaise: number;
+  users: AdminStepstackUser[];
+  payments: AdminStepstackPayment[];
+};

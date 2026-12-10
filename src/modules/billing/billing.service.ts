@@ -1,13 +1,14 @@
 import "server-only";
 import { z } from "zod";
 import { getRazorpayEnv } from "@/config/env";
-import { planById } from "@/config/pricing";
+import { planById, productNames, type Product } from "@/config/pricing";
 import { siteConfig } from "@/config/site";
 import { AppError } from "@/lib/action-result";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { expiryFor } from "./billing.expiry";
 import { getPlans } from "./billing.pricing";
 import { BillingRepository } from "./billing.repository";
-import type { CheckoutOrder, PremiumStatus, Purchase } from "./billing.types";
+import type { CheckoutOrder, PaidPurchase, PremiumStatus, Purchase } from "./billing.types";
 import { createRazorpayOrder, verifyPaymentSignature, verifyWebhookSignature } from "./razorpay.client";
 
 const confirmSchema = z.object({
@@ -24,14 +25,6 @@ const webhookSchema = z.object({
   }),
 });
 
-function expiryFor(plan: Purchase["plan"], from = new Date()): Date | null {
-  const years = planById(plan)?.years ?? null;
-  if (years === null) return null;
-  const end = new Date(from);
-  end.setFullYear(end.getFullYear() + years);
-  return end;
-}
-
 export class BillingService {
   constructor(private readonly repo: BillingRepository) {}
 
@@ -44,17 +37,19 @@ export class BillingService {
   async startCheckout(userId: string, planId: unknown): Promise<CheckoutOrder> {
     const keys = getRazorpayEnv();
     if (!keys) throw new AppError("Payments are not open yet.", 503);
-    const plan = (await getPlans()).find((p) => p.id === planId);
+    const product = planById(planId)?.product;
+    const plan = product ? (await getPlans(product)).find((p) => p.id === planId) : undefined;
     if (!plan) throw new AppError("Unknown plan.");
 
     const amount = plan.price * 100;
     const order = await createRazorpayOrder(keys, {
       amount,
-      receipt: `neo_${Date.now()}`,
-      notes: { plan: plan.id, user: userId },
+      receipt: `${plan.product === "neo" ? "neo" : "ss"}_${Date.now()}`,
+      notes: { product: plan.product, plan: plan.id, user: userId },
     });
-    await this.repo.create({ user_id: userId, plan: plan.id, amount_paise: amount, razorpay_order_id: order.id });
-    return { keyId: keys.keyId, orderId: order.id, amount, currency: order.currency, planName: `${siteConfig.name} Premium: ${plan.name}` };
+    await this.repo.create({ user_id: userId, product: plan.product, plan: plan.id, amount_paise: amount, razorpay_order_id: order.id });
+    const productName = plan.product === "neo" ? siteConfig.name : productNames[plan.product];
+    return { keyId: keys.keyId, orderId: order.id, amount, currency: order.currency, planName: `${productName} Premium: ${plan.name}` };
   }
 
   /** Step 2: the browser finished paying and sends what Razorpay gave it. Checked with the secret key. */
@@ -102,21 +97,30 @@ export class BillingService {
 
   private async settle(purchase: Purchase, paymentId: string): Promise<void> {
     if (purchase.status === "paid") return;
-    await this.repo.markPaid(purchase.razorpay_order_id, paymentId, expiryFor(purchase.plan));
+    // Buying again before the current plan ends adds the new time after it, so no paid day is lost.
+    const current = await this.repo.latestExpiry(purchase.user_id, purchase.product);
+    const from = current && new Date(current).getTime() > Date.now() ? new Date(current) : new Date();
+    await this.repo.markPaid(purchase.razorpay_order_id, paymentId, expiryFor(purchase.plan, from));
   }
 
-  /** All paid purchases, for the admin Users tab. */
-  paidPurchases() {
-    return this.repo.listPaid();
+  /** Paid purchases of one product (or of all when none is named), newest first. For the admin pages. */
+  paidPurchases(product?: Product): Promise<PaidPurchase[]> {
+    return this.repo.listPaid(product);
   }
 
-  hasPremium(userId: string): Promise<boolean> {
-    return this.repo.hasActive(userId);
+  /** Does the person have a running Premium plan for this product? Neo when no product is named. */
+  hasPremium(userId: string, product: Product = "neo"): Promise<boolean> {
+    return this.repo.hasActive(userId, product);
   }
 
-  /** The person's current Premium plan and when it ends, or null if they have none. */
-  premiumStatus(userId: string): Promise<PremiumStatus | null> {
-    return this.repo.activePurchase(userId);
+  /** The person's current Premium plan for this product and when it ends, or null if they have none. */
+  premiumStatus(userId: string, product: Product = "neo"): Promise<PremiumStatus | null> {
+    return this.repo.activePurchase(userId, product);
+  }
+
+  /** Does the person own Neo Lifetime? */
+  hasNeoLifetime(userId: string): Promise<boolean> {
+    return this.repo.hasLifetime(userId, "neo");
   }
 }
 

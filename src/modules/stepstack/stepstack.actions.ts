@@ -1,0 +1,48 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { ok, toResult, type ActionResult } from "@/lib/action-result";
+import { authService } from "@/modules/auth/auth.service";
+import { usersService } from "@/modules/users/users.service";
+import { stepstackService } from "./stepstack.service";
+
+const fields = (form: FormData) => ({
+  redirect_uri: String(form.get("redirect_uri") ?? ""),
+  state: String(form.get("state") ?? ""),
+  code_challenge: String(form.get("code_challenge") ?? ""),
+  code_challenge_method: "S256",
+});
+
+/** The connect page's "Connect" button: hands a one-time code back to the extension. */
+export async function approveConnectAction(form: FormData): Promise<void> {
+  const service = stepstackService();
+  const request = service.parseConnectRequest(fields(form));
+  if ("error" in request) throw new Error(request.error);
+  const viewer = await authService.requireUser();
+  // The extension shows the person's name and email, read from the Users table: make sure they are there.
+  const person = await authService.currentIdentity();
+  if (person) await usersService().remember(person);
+  const url = await service.approve(viewer.id, request);
+  redirect(url);
+}
+
+/** The connect page's "Cancel" button: tells the extension the person said no. */
+export async function denyConnectAction(form: FormData): Promise<void> {
+  const service = stepstackService();
+  const request = service.parseConnectRequest(fields(form));
+  if ("error" in request) throw new Error(request.error);
+  redirect(service.denyUrl(request));
+}
+
+/** Profile → StepStack: signs every browser out of StepStack. */
+export async function disconnectStepstackAction(): Promise<ActionResult<null>> {
+  try {
+    const userId = await authService.requireUserId();
+    await stepstackService().disconnectAll(userId);
+    revalidatePath("/profile");
+    return ok(null);
+  } catch (e) {
+    return toResult(e);
+  }
+}

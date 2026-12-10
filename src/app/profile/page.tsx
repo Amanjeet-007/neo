@@ -12,6 +12,9 @@ import { billingService } from "@/modules/billing/billing.service";
 import type { PremiumStatus } from "@/modules/billing/billing.types";
 import { LearnDashboard } from "@/modules/learn/components/learn-dashboard";
 import { learnCatalog } from "@/modules/learn/learn.catalog";
+import { DisconnectStepstackButton } from "@/modules/stepstack/components/disconnect-button";
+import { disconnectStepstackAction } from "@/modules/stepstack/stepstack.actions";
+import { stepstackService } from "@/modules/stepstack/stepstack.service";
 
 export const metadata: Metadata = {
   title: "My profile",
@@ -29,6 +32,45 @@ async function readPremium(userId: string): Promise<PremiumStatus | null> {
     console.error("[profile] could not read purchases", e);
     return null;
   }
+}
+
+/** StepStack (the Chrome extension): its Premium and connected browsers. Hidden if it cannot be read. */
+async function StepstackSection({ userId }: { userId: string }) {
+  const status = await stepstackService()
+    .profileStatus(userId)
+    .catch((e: unknown) => {
+      console.error("[profile] could not read StepStack", e);
+      return null;
+    });
+  if (!status) return null;
+  const { entitlement: e, devices } = status;
+  const access =
+    e.plan !== "pro"
+      ? "Free plan."
+      : e.source === "admin"
+        ? "Premium (admin)."
+        : `${e.source === "neo_bonus" ? "Premium, included with Neo Lifetime" : `Premium · ${planById(e.plan_id)?.name ?? "paid"}`}${
+            e.lifetime ? ". Lifetime access." : e.period_end ? `, until ${formatDate(e.period_end)}.` : "."
+          }`;
+
+  return (
+    <section aria-labelledby="stepstack-heading" className="mt-6 rounded-3xl border border-border bg-surface p-5 sm:p-7">
+      <h2 id="stepstack-heading" className="text-lg font-semibold tracking-tight">
+        StepStack
+      </h2>
+      <p className="mt-2 text-muted">
+        {access} {devices > 0 ? `Connected on ${devices} ${devices === 1 ? "browser" : "browsers"}.` : "Not connected to any browser."}
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        {e.plan !== "pro" && (
+          <ButtonLink href="/stepstack/premium" size="sm">
+            See StepStack Premium
+          </ButtonLink>
+        )}
+        {devices > 0 && <DisconnectStepstackButton disconnect={disconnectStepstackAction} />}
+      </div>
+    </section>
+  );
 }
 
 export default async function ProfilePage() {
@@ -106,6 +148,8 @@ export default async function ProfilePage() {
           </div>
         )}
       </section>
+
+      <StepstackSection userId={viewer.id} />
 
       <h2 id="learning" className="mt-12 mb-6 scroll-mt-24 text-2xl font-semibold tracking-tight">Your learning</h2>
       {/* Progress is read in the browser and synced to the account, so this part is the same for everyone. */}

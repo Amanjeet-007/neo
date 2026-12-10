@@ -1,8 +1,9 @@
-import type { PlanId } from "@/config/pricing";
+import type { PlanId, Product } from "@/config/pricing";
 
 export type Purchase = {
   id: string;
   user_id: string;
+  product: Product;
   plan: PlanId;
   amount_paise: number;
   currency: string;
@@ -13,6 +14,9 @@ export type Purchase = {
   paid_at: string | null;
   expires_at: string | null;
 };
+
+/** A paid purchase as the admin pages list it. */
+export type PaidPurchase = Pick<Purchase, "user_id" | "product" | "plan" | "amount_paise" | "paid_at" | "expires_at">;
 
 /** A person's current Premium access, for showing on their profile. `expiresAt` null = lifetime. */
 export type PremiumStatus = { plan: PlanId; amountPaise: number; paidAt: string | null; expiresAt: string | null };

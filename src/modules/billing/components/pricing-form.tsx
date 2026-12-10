@@ -7,7 +7,7 @@ import { discountPercent, formatRupees, MAX_PRICE, MIN_PRICE, premiumPlans, type
 import type { ActionResult } from "@/lib/action-result";
 import type { PriceInput } from "../billing.pricing";
 
-type Prices = Record<PlanId, PriceInput>;
+type Prices = Partial<Record<PlanId, PriceInput>>;
 
 /**
  * Admin → Pricing: per plan, the price that is charged and an optional regular price.
@@ -29,7 +29,8 @@ export function PricingForm({ plans, save }: { plans: Plan[]; save: (prices: Pri
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     setMessage(null);
-    const prices: Prices = { year: entry("year"), lifetime: entry("lifetime") };
+    // Only this form's plans are sent, so saving Neo prices leaves StepStack prices alone and the other way round.
+    const prices: Prices = Object.fromEntries(plans.map((p) => [p.id, entry(p.id)]));
     startTransition(async () => {
       const result = await save(prices).catch(() => ({ ok: false as const, error: "Could not reach the server." }));
       setMessage(result.ok ? { tone: "ok", text: "Saved. New checkouts use these prices now." } : { tone: "error", text: result.error });
