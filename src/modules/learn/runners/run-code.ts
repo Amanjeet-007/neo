@@ -4,6 +4,7 @@ import type { VariantId } from "../learn.types";
  * Runs learner code in the browser. Nothing is executed on our server.
  * - Python: one shared Pyodide worker (public/learn/py-worker.js), kept warm between runs.
  * - JavaScript: a fresh worker per run (public/learn/js-worker.js).
+ * - SQL: a fresh worker per run (public/learn/sql-worker.js), with sql.js (SQLite) loaded from the CDN.
  * The time limit only counts while code is running. Downloading Python or a package has its own,
  * much longer limit, so a slow connection is not reported as an endless loop.
  */
@@ -21,7 +22,7 @@ type WorkerMessage =
   | { id: number; type: "status" | "stdout" | "stderr"; text: string }
   | { id: number; type: "done"; ok: boolean; stage?: "code" | "tests"; error?: string; restart?: boolean };
 
-const LIMIT_MS: Record<VariantId, number> = { python: 15_000, javascript: 8_000 };
+const LIMIT_MS: Record<VariantId, number> = { python: 15_000, javascript: 8_000, sql: 8_000 };
 const DOWNLOAD_LIMIT_MS = 180_000;
 
 let nextId = 1;
@@ -33,9 +34,20 @@ function getPyWorker() {
   return pyWorker;
 }
 
-/** Start downloading Python early (when the learner starts editing code). */
+// Same files as public/learn/sql-worker.js loads. Fetching them early puts them in the browser cache.
+const SQLJS_FILES = [
+  "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm.js",
+  "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm.wasm",
+];
+let sqlWarmed = false;
+
+/** Start downloading the language engine early (when the learner starts editing code). */
 export function warmUp(lang: VariantId) {
   if (lang === "python") getPyWorker().postMessage({ type: "warm" });
+  if (lang === "sql" && !sqlWarmed) {
+    sqlWarmed = true;
+    for (const url of SQLJS_FILES) fetch(url).catch(() => {});
+  }
 }
 
 function runInWorker(
@@ -117,6 +129,12 @@ export function runCode(
     return runInWorker(worker, payload, handlers, LIMIT_MS.javascript, () => {}, false).finally(() =>
       worker.terminate(),
     );
+  }
+
+  if (lang === "sql") {
+    // Downloads the SQL engine first (once; the browser keeps it), so the longer download limit applies at the start.
+    const worker = new Worker("/learn/sql-worker.js");
+    return runInWorker(worker, payload, handlers, LIMIT_MS.sql, () => {}, true).finally(() => worker.terminate());
   }
 
   // Python runs one at a time on the shared worker.

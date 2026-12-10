@@ -41,8 +41,8 @@ export default function LearnPage() {
             Learn by <span className="font-pixel text-accent">doing.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg text-muted">
-            Learning paths for AI, machine learning and problem solving. Pick Python or JavaScript, understand the
-            words, run the code, then prove it with practice.
+            Learning paths for AI, machine learning, problem solving and data. Pick Python or JavaScript where there
+            is a choice, understand the words, run the code, then prove it with practice.
           </p>
           <div className="mt-8">
             <ButtonLink href="/learn/me" variant="secondary">

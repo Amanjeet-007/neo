@@ -84,12 +84,14 @@ export async function LessonView({ track, lesson, variant }: { track: Track; les
               <span className="flex items-center gap-1.5 text-sm text-muted">
                 <Clock size={14} /> {lesson.minutes} min
               </span>
-              <VariantToggle track={track.slug} lesson={lesson.slug} variants={track.variants} />
+              {track.variants.length > 1 && (
+                <VariantToggle track={track.slug} lesson={lesson.slug} variants={track.variants} />
+              )}
             </div>
           </header>
 
           <div className="lesson-prose">
-            <Content components={lessonComponents({ track: track.slug, lesson: lesson.slug })} />
+            <Content components={lessonComponents({ track: track.slug, lesson: lesson.slug, variants: track.variants })} />
           </div>
 
           <footer className="mt-14 space-y-6 border-t border-border pt-8">

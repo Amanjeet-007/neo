@@ -5,7 +5,7 @@ export const siteConfig = {
   /** Home page title: the name plus what the site is about. */
   title: `${publicEnv.siteName} - Free AI, Machine Learning & DSA Lessons with Code That Runs in Your Browser`,
   description:
-    "Free hands-on lessons in AI, machine learning and DSA, with code that runs in your browser. Plus the apps and tools I build.",
+    "Free hands-on lessons in AI, machine learning, DSA and SQL, with code that runs in your browser. Plus the apps and tools I build.",
   keywords: [
     "learn machine learning",
     "learn AI for free",
@@ -13,6 +13,8 @@ export const siteConfig = {
     "DSA tutorial",
     "Python for machine learning",
     "JavaScript DSA",
+    "learn SQL",
+    "SQL tutorial for beginners",
     "run code in browser",
     "free coding lessons",
   ],

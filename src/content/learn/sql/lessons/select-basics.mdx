@@ -1,0 +1,282 @@
+Almost every app you use keeps its information in a **database**: your orders on a shopping site, your marks on a college portal, your messages in a chat app. **SQL** (say "sequel" or "S-Q-L") is the language you use to ask a database questions.
+
+The good news: a SQL question reads almost like English. "Show me the names and cities of all customers" becomes one short line.
+
+<KeyTerms
+  terms={[
+    { term: "Database", def: "An organised collection of information, stored in tables." },
+    { term: "Table", def: "A grid of data about one kind of thing, such as customers or products." },
+    { term: "Row", def: "One item in a table: one customer, one product." },
+    { term: "Column", def: "One kind of detail in a table: every customer's name, every product's price." },
+    { term: "Query", def: "A question you ask the database, written in SQL." },
+    { term: "SELECT", def: "The word that starts a question: 'show me these columns'." },
+    { term: "FROM", def: "Tells SQL which table to look in." },
+    { term: "Alias", def: "A new name you give a column in the answer, using AS." },
+  ]}
+/>
+
+## The shop you will practise on
+
+Every lesson uses the same small online shop, so you only learn the tables once. Each time you press Run, you get a fresh copy, so nothing you do can break it.
+
+| Table | What is in it | Columns |
+|---|---|---|
+| `customers` | The 12 people who shop here | `id`, `name`, `city`, `joined_on` |
+| `products` | The 12 things for sale | `id`, `name`, `category`, `price` (in rupees) |
+| `orders` | 20 orders | `id`, `customer_id`, `ordered_on`, `status`, `delivered_on` |
+| `order_items` | What each order contained | `order_id`, `product_id`, `quantity` |
+| `employees` | 10 people who work at the shop | `id`, `name`, `department`, `salary`, `manager_id` |
+
+## Your first query
+
+`SELECT *` means "show me every column". `FROM customers` says which table. The semicolon marks the end of the question.
+
+<Run title="Everything in customers">
+
+```sql
+SELECT * FROM customers;
+```
+
+</Run>
+
+Look at the output. The first line holds the **column names**, and each line under it is one **row**. The last line tells you how many rows came back.
+
+## Picking columns
+
+You rarely need everything. List the columns you want after `SELECT`, separated by commas.
+
+<Run title="Just names and cities">
+
+```sql
+SELECT name, city
+FROM customers;
+```
+
+</Run>
+
+You can put a query on one line or on many. SQL does not care about spaces and new lines, so spread it out to keep it easy to read. It also does not care about capital letters: `select` and `SELECT` are the same. Most people write the SQL words in capitals so they stand out.
+
+<Callout type="mistake" title="A missing comma">
+`SELECT name city FROM customers` has no comma between the columns. SQL reads `city` as a nickname for `name` and shows you only one column, with no error. When the answer has fewer columns than you expected, check your commas.
+</Callout>
+
+## Renaming a column in the answer
+
+`AS` gives a column a new name, only in the answer. The table itself does not change.
+
+<Run title="Friendlier column names">
+
+```sql
+SELECT name AS customer, city AS town
+FROM customers;
+```
+
+</Run>
+
+## Calculating new values
+
+A column in the answer does not have to come from the table. You can calculate it. Here the shop gives 10% off, and `ROUND(value, 2)` keeps two digits after the decimal point.
+
+<Run title="A sale price">
+
+```sql
+SELECT name,
+       price,
+       ROUND(price * 0.9, 2) AS sale_price
+FROM products;
+```
+
+</Run>
+
+<Callout type="why" title="Why this matters">
+Reports are almost never "the raw table". They are columns picked, renamed and calculated. The skills in this lesson are the first thing you do in every query you will ever write.
+</Callout>
+
+<Callout type="tip" title="Text goes in single quotes">
+Words you want SQL to treat as text, like `'Delhi'`, go in **single** quotes. You will use that in the next lesson. Double quotes are for column and table names, so avoid them for text.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Which query shows every column of the `products` table?",
+      options: ["`SELECT products FROM *;`", "`SELECT * FROM products;`", "`FROM products SELECT *;`", "`SHOW products;`"],
+      answer: 1,
+      why: "A query starts with SELECT, then the columns (`*` means all), then FROM and the table name.",
+    },
+    {
+      q: "What is one row in the `customers` table?",
+      options: ["The name of every customer", "One customer, with all their details", "The list of cities", "A table of orders"],
+      answer: 1,
+      why: "A column holds one kind of detail for everyone. A row holds all the details of one customer.",
+    },
+    {
+      q: "What does this query return?",
+      code: "SELECT name AS item FROM products;",
+      options: [
+        "A table with a column called `name`, and the table is renamed to `item`",
+        "The `name` column, shown as `item` in the answer",
+        "An error, because `item` does not exist",
+        "Only the product whose name is `item`",
+      ],
+      answer: 1,
+      why: "AS renames a column in the answer only. The table keeps its own column names.",
+    },
+    {
+      q: "You wrote `SELECT name, city FROM customers`, and the answer has 12 rows. How many rows are in the table?",
+      options: ["Fewer than 12", "12", "24", "It depends on the cities"],
+      answer: 1,
+      why: "Picking columns never removes rows. You get one answer row for every row in the table. (Removing rows is what WHERE does, in the next lesson.)",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Every product" level="easy">
+
+Show **every column** of the `products` table.
+
+<Starter>
+
+```sql
+-- Write your query below
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+SELECT * FROM products;
+```
+
+</Tests>
+
+<Hint>You want all columns, so use `*` after SELECT.</Hint>
+
+<Hint>`SELECT * FROM products;`</Hint>
+
+<Solution>
+
+```sql
+SELECT * FROM products;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Names and cities" level="easy">
+
+Show only the `name` and `city` of each customer, in that order.
+
+<Starter>
+
+```sql
+-- Write your query below
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+SELECT name, city FROM customers;
+```
+
+</Tests>
+
+<Hint>List the two columns after SELECT, separated by a comma.</Hint>
+
+<Solution>
+
+```sql
+SELECT name, city
+FROM customers;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Rename the columns" level="medium">
+
+From `products`, show the product `name` as **product** and its `price` as **rupees**.
+
+<Starter>
+
+```sql
+-- Show name as product, and price as rupees
+SELECT
+FROM products;
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+SELECT name AS product, price AS rupees FROM products;
+```
+
+</Tests>
+
+<Hint>Put AS and the new name right after each column.</Hint>
+
+<Hint>`SELECT name AS product, price AS rupees`</Hint>
+
+<Solution>
+
+```sql
+SELECT name AS product, price AS rupees
+FROM products;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Price with GST" level="hard">
+
+GST of 18% is added to every price. From `products`, show the product `name` and a column called **price_with_gst**: the price times 1.18, rounded to 2 decimal places.
+
+<Starter>
+
+```sql
+-- name, and price_with_gst (price * 1.18, rounded to 2 decimals)
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+SELECT name, ROUND(price * 1.18, 2) AS price_with_gst FROM products;
+```
+
+</Tests>
+
+<Hint>You can do the sum right inside the SELECT list: `price * 1.18`.</Hint>
+
+<Hint>Wrap the sum in `ROUND(…, 2)` and name it with AS.</Hint>
+
+<Solution>
+
+```sql
+SELECT name,
+       ROUND(price * 1.18, 2) AS price_with_gst
+FROM products;
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+- A **table** is a grid: each **row** is one item, each **column** is one detail.
+- `SELECT` lists the columns you want, `FROM` names the table, and `*` means all columns.
+- Separate columns with commas, and end the query with a semicolon.
+- `AS` renames a column in the answer. You can also calculate new columns, such as `price * 0.9`.
+- Text goes in single quotes. SQL ignores capital letters and extra spaces.
+</Callout>

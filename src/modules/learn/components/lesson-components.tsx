@@ -20,13 +20,11 @@ import { ForVariant, LangLabel } from "./variant";
  * the client. Switching language then only re-renders those parts.
  */
 
-type Ctx = { track: string; lesson: string };
+type Ctx = { track: string; lesson: string; /** the languages the track is taught in */ variants: VariantId[] };
 
-const BOTH: VariantId[] = ["python", "javascript"];
-
-/** Builds the node for each language. */
-const perVariant = (build: (v: VariantId) => ReactNode) =>
-  Object.fromEntries(BOTH.map((v) => [v, build(v)])) as Record<VariantId, ReactNode>;
+/** Builds the node for each of the track's languages. */
+const perVariant = (variants: VariantId[], build: (v: VariantId) => ReactNode) =>
+  Object.fromEntries(variants.map((v) => [v, build(v)])) as Record<VariantId, ReactNode>;
 
 export function CodeView({ code, lang, caption }: { code: string; lang: string | null; caption?: string }) {
   const label = caption ?? (normalizeLang(lang) ? VARIANTS[normalizeLang(lang)!].label : lang);
@@ -65,7 +63,7 @@ const CALLOUTS = {
 
 type QuizInput = Omit<QuizQuestion, "codeView"> & { code?: string | Partial<Record<VariantId, string>> };
 
-export function lessonComponents({ track, lesson }: Ctx): MDXComponents {
+export function lessonComponents({ track, lesson, variants }: Ctx): MDXComponents {
   return {
     /** A fenced code block. Shown only to learners of its language (or to everyone if it has none). */
     pre({ children }) {
@@ -95,7 +93,7 @@ export function lessonComponents({ track, lesson }: Ctx): MDXComponents {
       };
       // Same for every language: no need to switch anything.
       if (blocks.every((b) => normalizeLang(b.lang) === null)) return view(blocks[0] ?? null);
-      return <ForVariant {...perVariant((v) => view(pickBlock(blocks, v)))} />;
+      return <ForVariant {...perVariant(variants, (v) => view(pickBlock(blocks, v)))} />;
     },
 
     /** Step-by-step animation of an algorithm on an array */
@@ -143,7 +141,7 @@ export function lessonComponents({ track, lesson }: Ctx): MDXComponents {
           ) : null;
         };
         // The quiz itself keeps its answers when the language changes; only the code inside switches.
-        return { ...q, codeView: code ? <ForVariant {...perVariant(view)} /> : undefined };
+        return { ...q, codeView: code ? <ForVariant {...perVariant(variants, view)} /> : undefined };
       });
       return <Quiz progressId={progressKey.quiz(track, lesson, id)} title={title} questions={prepared} />;
     },
@@ -202,7 +200,7 @@ export function lessonComponents({ track, lesson }: Ctx): MDXComponents {
           />
         );
       };
-      return <ForVariant {...perVariant(card)} />;
+      return <ForVariant {...perVariant(variants, card)} />;
     },
     Starter,
     Tests,

@@ -89,6 +89,24 @@ What to do, in Markdown.
   that the slow answer misses the limit by 5× or more, and say so in the message ("Correct, but too slow…").
 - The task id comes from the title. **Renaming a task resets saved progress** for it, unless you pin the old id with `id="…"`.
 
+## SQL lessons
+
+The SQL track has one language, so write only ```` ```sql ```` fences (no Python or JavaScript pairs) and no `<Py>` / `<Js>`.
+
+- Every run starts from a fresh copy of the same sample shop, so INSERT, UPDATE and DELETE never leak into the next run.
+  The tables are in `public/learn/sql-core.js` (`SEED_SQL`): `customers`, `products`, `orders`, `order_items`, `employees`.
+  Keep the table list in the first lesson in step with it.
+- A `<Run>` prints every result set as a text table.
+- A task's `<Tests>` is **SQL, not asserts**:
+  - *Query task:* write the correct query. The learner's last result is compared with its result. Column names
+    (case ignored) and values have to match. Add the line `-- ordered` first if the row order must match too.
+  - *State task* (INSERT, UPDATE, DELETE, CREATE): write the correct statements, then a line `-- check`, then a SELECT.
+    The check runs after the learner's code and after the correct statements, each on fresh data, and the results are compared.
+  - If a task needs a particular column name, say so in the description.
+- Check your lessons with `node scripts/learn-check-sql.mjs`: every example must run, every starter must fail its
+  tests and every solution must pass. This only proves the checker logic. After changing the worker or the sql.js version,
+  also run a lesson in a real browser.
+
 ## Mini projects
 
 A module's project is a normal lesson in that module. Set `project.lesson` to its slug in `track.ts`:

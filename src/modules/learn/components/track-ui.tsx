@@ -60,27 +60,29 @@ export function TrackStart({ track }: { track: Track }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <p className="label-mono mb-2">Learn with</p>
-        <div className="inline-flex rounded-full border border-border bg-surface p-1" role="radiogroup" aria-label="Language">
-          {track.variants.map((v) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={v === variant}
-              onClick={() => learnProgress.setVariant(track.slug, v)}
-              className={cn(
-                "rounded-full px-4 py-1.5 text-sm font-medium transition",
-                v === variant ? "bg-fg text-bg" : "text-muted hover:text-fg",
-              )}
-            >
-              {VARIANTS[v].label}
-            </button>
-          ))}
+      {track.variants.length > 1 && (
+        <div>
+          <p className="label-mono mb-2">Learn with</p>
+          <div className="inline-flex rounded-full border border-border bg-surface p-1" role="radiogroup" aria-label="Language">
+            {track.variants.map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={v === variant}
+                onClick={() => learnProgress.setVariant(track.slug, v)}
+                className={cn(
+                  "rounded-full px-4 py-1.5 text-sm font-medium transition",
+                  v === variant ? "bg-fg text-bg" : "text-muted hover:text-fg",
+                )}
+              >
+                {VARIANTS[v].label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted">Same ideas, different code. You can switch any time.</p>
         </div>
-        <p className="mt-2 text-xs text-muted">Same ideas, different code. You can switch any time.</p>
-      </div>
+      )}
       <div className="flex flex-wrap gap-3">
         {last && lastTitle ? (
           <>

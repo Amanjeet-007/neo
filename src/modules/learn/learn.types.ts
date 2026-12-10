@@ -1,9 +1,13 @@
-/** A language the learner picks for a track. Concepts are shared; code changes per variant. */
-export type VariantId = "python" | "javascript";
+/**
+ * A language a track is taught in. Concepts are shared; code changes per variant.
+ * ML and DSA offer Python and JavaScript. SQL is its own language, so the SQL track has one variant.
+ */
+export type VariantId = "python" | "javascript" | "sql";
 
 export const VARIANTS: Record<VariantId, { id: VariantId; label: string; short: string }> = {
   python: { id: "python", label: "Python", short: "PY" },
   javascript: { id: "javascript", label: "JavaScript", short: "JS" },
+  sql: { id: "sql", label: "SQL", short: "SQL" },
 };
 
 export function isVariantId(value: string): value is VariantId {

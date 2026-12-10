@@ -37,7 +37,7 @@ const quizSchema = z.object({
   at,
 });
 const prefSchema = z.object({
-  variant: z.enum(["python", "javascript"]),
+  variant: z.enum(["python", "javascript", "sql"]),
   lesson: z.string().max(200).optional(),
   at,
 });

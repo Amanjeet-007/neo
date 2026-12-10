@@ -6,8 +6,8 @@ import { isPremiumLesson } from "@/modules/learn/learn.premium";
 // server-side in AuthService.guardAdminPage / requireAdmin. /profile needs a signed-in person.
 const isProtected = createRouteMatcher(["/admin(.*)", "/profile(.*)"]);
 
-// /learn/<track>/<python|javascript>/<lesson>
-const LESSON_PATH = /^\/learn\/([^/]+)\/(python|javascript)\/([^/]+)\/?$/;
+// /learn/<track>/<python|javascript|sql>/<lesson>
+const LESSON_PATH = /^\/learn\/([^/]+)\/(python|javascript|sql)\/([^/]+)\/?$/;
 
 export default clerkMiddleware(async (auth, req) => {
   if (isProtected(req)) await auth.protect();

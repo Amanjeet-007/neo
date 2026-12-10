@@ -1,0 +1,354 @@
+You can now pick the columns and the rows. This lesson is about the **order** they come back in, and how many of them you want: "the five most expensive products", "the newest orders", "each city once".
+
+<KeyTerms
+  terms={[
+    { term: "ORDER BY", def: "Sorts the answer by one or more columns." },
+    { term: "ASC / DESC", def: "Ascending (smallest first, the default) or descending (biggest first)." },
+    { term: "LIMIT", def: "Keeps only the first N rows of the answer." },
+    { term: "OFFSET", def: "Skips the first N rows before LIMIT starts counting. Used for pages." },
+    { term: "DISTINCT", def: "Removes repeated rows from the answer, so each value appears once." },
+  ]}
+/>
+
+## ORDER BY
+
+Without `ORDER BY`, SQL gives you rows in no promised order. If order matters, always ask for it. `ORDER BY` goes near the end of the query.
+
+<Run title="Cheapest first">
+
+```sql
+SELECT name, price
+FROM products
+ORDER BY price;
+```
+
+</Run>
+
+Numbers go small to large, text goes A to Z, and dates go oldest to newest. Add `DESC` to flip it.
+
+<Run title="Most expensive first">
+
+```sql
+SELECT name, price
+FROM products
+ORDER BY price DESC;
+```
+
+</Run>
+
+## Sorting by two columns
+
+When two rows have the same value in the first column, SQL looks at the next column to decide. Here products are grouped by category (A to Z), and inside each category the dearest comes first.
+
+<Run title="By category, then price">
+
+```sql
+SELECT category, name, price
+FROM products
+ORDER BY category, price DESC;
+```
+
+</Run>
+
+<Callout type="tip" title="DESC belongs to one column">
+In `ORDER BY category, price DESC`, only `price` is descending. `category` is still A to Z. If you want both descending, write `DESC` after each.
+</Callout>
+
+## LIMIT: only the first few
+
+Put `ORDER BY` and `LIMIT` together for "the top N".
+
+<Run title="The 3 most expensive products">
+
+```sql
+SELECT name, price
+FROM products
+ORDER BY price DESC
+LIMIT 3;
+```
+
+</Run>
+
+<Callout type="mistake" title="LIMIT without ORDER BY">
+`LIMIT 3` on its own gives you **some** three rows, which is not a useful answer. "Top", "newest" and "cheapest" all need an `ORDER BY` first.
+</Callout>
+
+## OFFSET: the next page
+
+`OFFSET` skips rows first. It is how a website shows page 2, page 3 and so on. With 4 rows per page, page 1 is `LIMIT 4`, and page 2 skips 4 rows.
+
+<Run title="Page 2 of the products (4 per page)">
+
+```sql
+SELECT id, name
+FROM products
+ORDER BY id
+LIMIT 4 OFFSET 4;
+```
+
+</Run>
+
+## DISTINCT: each value once
+
+Many customers share a city. `DISTINCT` removes the repeats.
+
+<Run title="Which cities do customers live in?">
+
+```sql
+SELECT DISTINCT city
+FROM customers
+ORDER BY city;
+```
+
+</Run>
+
+Without `DISTINCT` you would get 12 rows, one per customer. With it, you get one row per different city.
+
+## The order of the lines
+
+SQL wants the lines in a fixed order. So far:
+
+```text
+SELECT   what to show
+FROM     which table
+WHERE    which rows to keep
+ORDER BY how to sort them
+LIMIT    how many to keep
+```
+
+<Callout type="why" title="Why this matters">
+"Top 10", "latest 20" and "page 3 of the results" are everywhere in real apps: leaderboards, feeds, search pages. They are all `ORDER BY` plus `LIMIT` and `OFFSET`.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Which query gives the 2 cheapest products?",
+      options: [
+        "`SELECT name, price FROM products LIMIT 2 ORDER BY price;`",
+        "`SELECT name, price FROM products ORDER BY price LIMIT 2;`",
+        "`SELECT name, price FROM products ORDER BY price DESC LIMIT 2;`",
+        "`SELECT name, price FROM products LIMIT 2;`",
+      ],
+      answer: 1,
+      why: "Sort smallest first (the default), then keep 2. The first option has its lines in the wrong order, the third gives the dearest, and the last has no sorting at all.",
+    },
+    {
+      q: "What does `ORDER BY city, name DESC` do?",
+      options: [
+        "Sorts by city A to Z, and by name Z to A inside each city",
+        "Sorts by city Z to A, and by name Z to A",
+        "Sorts by name only",
+        "Gives an error, because DESC needs to be next to city",
+      ],
+      answer: 0,
+      why: "Each column in ORDER BY has its own direction. DESC applies only to the column right before it.",
+    },
+    {
+      q: "You want page 3 with 10 rows per page. What do you write?",
+      options: ["`LIMIT 10 OFFSET 3`", "`LIMIT 10 OFFSET 20`", "`LIMIT 30 OFFSET 10`", "`LIMIT 3 OFFSET 10`"],
+      answer: 1,
+      why: "Pages 1 and 2 hold 20 rows, so skip 20 and take the next 10.",
+    },
+    {
+      q: "The `customers` table has 12 rows and 8 different cities. How many rows does `SELECT DISTINCT city FROM customers` return?",
+      options: ["12", "8", "4", "1"],
+      answer: 1,
+      why: "DISTINCT keeps one row for each different value, so you get 8.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Cheapest first" level="easy">
+
+Show the `name` and `price` of every product, **cheapest first**.
+
+<Starter>
+
+```sql
+-- name and price, cheapest first
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+-- ordered
+SELECT name, price FROM products ORDER BY price;
+```
+
+</Tests>
+
+<Hint>`ORDER BY price` sorts from smallest to largest by default.</Hint>
+
+<Solution>
+
+```sql
+SELECT name, price
+FROM products
+ORDER BY price;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The three dearest" level="medium">
+
+Show the `name` and `price` of the **3 most expensive** products, dearest first.
+
+<Starter>
+
+```sql
+-- the 3 most expensive products
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+-- ordered
+SELECT name, price FROM products ORDER BY price DESC LIMIT 3;
+```
+
+</Tests>
+
+<Hint>Sort so the biggest price is first, then keep only 3 rows.</Hint>
+
+<Hint>`ORDER BY price DESC` and then `LIMIT 3`.</Hint>
+
+<Solution>
+
+```sql
+SELECT name, price
+FROM products
+ORDER BY price DESC
+LIMIT 3;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The latest orders" level="medium">
+
+Show the `id` and `ordered_on` of the **5 most recent** orders, newest first.
+
+<Starter>
+
+```sql
+-- the 5 newest orders
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+-- ordered
+SELECT id, ordered_on FROM orders ORDER BY ordered_on DESC LIMIT 5;
+```
+
+</Tests>
+
+<Hint>Dates sort oldest to newest by default. You want the opposite.</Hint>
+
+<Solution>
+
+```sql
+SELECT id, ordered_on
+FROM orders
+ORDER BY ordered_on DESC
+LIMIT 5;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Cities, once each" level="hard">
+
+List each `city` where a customer lives **once**, in A to Z order.
+
+<Starter>
+
+```sql
+-- each city once, A to Z
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+-- ordered
+SELECT DISTINCT city FROM customers ORDER BY city;
+```
+
+</Tests>
+
+<Hint>Some cities appear more than once. One word after SELECT removes the repeats.</Hint>
+
+<Hint>`SELECT DISTINCT city`, then sort with ORDER BY.</Hint>
+
+<Solution>
+
+```sql
+SELECT DISTINCT city
+FROM customers
+ORDER BY city;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Page 2" level="hard">
+
+A shop page shows **4 products**, sorted by `id`. Show `id` and `name` for **page 2**.
+
+<Starter>
+
+```sql
+-- id and name of the products on page 2 (4 per page), sorted by id
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+-- ordered
+SELECT id, name FROM products ORDER BY id LIMIT 4 OFFSET 4;
+```
+
+</Tests>
+
+<Hint>Page 1 is the first 4 rows. Page 2 has to skip those.</Hint>
+
+<Hint>Use `LIMIT 4 OFFSET 4`, after `ORDER BY id`.</Hint>
+
+<Solution>
+
+```sql
+SELECT id, name
+FROM products
+ORDER BY id
+LIMIT 4 OFFSET 4;
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+- `ORDER BY column` sorts the answer. It is smallest first by default, and `DESC` flips it. Give each column its own direction.
+- Without `ORDER BY` the order is not promised, so always sort when order matters.
+- `LIMIT n` keeps the first n rows, and `OFFSET k` skips k rows first, which is how paging works.
+- `SELECT DISTINCT` removes repeated rows.
+- The lines go in this order: `SELECT`, `FROM`, `WHERE`, `ORDER BY`, `LIMIT`.
+</Callout>

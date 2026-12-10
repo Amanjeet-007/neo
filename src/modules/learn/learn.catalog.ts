@@ -1,6 +1,7 @@
 import type { MDXContent } from "mdx/types";
 import { dsaTrack } from "@/content/learn/dsa/track";
 import { mlTrack } from "@/content/learn/ml/track";
+import { sqlTrack } from "@/content/learn/sql/track";
 import type { LessonRef, Track, VariantId } from "./learn.types";
 
 /**
@@ -8,7 +9,7 @@ import type { LessonRef, Track, VariantId } from "./learn.types";
  * it is versioned in git and rendered on the server.
  * To add a track: create src/content/learn/<slug>/track.ts and list it here.
  */
-const TRACKS: Track[] = [mlTrack, dsaTrack];
+const TRACKS: Track[] = [mlTrack, dsaTrack, sqlTrack];
 
 export const learnCatalog = {
   tracks(): Track[] {

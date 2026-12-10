@@ -4,6 +4,7 @@ import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
+import { SQLite, sql } from "@codemirror/lang-sql";
 import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
@@ -75,7 +76,7 @@ export function CodeEditor({
           indentUnit.of(lang === "python" ? "    " : "  "),
           EditorState.tabSize.of(lang === "python" ? 4 : 2),
           syntaxHighlighting(classHighlighter),
-          lang === "python" ? python() : javascript(),
+          lang === "python" ? python() : lang === "sql" ? sql({ dialect: SQLite }) : javascript(),
           keymap.of([
             {
               key: "Mod-Enter",

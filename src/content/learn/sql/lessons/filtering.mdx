@@ -1,0 +1,330 @@
+Most questions are about **some** rows, not all of them: customers from Delhi, products under ₹500, orders that are still pending. In SQL you keep only the rows you want with a `WHERE` line.
+
+<KeyTerms
+  terms={[
+    { term: "WHERE", def: "A line that keeps only the rows for which a condition is true." },
+    { term: "Condition", def: "A test that is true or false for each row, like `price > 500`." },
+    { term: "Comparison", def: "`=`, `<>` (not equal), `<`, `>`, `<=` and `>=`." },
+    { term: "AND / OR / NOT", def: "Combine conditions: both true, at least one true, or the opposite." },
+    { term: "IN", def: "True when a value is in a list: `city IN ('Delhi', 'Pune')`." },
+    { term: "BETWEEN", def: "True when a value is inside a range, ends included." },
+    { term: "LIKE", def: "Matches text against a pattern. `%` stands for any run of letters." },
+  ]}
+/>
+
+## One condition
+
+`WHERE` goes after `FROM`. SQL checks every row, and keeps the row only if the condition is true.
+
+<Run title="Customers from Delhi">
+
+```sql
+SELECT name, city
+FROM customers
+WHERE city = 'Delhi';
+```
+
+</Run>
+
+Notice a single `=` for "is equal to". Many languages use `==`, but SQL does not. And the text `'Delhi'` is in single quotes.
+
+Numbers work the same way, with no quotes:
+
+<Run title="Products over ₹500">
+
+```sql
+SELECT name, price
+FROM products
+WHERE price > 500;
+```
+
+</Run>
+
+| To say | Write |
+|---|---|
+| equal to | `=` |
+| not equal to | `<>` (you may also see `!=`) |
+| smaller / bigger | `<`  `>` |
+| smaller or equal / bigger or equal | `<=`  `>=` |
+
+## Two conditions: AND, OR
+
+`AND` needs both to be true. `OR` needs at least one.
+
+<Run title="Cheap electronics (AND)">
+
+```sql
+SELECT name, category, price
+FROM products
+WHERE category = 'Electronics'
+  AND price < 1000;
+```
+
+</Run>
+
+<Run title="Books or Bags (OR)">
+
+```sql
+SELECT name, category
+FROM products
+WHERE category = 'Books'
+   OR category = 'Bags';
+```
+
+</Run>
+
+<Callout type="mistake" title="AND and OR in the same WHERE">
+`AND` is worked out **before** `OR`, like multiplication before addition. So `category = 'Books' OR category = 'Bags' AND price < 500` means "Books, or (Bags that cost under 500)", which is probably not what you wanted. When you mix them, add brackets: `(category = 'Books' OR category = 'Bags') AND price < 500`.
+</Callout>
+
+## A list, a range, a pattern
+
+`IN` is a shorter way to write many ORs on the same column.
+
+<Run title="Delhi or Pune (IN)">
+
+```sql
+SELECT name, city
+FROM customers
+WHERE city IN ('Delhi', 'Pune');
+```
+
+</Run>
+
+`BETWEEN` checks a range. Both ends are **included**. Dates are stored as text in the form `YYYY-MM-DD`, so they work with BETWEEN too.
+
+<Run title="Orders in October (BETWEEN)">
+
+```sql
+SELECT id, ordered_on, status
+FROM orders
+WHERE ordered_on BETWEEN '2024-10-01' AND '2024-10-31';
+```
+
+</Run>
+
+`LIKE` matches a pattern. `%` stands for "anything, any length", and `_` for exactly one character.
+
+<Run title="Names that start with S (LIKE)">
+
+```sql
+SELECT name
+FROM products
+WHERE name LIKE 'S%';
+```
+
+</Run>
+
+<Run title="Names that contain 'Pack' (LIKE)">
+
+```sql
+SELECT name
+FROM products
+WHERE name LIKE '%Pack%';
+```
+
+</Run>
+
+## Not
+
+Put `NOT` in front to flip a condition. For "everything except cancelled orders", `<>` is the simplest.
+
+<Run title="Orders that are not cancelled">
+
+```sql
+SELECT id, status
+FROM orders
+WHERE status <> 'cancelled';
+```
+
+</Run>
+
+<Callout type="why" title="Why this matters">
+`WHERE` is the line you will write most often in your whole career. It is also the one that matters most when you change data later: `UPDATE` and `DELETE` use the same `WHERE`, and forgetting it means changing every row.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Which line keeps only the customers from Mumbai?",
+      options: ["`WHERE city == 'Mumbai'`", "`WHERE city = Mumbai`", "`WHERE city = 'Mumbai'`", "`WHERE city IS Mumbai`"],
+      answer: 2,
+      why: "SQL uses one `=`, and text goes in single quotes. Without the quotes, SQL looks for a column called Mumbai.",
+    },
+    {
+      q: "A table has products costing 100, 200 and 300. How many rows does `WHERE price BETWEEN 100 AND 200` keep?",
+      options: ["0", "1", "2", "3"],
+      answer: 2,
+      why: "BETWEEN includes both ends, so 100 and 200 are kept. 300 is out of range.",
+    },
+    {
+      q: "What does `WHERE name LIKE '%a'` keep?",
+      options: ["Names that start with a", "Names that end with a", "Names that contain a", "Names that are exactly a"],
+      answer: 1,
+      why: "`%` stands for anything before the final `a`, so the name must end with it. The pattern `'a%'` would be names that start with a.",
+    },
+    {
+      q: "Which is the same as `city = 'Delhi' OR city = 'Pune' OR city = 'Kochi'`?",
+      options: [
+        "`city IN ('Delhi', 'Pune', 'Kochi')`",
+        "`city BETWEEN 'Delhi' AND 'Kochi'`",
+        "`city LIKE 'Delhi, Pune, Kochi'`",
+        "`city = ('Delhi', 'Pune', 'Kochi')`",
+      ],
+      answer: 0,
+      why: "IN checks a value against a list. It is shorter and easier to read than a row of ORs.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Customers from Mumbai" level="easy">
+
+Show the `name` and `city` of the customers who live in **Mumbai**.
+
+<Starter>
+
+```sql
+SELECT name, city
+FROM customers
+-- add a WHERE line
+;
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+SELECT name, city FROM customers WHERE city = 'Mumbai';
+```
+
+</Tests>
+
+<Hint>`WHERE` goes after `FROM`, and the city is text, so it needs single quotes.</Hint>
+
+<Solution>
+
+```sql
+SELECT name, city
+FROM customers
+WHERE city = 'Mumbai';
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Delhi or Pune" level="medium">
+
+Show the `name` and `city` of customers who live in **Delhi or Pune**. Use `IN`.
+
+<Starter>
+
+```sql
+-- name and city of customers in Delhi or Pune
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+SELECT name, city FROM customers WHERE city IN ('Delhi', 'Pune');
+```
+
+</Tests>
+
+<Hint>Put the cities in brackets, separated by commas: `IN ('…', '…')`.</Hint>
+
+<Solution>
+
+```sql
+SELECT name, city
+FROM customers
+WHERE city IN ('Delhi', 'Pune');
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Affordable electronics" level="medium">
+
+Show the `name` and `price` of products in the **Electronics** category that cost **less than ₹1000**.
+
+<Starter>
+
+```sql
+-- name and price of electronics under 1000
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+SELECT name, price FROM products WHERE category = 'Electronics' AND price < 1000;
+```
+
+</Tests>
+
+<Hint>You need two conditions at once. Join them with AND.</Hint>
+
+<Solution>
+
+```sql
+SELECT name, price
+FROM products
+WHERE category = 'Electronics'
+  AND price < 1000;
+```
+
+</Solution>
+
+</Task>
+
+<Task title="October orders that never arrived" level="hard">
+
+Show the `id` and `status` of orders placed in **October 2024** (from `'2024-10-01'` to `'2024-10-31'`) whose status is **not** `'delivered'`.
+
+<Starter>
+
+```sql
+-- id and status of October 2024 orders that are not delivered
+```
+
+</Starter>
+
+<Tests>
+
+```sql
+SELECT id, status FROM orders WHERE ordered_on BETWEEN '2024-10-01' AND '2024-10-31' AND status <> 'delivered';
+```
+
+</Tests>
+
+<Hint>Two conditions: a date range for `ordered_on`, and a "not equal" test for `status`.</Hint>
+
+<Hint>BETWEEN for the dates, `<>` for the status, joined with AND.</Hint>
+
+<Solution>
+
+```sql
+SELECT id, status
+FROM orders
+WHERE ordered_on BETWEEN '2024-10-01' AND '2024-10-31'
+  AND status <> 'delivered';
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+- `WHERE condition` keeps only the rows for which the condition is true. It goes after `FROM`.
+- Use one `=` to compare, `<>` for "not equal", and single quotes around text.
+- `AND` needs both conditions, `OR` needs one. Add brackets when you mix them.
+- `IN (…)` checks a list, `BETWEEN a AND b` checks a range (ends included), `LIKE` checks a pattern with `%`.
+</Callout>

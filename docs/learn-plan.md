@@ -65,6 +65,23 @@ three tasks (the hard one has a speed test), and an "In short" recap.
 The two lessons in "Solving problems" differ on purpose: one is a pattern quiz, the other is ten problems
 with the method hidden.
 
+## SQL syllabus
+
+SQL is its own language, so the track has one variant (`sql`) and no Python/JavaScript switch.
+The code runs in the browser with sql.js (SQLite as WebAssembly, about 1 MB from the jsDelivr CDN, loaded only on SQL lessons).
+All lessons share one sample online shop (`customers`, `products`, `orders`, `order_items`, `employees`).
+
+| # | Module | Status |
+|---|---|---|
+| 1 | Reading data: first query, WHERE, sorting and limits | ✅ 3 lessons written. Still to write: NULLs and the project "the shop owner's report" (the free project) |
+| 2 | Summarising: aggregates, GROUP BY, HAVING, dates and text + project: sales dashboard | outline only |
+| 3 | Combining tables: keys, INNER JOIN, LEFT JOIN, many tables and self joins + project: order history | outline only |
+| 4 | Changing data: INSERT, UPDATE and DELETE, CREATE TABLE + project: library database | outline only |
+| 5 | Harder questions: subqueries, CTEs, window functions, CASE + project: customer ranking | outline only |
+| 6 | Design and speed: table design, indexes and EXPLAIN, interview questions | outline only |
+
+Projects after the first are Premium (`premium: true` in `track.ts`), same as the ML track.
+
 ## Phases
 
 | Phase | What ships | Status |
@@ -74,6 +91,7 @@ with the method hidden.
 | **3. ML content** | Finish module 1 and its project, then modules 2–4. Matplotlib output in the Python runner | lessons done: modules 1–4 and their projects. Matplotlib output still to do |
 | **4. Retention** | Spaced review of key terms and missed questions, placement check, roadmap view, glossary with hover definitions | |
 | **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | all 12 modules written: 26 lessons open |
+| **5b. SQL path** | `sql` variant, sql.js worker, checker that compares query results, 3 lessons of module 1 | module 1 started: see "SQL syllabus" |
 | **6. Extras** | Course channels in the community room, certificates, optional AI tutor (paid API, off by default) | course channels done: `@ml` / `@dsa` tags, a preview on each course page, lessons link there with their name filled in |
 
 ## How progress is saved (Phase 2)

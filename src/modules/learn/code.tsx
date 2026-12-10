@@ -1,15 +1,19 @@
 import { classHighlighter, highlightCode } from "@lezer/highlight";
 import { parser as jsParser } from "@lezer/javascript";
 import { parser as pyParser } from "@lezer/python";
+import { SQLite, sql } from "@codemirror/lang-sql";
 import { isValidElement, type ReactNode } from "react";
 import type { VariantId } from "./learn.types";
 
-/** "py" | "python" → python, "js" | "javascript" → javascript, anything else → null */
+const sqlParser = sql({ dialect: SQLite }).language.parser;
+
+/** "py" | "python" → python, "js" | "javascript" → javascript, "sql" → sql, anything else → null */
 export function normalizeLang(lang: string | undefined | null): VariantId | null {
   if (!lang) return null;
   const l = lang.toLowerCase();
   if (l === "py" || l === "python") return "python";
   if (l === "js" || l === "javascript" || l === "jsx") return "javascript";
+  if (l === "sql") return "sql";
   return null;
 }
 
@@ -20,7 +24,7 @@ export function normalizeLang(lang: string | undefined | null): VariantId | null
 export function highlight(code: string, lang: string | undefined | null): ReactNode[] {
   const variant = normalizeLang(lang);
   if (!variant) return [code];
-  const parser = variant === "python" ? pyParser : jsParser;
+  const parser = variant === "python" ? pyParser : variant === "sql" ? sqlParser : jsParser;
   const out: ReactNode[] = [];
   let line: ReactNode[] = [];
   let key = 0;
