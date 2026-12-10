@@ -85,8 +85,9 @@ export default async function AdminStepstackPage() {
         <FreemiumSwitch on={o.freemium} save={setStepstackFreemiumAction} />
       </section>
 
-      <section aria-label="Totals" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section aria-label="Totals" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Stat label="Connected" value={o.connected} hint="Neo accounts" />
+        <Stat label="Syncing" value={o.syncing} hint="synced at least once" />
         <Stat label="Active" value={o.activeWeek} hint="seen in the last 7 days" />
         <Stat label="Premium" value={o.premium} hint="paid plan running" />
         <Stat label="Revenue" value={formatRupees(o.revenuePaise / 100)} hint="StepStack orders" />

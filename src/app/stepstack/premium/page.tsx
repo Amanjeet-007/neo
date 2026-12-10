@@ -20,6 +20,7 @@ export const metadata: Metadata = pageSeo({
 
 /** What Premium adds in the extension. Keep in step with what the extension actually unlocks. */
 const FEATURES = [
+  "Sync roadmaps, notes and tasks across your browsers",
   "Turn a YouTube playlist into a roadmap",
   "Notes summary and flashcards from your notes",
   "Smart reminders that learn when you study",

@@ -11,6 +11,7 @@ import { SettingsRepository } from "@/modules/theme/theme.repository";
 import { UsersRepository } from "@/modules/users/users.repository";
 import { bestActive, decideEntitlement, NEO_LIFETIME_BONUS_DAYS } from "./stepstack.entitlement";
 import { StepstackRepository } from "./stepstack.repository";
+import { StepstackSyncRepository } from "./stepstack.sync.repository";
 import type {
   AdminStepstackPayment,
   AdminStepstackUser,
@@ -20,6 +21,8 @@ import type {
   StepstackOverview,
   StepstackPublicConfig,
   StepstackToken,
+  SyncRoadmapRow,
+  SyncSnapshot,
 } from "./stepstack.types";
 
 /** site_settings key: "1" = the extension's free limits are on. */
@@ -58,12 +61,38 @@ const checkInSchema = z
       .optional(),
   });
 
+/** Sizes the sync accepts: big enough for years of notes, small enough to keep a request under Vercel's 4.5 MB. */
+const MAX_ROADMAP_CHARS = 500_000;
+const MAX_STATE_CHARS = 3_000_000;
+const jsonChars = (v: unknown) => JSON.stringify(v).length;
+
+const pushSchema = z.object({
+  roadmaps: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        data: z.record(z.string(), z.unknown()).refine((d) => jsonChars(d) <= MAX_ROADMAP_CHARS, "Roadmap too large."),
+        updated_at: z.number().int().min(0).max(1e14),
+        deleted: z.boolean(),
+      }),
+    )
+    .max(500)
+    .default([]),
+  state: z
+    .object({
+      data: z.record(z.string(), z.unknown()).refine((d) => jsonChars(d) <= MAX_STATE_CHARS, "Too much data."),
+      baseVersion: z.number().int().min(0),
+    })
+    .optional(),
+});
+
 export class StepstackService {
   constructor(
     private readonly repo: StepstackRepository,
     private readonly billing: BillingService,
     private readonly users: UsersRepository,
     private readonly settings: SettingsRepository,
+    private readonly sync: StepstackSyncRepository,
   ) {}
 
   // ── Connecting the extension (OAuth-style code flow with PKCE) ────────────
@@ -227,7 +256,62 @@ export class StepstackService {
 
   private async connectedUser(userId: string): Promise<ConnectedUser> {
     const person = await this.repo.person(userId);
-    return { name: person?.name ?? "Neo user", email: person?.email ?? null, image: person?.image ?? null };
+    return { id: userId, name: person?.name ?? "Neo user", email: person?.email ?? null, image: person?.image ?? null };
+  }
+
+  // ── Sync (roadmaps, notes, tasks, cards… across browsers) ──────────────────
+
+  /** Sync is part of Premium while the free limits are on; when they are off it is free like everything else. */
+  private async assertSyncAllowed(userId: string): Promise<void> {
+    if (!(await this.freemiumOn())) return;
+    if ((await this.entitlementFor(userId)).plan !== "pro") {
+      throw new AppError("Sync across browsers is a StepStack Premium feature.", 403);
+    }
+  }
+
+  /** Everything this person synced. The extension merges it with what the browser has. */
+  async pull(token: StepstackToken): Promise<SyncSnapshot> {
+    await this.assertSyncAllowed(token.user_id);
+    const [roadmaps, state] = await Promise.all([this.sync.roadmaps(token.user_id), this.sync.state(token.user_id)]);
+    this.repo
+      .updateAccount(token.user_id, { last_seen_at: new Date().toISOString() })
+      .catch((e) => console.error("[stepstack] could not note the visit", e));
+    return { userId: token.user_id, roadmaps: roadmaps.map((r) => ({ ...r, updated_at: Number(r.updated_at) })), state };
+  }
+
+  /**
+   * Saves what the extension merged. A roadmap is written only when it is newer than the stored one.
+   * The rest is written only if nobody else wrote since the version the extension merged from;
+   * otherwise 409, and the extension merges again.
+   */
+  async push(token: StepstackToken, input: unknown): Promise<{ version: number | null }> {
+    await this.assertSyncAllowed(token.user_id);
+    const parsed = pushSchema.safeParse(input);
+    if (!parsed.success) throw new AppError("The sync data could not be read.", 400);
+    const { roadmaps, state } = parsed.data;
+
+    if (roadmaps.length > 0) {
+      const stored = await this.sync.roadmapTimes(token.user_id, roadmaps.map((r) => r.id));
+      const newer: SyncRoadmapRow[] = roadmaps
+        .filter((r) => r.updated_at >= (stored.get(r.id) ?? -1))
+        // A deleted roadmap only needs to be remembered as deleted.
+        .map((r) => (r.deleted ? { ...r, data: {} } : r));
+      await this.sync.upsertRoadmaps(token.user_id, newer);
+    }
+
+    if (!state) return { version: null };
+    if (state.baseVersion === 0) {
+      if (await this.sync.insertState(token.user_id, state.data)) return { version: 1 };
+      throw new AppError("Another browser synced at the same time. Merging again.", 409);
+    }
+    const version = await this.sync.updateState(token.user_id, state.data, state.baseVersion);
+    if (version === null) throw new AppError("Another browser synced at the same time. Merging again.", 409);
+    return { version };
+  }
+
+  /** "Delete synced data": everything on Neo goes; each browser keeps its own copy. */
+  async deleteSynced(token: StepstackToken): Promise<void> {
+    await this.sync.deleteAll(token.user_id);
   }
 
   // ── Admin ─────────────────────────────────────────────────────────────────
@@ -235,13 +319,14 @@ export class StepstackService {
   /** Everyone who connected StepStack or bought StepStack Premium, for the admin StepStack tab. */
   async overview(): Promise<StepstackOverview> {
     const weekAgo = new Date(Date.now() - 7 * DAY_MS).toISOString();
-    const [accounts, connected, activeWeek, paid, devices, freemium] = await Promise.all([
+    const [accounts, connected, activeWeek, paid, devices, freemium, syncing] = await Promise.all([
       this.repo.listAccounts(ADMIN_LIST_LIMIT),
       this.repo.countAccounts(),
       this.repo.countAccounts(weekAgo),
       this.billing.paidPurchases("stepstack"),
       this.repo.deviceCounts(),
       this.freemiumOn(),
+      this.sync.countSyncing().catch(() => 0), // 0 until migration 0008 is run
     ]);
 
     const accountIds = new Set(accounts.map((a) => a.user_id));
@@ -294,6 +379,7 @@ export class StepstackService {
     return {
       freemium,
       connected,
+      syncing,
       activeWeek,
       premium,
       revenuePaise: paid.reduce((sum, p) => sum + p.amount_paise, 0),
@@ -305,5 +391,11 @@ export class StepstackService {
 
 export const stepstackService = () => {
   const db = getAdminClient();
-  return new StepstackService(new StepstackRepository(db), billingService(), new UsersRepository(db), new SettingsRepository(db));
+  return new StepstackService(
+    new StepstackRepository(db),
+    billingService(),
+    new UsersRepository(db),
+    new SettingsRepository(db),
+    new StepstackSyncRepository(db),
+  );
 };

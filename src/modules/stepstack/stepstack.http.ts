@@ -12,7 +12,7 @@ export const TOKEN_HEADER = "x-stepstack-token";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, X-StepStack-Token",
   "Access-Control-Max-Age": "86400",
 };
@@ -37,10 +37,12 @@ export function errorResponse(e: unknown): Response {
   return json({ error: "Something went wrong. Please try again." }, 500);
 }
 
-/** The request body as JSON, or {} when there is none or it is not JSON. Bodies are small. */
-export async function readJson(req: Request): Promise<unknown> {
+/** The request body as JSON, or {} when there is none. Most bodies are small; sync passes a larger limit. */
+export async function readJson(req: Request, maxChars = 20_000): Promise<unknown> {
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (declared > maxChars * 4) throw new AppError("Request too large.", 413);
   const text = await req.text();
-  if (text.length > 20_000) throw new AppError("Request too large.", 413);
+  if (text.length > maxChars) throw new AppError("Too much data in one request.", 413);
   if (!text.trim()) return {};
   try {
     return JSON.parse(text);

@@ -60,8 +60,20 @@ export type StepstackPublicConfig = {
   plans: { id: PlanId; name: string; price: number; listPrice: number | null; months: number | null }[];
 };
 
-/** Who the token belongs to, for the extension's account screen. */
-export type ConnectedUser = { name: string; email: string | null; image: string | null };
+/**
+ * Who the token belongs to, for the extension's account screen. `id` lets the extension notice
+ * that a different account logged in on a browser that already synced with another one.
+ */
+export type ConnectedUser = { id: string; name: string; email: string | null; image: string | null };
+
+/** One synced roadmap. `updated_at` is the extension's clock in ms; `data` is the roadmap itself. */
+export type SyncRoadmapRow = { id: string; data: Record<string, unknown>; updated_at: number; deleted: boolean };
+
+/** The synced document with everything else (notes, tasks, cards, ...). */
+export type SyncState = { data: Record<string, unknown>; version: number };
+
+/** What GET /api/stepstack/sync answers. */
+export type SyncSnapshot = { userId: string; roadmaps: SyncRoadmapRow[]; state: SyncState | null };
 
 /** The connect page's request, after checking. */
 export type ConnectRequest = { redirectUri: string; state: string; codeChallenge: string };
@@ -93,6 +105,8 @@ export type AdminStepstackPayment = {
 export type StepstackOverview = {
   freemium: boolean;
   connected: number;
+  /** People who synced at least once. */
+  syncing: number;
   activeWeek: number;
   premium: number;
   revenuePaise: number;
