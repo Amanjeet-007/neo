@@ -3,7 +3,7 @@ import type { ChatMessage } from "./chat.types";
 
 const TABLE = "chat_messages";
 
-export type NewChatMessage = Omit<ChatMessage, "id" | "created_at" | "is_pinned">;
+export type NewChatMessage = Omit<ChatMessage, "id" | "created_at" | "is_pinned" | "edited_at">;
 
 export class ChatRepository extends BaseRepository {
   /** Newest page, returned oldest → newest for rendering. */
@@ -53,6 +53,17 @@ export class ChatRepository extends BaseRepository {
   async setPinned(id: string, is_pinned: boolean): Promise<ChatMessage> {
     return this.unwrap(
       await this.db.from(TABLE).update({ is_pinned }).eq("id", id).select("*").single(),
+    );
+  }
+
+  async updateContent(id: string, content: string, mentions: string[]): Promise<ChatMessage> {
+    return this.unwrap(
+      await this.db
+        .from(TABLE)
+        .update({ content, mentions, edited_at: new Date().toISOString() })
+        .eq("id", id)
+        .select("*")
+        .single(),
     );
   }
 

@@ -27,11 +27,16 @@ export class ChatService {
     return this.reader.listPinned();
   }
 
-  async post(viewer: Viewer, input: { content: string; replyTo?: string | null }) {
-    const content = input.content.replace(/\r\n/g, "\n").trim();
+  /** Trims the text and rejects empty or too long messages. */
+  private clean(raw: string): string {
+    const content = raw.replace(/\r\n/g, "\n").trim();
     if (!content) throw new AppError("Message is empty.");
-    if (content.length > CHAT_MAX_LENGTH)
-      throw new AppError(`Max ${CHAT_MAX_LENGTH} characters.`);
+    if (content.length > CHAT_MAX_LENGTH) throw new AppError(`Max ${CHAT_MAX_LENGTH} characters.`);
+    return content;
+  }
+
+  async post(viewer: Viewer, input: { content: string; replyTo?: string | null }) {
+    const content = this.clean(input.content);
 
     if (!viewer.isAdmin) {
       const last = await this.writer.lastByUser(viewer.id);
@@ -56,6 +61,16 @@ export class ChatService {
       mentions,
       reply_to: replyTo,
     });
+  }
+
+  /** Only the author can change a message (not even an admin), so nobody is made to say something new. */
+  async edit(viewer: Viewer, id: string, raw: string) {
+    const content = this.clean(raw);
+    const msg = await this.writer.findById(id);
+    if (!msg) throw new AppError("This message no longer exists.", 404);
+    if (msg.user_id !== viewer.id) throw new AppError("You can only edit your own messages.", 403);
+    if (msg.content === content) return msg;
+    return this.writer.updateContent(id, content, await this.resolveMentions(content));
   }
 
   async remove(viewer: Viewer, id: string) {

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { Viewer } from "@/modules/auth/auth.types";
 import {
   deleteMessageAction,
+  editMessageAction,
   loadOlderAction,
   pinMessageAction,
   sendMessageAction,
@@ -149,6 +150,16 @@ export function ChatRoom({ initialMessages, initialPinned, topics, viewer, activ
     setPinned((prev) => prev.filter((x) => x.id !== m.id));
   }
 
+  /** Returns an error text, or null when the new text was saved. */
+  async function edit(m: ChatMessage, content: string): Promise<string | null> {
+    const res = await editMessageAction(m.id, content);
+    if (!res.ok) return res.error;
+    if (matchesFilter(res.data)) upsert(res.data);
+    else setMessages((prev) => prev.filter((x) => x.id !== m.id)); // it no longer mentions this channel
+    syncPinned(res.data);
+    return null;
+  }
+
   async function togglePin(m: ChatMessage) {
     const res = await pinMessageAction(m.id, !m.is_pinned);
     if (!res.ok) return setError(res.error);
@@ -271,6 +282,7 @@ export function ChatRoom({ initialMessages, initialPinned, topics, viewer, activ
                   topicsBySlug={topicsBySlug}
                   onReply={setReplyTo}
                   onDelete={remove}
+                  onEdit={edit}
                   onPin={togglePin}
                 />
               );

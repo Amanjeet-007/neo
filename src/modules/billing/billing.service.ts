@@ -105,6 +105,11 @@ export class BillingService {
     await this.repo.markPaid(purchase.razorpay_order_id, paymentId, expiryFor(purchase.plan));
   }
 
+  /** All paid purchases, for the admin Users tab. */
+  paidPurchases() {
+    return this.repo.listPaid();
+  }
+
   hasPremium(userId: string): Promise<boolean> {
     return this.repo.hasActive(userId);
   }

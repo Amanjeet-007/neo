@@ -50,6 +50,17 @@ export class BillingRepository extends BaseRepository {
     return { plan: best.plan, amountPaise: best.amount_paise, paidAt: best.paid_at, expiresAt: best.expires_at };
   }
 
+  /** Every paid purchase, newest first. For the admin Users tab. */
+  async listPaid(): Promise<Pick<Purchase, "user_id" | "plan" | "amount_paise" | "paid_at" | "expires_at">[]> {
+    return this.unwrap(
+      await this.db
+        .from("purchases")
+        .select("user_id, plan, amount_paise, paid_at, expires_at")
+        .eq("status", "paid")
+        .order("paid_at", { ascending: false }),
+    );
+  }
+
   /** Is there a paid purchase that has not run out? */
   async hasActive(userId: string): Promise<boolean> {
     const rows = this.unwrap(

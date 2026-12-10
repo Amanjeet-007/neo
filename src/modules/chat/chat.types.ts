@@ -20,6 +20,8 @@ export type ChatMessage = {
   reply_to: string | null;
   is_pinned: boolean;
   created_at: string;
+  /** Set when the author changed the text after posting. */
+  edited_at: string | null;
 };
 
 export const CHAT_MAX_LENGTH = 2000;

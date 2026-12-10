@@ -21,6 +21,17 @@ export async function sendMessageAction(
   }
 }
 
+export async function editMessageAction(id: string, content: string): Promise<ActionResult<ChatMessage>> {
+  try {
+    const viewer = await authService.requireUser();
+    const msg = await chatService().edit(viewer, id, content);
+    revalidateTag(CHAT_TAG, { expire: 0 }); // previews must not keep showing the old text
+    return ok(msg);
+  } catch (e) {
+    return toResult(e);
+  }
+}
+
 export async function deleteMessageAction(id: string): Promise<ActionResult<null>> {
   try {
     const viewer = await authService.requireUser();

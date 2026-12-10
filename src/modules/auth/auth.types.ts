@@ -8,6 +8,16 @@ export type Profile = {
   isAdmin: boolean;
 };
 
+/** A person as stored for the admin Users tab. Contains the email, so it never goes to other visitors. */
+export type IdentityRecord = {
+  id: string;
+  name: string;
+  email: string | null;
+  image: string | null;
+  is_admin: boolean;
+  joined_at: string;
+};
+
 export type Viewer = {
   id: string;
   name: string;
