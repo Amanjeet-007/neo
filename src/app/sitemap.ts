@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { publicEnv } from "@/config/env";
+import { legalLinks } from "@/config/legal";
 import { learnCatalog } from "@/modules/learn/learn.catalog";
 import { projectService } from "@/modules/projects/project.service";
 
@@ -14,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const tracks = learnCatalog.tracks().filter((t) => t.status === "available");
 
   return [
-    ...["/", "/learn", "/projects", "/community"].map(page),
+    ...["/", "/learn", "/projects", "/community", ...legalLinks.map((l) => l.href)].map(page),
     ...tracks.map((t) => page(`/learn/${t.slug}`)),
     ...learnCatalog.lessonParams().map((p) => page(`/learn/${p.track}/${p.variant}/${p.lesson}`)),
     ...projects.map((p) => page(`/projects/${p.slug}`)),
