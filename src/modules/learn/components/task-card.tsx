@@ -162,6 +162,13 @@ export function TaskCard({
         </div>
       </div>
 
+      <OutputPanel
+        output={runner.output}
+        status={runner.status}
+        running={runner.running}
+        empty="Write your code, then press Check (or Ctrl + Enter)."
+      />
+
       {hintsShown > 0 && (
         <ol className="space-y-2 border-t border-border bg-accent-soft/40 px-5 py-3 text-sm">
           {hints.slice(0, hintsShown).map((hint, i) => (
@@ -185,12 +192,6 @@ export function TaskCard({
         </div>
       )}
 
-      <OutputPanel
-        output={runner.output}
-        status={runner.status}
-        running={runner.running}
-        empty="Write your code, then press Check (or Ctrl + Enter)."
-      />
     </section>
   );
 }

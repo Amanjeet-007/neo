@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         {/* Colours picked in Admin → Theme. */}
         <style>{themeCss(theme)}</style>
-        <ClerkProvider appearance={clerkAppearance}>
+        <ClerkProvider appearance={clerkAppearance(theme.light.accent)}>
           <Providers>
             <SiteHeader />
             <main className="flex-1">{children}</main>

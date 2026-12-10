@@ -45,18 +45,10 @@ export function TryIt({
 
   return (
     <div className="not-prose my-6 overflow-hidden rounded-2xl border border-border bg-surface" onPointerEnter={warmIfNeeded}>
-      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
-        <span className="label-mono truncate">
+      <div className="border-b border-border px-4 py-2">
+        <span className="label-mono block truncate">
           <span className="text-accent">●</span> {title ?? "Try it"} · {VARIANTS[lang].label}
         </span>
-        <div className="flex items-center gap-1.5">
-          <Button variant="ghost" size="sm" onClick={reset} aria-label="Reset code">
-            <RotateCcw size={13} /> <span className="hidden sm:inline">Reset</span>
-          </Button>
-          <Button size="sm" onClick={run} disabled={runner.running}>
-            <Play size={13} /> Run
-          </Button>
-        </div>
       </div>
       <CodeEditor
         key={version}
@@ -70,6 +62,14 @@ export function TryIt({
         onRun={run}
         onFocus={warmIfNeeded}
       />
+      <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
+        <Button size="sm" onClick={run} disabled={runner.running}>
+          <Play size={13} /> Run
+        </Button>
+        <Button variant="ghost" size="sm" onClick={reset} aria-label="Reset code">
+          <RotateCcw size={13} /> <span className="hidden sm:inline">Reset</span>
+        </Button>
+      </div>
       <OutputPanel output={runner.output} status={runner.status} running={runner.running} />
     </div>
   );
