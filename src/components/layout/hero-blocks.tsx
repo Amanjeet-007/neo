@@ -24,11 +24,13 @@ const tone = (column: number) =>
         ? "fill-fg/15 stroke-fg/30"
         : "fill-fg/[0.03] stroke-fg/20";
 
-export function HeroBlocks({ className }: { className?: string }) {
+/** `flip` mirrors the array, so the tall columns sit on the left and fall away to the right. */
+export function HeroBlocks({ className, flip = false }: { className?: string; flip?: boolean }) {
+  const at = (column: number) => (flip ? HEIGHTS.length - 1 - column : column);
   return (
     <svg
       viewBox={`-1 -1 ${WIDTH + 2} ${HEIGHT + 2}`}
-      preserveAspectRatio="xMaxYMax meet"
+      preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
       className={cn("pointer-events-none select-none", className)}
     >
@@ -36,14 +38,14 @@ export function HeroBlocks({ className }: { className?: string }) {
         Array.from({ length: height }, (_, row) => (
           <rect
             key={`${column}-${row}`}
-            x={column * STEP}
+            x={at(column) * STEP}
             y={HEIGHT - BLOCK - row * STEP}
             width={BLOCK}
             height={BLOCK}
             rx={3}
             className={cn("hero-block", tone(column))}
             // Columns build up from left to right, bottom block first.
-            style={{ animationDelay: `${column * 45 + row * 30}ms` }}
+            style={{ animationDelay: `${at(column) * 45 + row * 30}ms` }}
           />
         )),
       )}
@@ -53,7 +55,7 @@ export function HeroBlocks({ className }: { className?: string }) {
       ].map(([label, column]) => (
         <text
           key={label}
-          x={Number(column) * STEP + BLOCK / 2}
+          x={at(Number(column)) * STEP + BLOCK / 2}
           y={HEIGHT - HEIGHTS[Number(column)] * STEP - 4}
           textAnchor="middle"
           className="hero-block fill-accent font-pixel text-[15px]"
@@ -66,13 +68,19 @@ export function HeroBlocks({ className }: { className?: string }) {
   );
 }
 
-/** A hero section with the block array: beside the text on wide screens, under it on small ones. */
+/** A centred hero with a block array on each side (the left one mirrored): above and below the text on small screens, flanking it on wide ones. */
 export function Hero({ children }: { children: React.ReactNode }) {
   return (
     <section className="relative overflow-hidden border-b border-border">
       <div className="relative mx-auto w-full max-w-6xl">
         {children}
-        <HeroBlocks className="mx-auto -mt-6 block h-28 w-full px-4 sm:h-36 xl:absolute xl:right-6 xl:bottom-0 xl:mt-0 xl:h-72 xl:w-80 xl:px-0" />
+        <div className="-mt-6 flex justify-center gap-3 px-4 xl:contents">
+          <HeroBlocks
+            flip
+            className="pointer-events-none block h-28 min-w-0 flex-1 select-none sm:h-36 xl:absolute xl:bottom-0 xl:left-6 xl:h-56 xl:w-64 xl:flex-none"
+          />
+          <HeroBlocks className="block h-28 min-w-0 flex-1 sm:h-36 xl:absolute xl:right-6 xl:bottom-0 xl:h-56 xl:w-64 xl:flex-none" />
+        </div>
       </div>
     </section>
   );

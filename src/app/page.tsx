@@ -1,4 +1,4 @@
-import { ArrowRight, MessageSquare } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import { Hero } from "@/components/layout/hero-blocks";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container, EmptyState, SectionHeading } from "@/components/ui/container";
 import { publicEnv } from "@/config/env";
 import { siteConfig } from "@/config/site";
+import { learnCatalog } from "@/modules/learn/learn.catalog";
 import { ProjectCard, ProjectGrid } from "@/modules/projects/components/project-card";
 import { projectService } from "@/modules/projects/project.service";
 
@@ -32,7 +33,7 @@ export default async function HomePage() {
   const [all, featured] = await Promise.all([projects.list(), projects.featured(2)]);
   const featuredIds = new Set(featured.map((p) => p.id));
   const rest = all.filter((p) => !featuredIds.has(p.id));
-  const kinds = new Set(all.map((p) => p.kind)).size;
+  const tracks = learnCatalog.tracks().length;
 
   return (
     <>
@@ -59,21 +60,21 @@ export default async function HomePage() {
       />
       {/* ── Hero ── */}
       <Hero>
-        <Container className="py-20 sm:py-28">
+        <Container className="py-20 text-center sm:py-28">
           <p className="label-mono mb-5">
-            <span className="text-accent">●</span> {all.length} {all.length === 1 ? "project" : "projects"} · {kinds} {kinds === 1 ? "platform" : "platforms"}
+            <span className="text-accent">●</span> {tracks} learning {tracks === 1 ? "path" : "paths"} · {all.length}{" "}
+            {all.length === 1 ? "project" : "projects"}
           </p>
-          <h1 className="max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-            Things I build,{" "}
-            <span className="font-pixel text-accent">in the open.</span>
+          <h1 className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+            Learn it. <span className="font-pixel text-accent">Build it.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-muted">{siteConfig.description}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/projects" size="lg">
-              Browse projects <ArrowRight size={18} />
+          <p className="mx-auto mt-6 max-w-xl text-lg text-muted">{siteConfig.description}</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <ButtonLink href="/learn" size="lg">
+              Start learning <ArrowRight size={18} />
             </ButtonLink>
-            <ButtonLink href="/community" size="lg" variant="secondary">
-              <MessageSquare size={18} /> Join the community
+            <ButtonLink href="/projects" size="lg" variant="secondary">
+              Browse projects
             </ButtonLink>
           </div>
         </Container>

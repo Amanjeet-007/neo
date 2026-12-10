@@ -33,18 +33,18 @@ export default function LearnPage() {
   return (
     <>
       <Hero>
-        <Container className="py-14 sm:py-24">
+        <Container className="py-14 text-center sm:py-24">
           <p className="label-mono mb-5">
             <span className="text-accent">●</span> Free · runs in your browser · no setup
           </p>
-          <h1 className="max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+          <h1 className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
             Learn by <span className="font-pixel text-accent">doing.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-muted">
+          <p className="mx-auto mt-6 max-w-xl text-lg text-muted">
             Learning paths for AI, machine learning, problem solving and data. Pick Python or JavaScript where there
             is a choice, understand the words, run the code, then prove it with practice.
           </p>
-          <div className="mt-8">
+          <div className="mt-8 flex justify-center">
             <ButtonLink href="/learn/me" variant="secondary">
               <BarChart3 size={16} /> My progress
             </ButtonLink>
