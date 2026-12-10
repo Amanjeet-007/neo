@@ -307,7 +307,7 @@ function PathList({ progress, tracks }: { progress: LearnProgress; tracks: Track
 
           return (
             <li key={track.slug} className="rounded-3xl border border-border bg-surface p-5 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
                 <div className="min-w-0">
                   <Link href={`/learn/${track.slug}`} className="text-lg font-semibold tracking-tight hover:text-accent">
                     {track.title}
@@ -317,8 +317,11 @@ function PathList({ progress, tracks }: { progress: LearnProgress; tracks: Track
                   </p>
                 </div>
                 {target && targetTitle && (
-                  <ButtonLink href={`/learn/${track.slug}/${variant}/${target}`} size="sm">
-                    {done === 0 && !last ? "Start" : "Continue"}: {targetTitle} <ArrowRight size={14} />
+                  <ButtonLink href={`/learn/${track.slug}/${variant}/${target}`} size="sm" className="max-w-full">
+                    <span className="min-w-0 truncate">
+                      {done === 0 && !last ? "Start" : "Continue"}: {targetTitle}
+                    </span>
+                    <ArrowRight size={14} className="shrink-0" />
                   </ButtonLink>
                 )}
               </div>

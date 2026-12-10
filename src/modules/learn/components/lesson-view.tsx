@@ -51,7 +51,7 @@ export async function LessonView({ track, lesson, variant }: { track: Track; les
         }}
       />
       <VisitTracker track={track.slug} lesson={lesson.slug} />
-      <div className="grid gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-14">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-14">
         <aside className="hidden lg:block">
           <div className="sticky top-24 max-h-[calc(100vh-8rem)] scrollbar-none fade-bottom overflow-y-auto pb-16">
             <Link href={`/learn/${track.slug}`} className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">

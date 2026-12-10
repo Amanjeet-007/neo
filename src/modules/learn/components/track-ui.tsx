@@ -83,11 +83,12 @@ export function TrackStart({ track }: { track: Track }) {
           <p className="mt-2 text-xs text-muted">Same ideas, different code. You can switch any time.</p>
         </div>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         {last && lastTitle ? (
           <>
-            <ButtonLink href={`/learn/${track.slug}/${variant}/${last}`} size="lg">
-              Continue: {lastTitle} <ArrowRight size={18} />
+            <ButtonLink href={`/learn/${track.slug}/${variant}/${last}`} size="lg" className="max-w-full">
+              <span className="min-w-0 truncate">Continue: {lastTitle}</span>
+              <ArrowRight size={18} className="shrink-0" />
             </ButtonLink>
             <ButtonLink href={`/learn/${track.slug}/${variant}/${first}`} size="lg" variant="secondary">
               Start from the beginning

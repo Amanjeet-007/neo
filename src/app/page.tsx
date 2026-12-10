@@ -68,7 +68,7 @@ export default async function HomePage() {
           <h1 className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
             Learn it. <span className="font-pixel text-accent">Build it.</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-muted">{siteConfig.description}</p>
+          <p className="mx-auto mt-6 max-w-xl text-balance text-lg text-muted">{siteConfig.description}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <ButtonLink href="/learn" size="lg">
               Start learning <ArrowRight size={18} />

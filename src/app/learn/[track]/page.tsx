@@ -64,7 +64,7 @@ export default async function TrackPage({ params }: PageProps<"/learn/[track]">)
           <Link href="/learn" className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
             <ArrowLeft size={14} /> All paths
           </Link>
-          <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[1.3fr_1fr]">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={available ? "accent" : "neutral"}>{available ? track.category : "Coming soon"}</Badge>

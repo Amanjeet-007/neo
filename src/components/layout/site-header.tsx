@@ -1,4 +1,4 @@
-import { GraduationCap, LayoutGrid, MessageSquare, type LucideIcon } from "lucide-react";
+import { BrainCircuit, LayoutGrid, MessageSquare, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Container } from "../ui/container";
@@ -7,7 +7,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 // Below `sm` the nav shows icons only, so the header fits on 360px phones.
 const NAV_ICONS: Partial<Record<string, LucideIcon>> = {
-  "/learn": GraduationCap,
+  "/learn": BrainCircuit,
   "/projects": LayoutGrid,
   "/community": MessageSquare,
 };

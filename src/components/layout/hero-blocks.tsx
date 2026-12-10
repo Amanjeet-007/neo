@@ -68,19 +68,17 @@ export function HeroBlocks({ className, flip = false }: { className?: string; fl
   );
 }
 
-/** A centred hero with a block array on each side (the left one mirrored): above and below the text on small screens, flanking it on wide ones. */
+/** A centred hero with a block array in each bottom corner of the screen (the left one mirrored): under the text on small screens. */
 export function Hero({ children }: { children: React.ReactNode }) {
   return (
     <section className="relative overflow-hidden border-b border-border">
-      <div className="relative mx-auto w-full max-w-6xl">
-        {children}
-        <div className="-mt-6 flex justify-center gap-3 px-4 xl:contents">
-          <HeroBlocks
-            flip
-            className="pointer-events-none block h-28 min-w-0 flex-1 select-none sm:h-36 xl:absolute xl:bottom-0 xl:left-6 xl:h-56 xl:w-64 xl:flex-none"
-          />
-          <HeroBlocks className="block h-28 min-w-0 flex-1 sm:h-36 xl:absolute xl:right-6 xl:bottom-0 xl:h-56 xl:w-64 xl:flex-none" />
-        </div>
+      <div className="relative mx-auto w-full max-w-6xl">{children}</div>
+      <div className="-mt-6 flex justify-center gap-3 px-4 xl:contents">
+        <HeroBlocks
+          flip
+          className="block h-28 min-w-0 flex-1 sm:h-36 xl:absolute xl:bottom-0 xl:left-0 xl:h-56 xl:w-64 xl:flex-none"
+        />
+        <HeroBlocks className="block h-28 min-w-0 flex-1 sm:h-36 xl:absolute xl:right-0 xl:bottom-0 xl:h-56 xl:w-64 xl:flex-none" />
       </div>
     </section>
   );

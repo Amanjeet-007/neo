@@ -38,40 +38,44 @@ export default async function ProfilePage() {
 
   return (
     <Container className="max-w-5xl py-10 sm:py-14">
-      <section className="flex flex-wrap items-center gap-5 rounded-3xl border border-border bg-surface p-5 sm:p-7">
-        {profile.image ? (
-          <img src={profile.image} alt="" width={80} height={80} className="h-20 w-20 shrink-0 rounded-full border border-border object-cover" />
-        ) : (
-          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-accent-soft font-pixel text-3xl text-accent">
-            {profile.name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{profile.name}</h1>
-            {profile.isAdmin && (
-              <Badge tone="accent">
-                <ShieldCheck size={11} /> Admin
-              </Badge>
-            )}
-            {(premium || profile.isAdmin) && (
-              <Badge tone="accent">
-                <Crown size={11} /> Premium
-              </Badge>
-            )}
-          </div>
-          <ul className="mt-2 space-y-1 text-sm text-muted">
-            {profile.email && (
+      <section className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:p-7">
+        <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5">
+          {profile.image ? (
+            <img src={profile.image} alt="" width={80} height={80} className="h-16 w-16 shrink-0 rounded-full border border-border object-cover sm:h-20 sm:w-20" />
+          ) : (
+            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent-soft font-pixel text-2xl text-accent sm:h-20 sm:w-20 sm:text-3xl">
+              {profile.name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words sm:text-3xl">{profile.name}</h1>
+              {profile.isAdmin && (
+                <Badge tone="accent">
+                  <ShieldCheck size={11} /> Admin
+                </Badge>
+              )}
+              {(premium || profile.isAdmin) && (
+                <Badge tone="accent">
+                  <Crown size={11} /> Premium
+                </Badge>
+              )}
+            </div>
+            <ul className="mt-2 space-y-1 text-sm text-muted">
+              {profile.email && (
+                <li className="flex items-center gap-2">
+                  <Mail size={14} className="shrink-0" /> <span className="truncate">{profile.email}</span>
+                </li>
+              )}
               <li className="flex items-center gap-2">
-                <Mail size={14} className="shrink-0" /> <span className="truncate">{profile.email}</span>
+                <CalendarDays size={14} className="shrink-0" /> Joined {formatDate(profile.joinedAt)}
               </li>
-            )}
-            <li className="flex items-center gap-2">
-              <CalendarDays size={14} className="shrink-0" /> Joined {formatDate(profile.joinedAt)}
-            </li>
-          </ul>
+            </ul>
+          </div>
         </div>
-        <EditAccountButton />
+        <div className="sm:shrink-0">
+          <EditAccountButton />
+        </div>
       </section>
 
       <section aria-labelledby="plan-heading" className="mt-6 rounded-3xl border border-border bg-surface p-5 sm:p-7">

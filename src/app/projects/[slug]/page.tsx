@@ -57,7 +57,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             <ArrowLeft size={14} /> All projects
           </Link>
 
-          <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <KindBadge kind={project.kind} />
@@ -159,7 +159,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             title="Community"
             description="Feature requests, upgrade ideas and questions from users."
           />
-          <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.4fr_1fr]">
             <RecentMentions topic={projectTopic(project)} messages={mentions.slice().reverse()} topics={topics} />
             <Link
               href={`/projects/${project.slug}/plans`}
