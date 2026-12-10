@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { formatRupees, type Plan, type PlanId } from "@/config/pricing";
+import { discountPercent, formatRupees, type Plan, type PlanId } from "@/config/pricing";
 import { confirmPaymentAction, startCheckoutAction } from "../billing.actions";
 import type { CheckoutOrder } from "../billing.types";
 
@@ -102,8 +102,20 @@ export function PremiumPlans({
                 : "flex flex-col rounded-2xl border border-border p-5"
             }
           >
-            <p className="label-mono">{plan.name}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">{formatRupees(plan.price)}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="label-mono">{plan.name}</p>
+              {discountPercent(plan) && (
+                <span className="rounded-full bg-ok/15 px-2 py-0.5 text-xs font-medium text-ok">{discountPercent(plan)}% off</span>
+              )}
+            </div>
+            <p className="mt-2 flex items-baseline gap-2">
+              <span className="text-3xl font-semibold tracking-tight">{formatRupees(plan.price)}</span>
+              {discountPercent(plan) && plan.listPrice && (
+                <s className="text-base text-muted" aria-label={`Regular price ${formatRupees(plan.listPrice)}`}>
+                  {formatRupees(plan.listPrice)}
+                </s>
+              )}
+            </p>
             <p className="mt-2 flex items-start gap-2 text-sm text-muted">
               <Check size={15} className="mt-0.5 shrink-0 text-ok" /> {plan.note}
             </p>
