@@ -49,12 +49,14 @@ export function AccountButtons() {
         </SignInButton>
       </Show>
       <Show when="signed-in">
-        <UserButton>
-          <UserButton.MenuItems>
-            <UserButton.Link label="Profile" labelIcon={<UserRound size={16} />} href="/profile" />
-            <UserButton.Link label="My progress" labelIcon={<BarChart3 size={16} />} href="/profile#learning" />
-          </UserButton.MenuItems>
-        </UserButton>
+        <span className="ml-2 flex shrink-0 items-center sm:ml-1">
+          <UserButton>
+            <UserButton.MenuItems>
+              <UserButton.Link label="Profile" labelIcon={<UserRound size={16} />} href="/profile" />
+              <UserButton.Link label="My progress" labelIcon={<BarChart3 size={16} />} href="/profile#learning" />
+            </UserButton.MenuItems>
+          </UserButton>
+        </span>
       </Show>
     </>
   );
