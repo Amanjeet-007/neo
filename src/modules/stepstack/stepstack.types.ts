@@ -51,6 +51,15 @@ export type Entitlement = {
   recheckDays: number;
 };
 
+/** What /api/stepstack/config answers, to anyone. */
+export type StepstackPublicConfig = {
+  /** true = free users get the free limits; false = everything is free. */
+  freemium: boolean;
+  /** Where "Get Premium" in the extension opens. */
+  premiumUrl: string;
+  plans: { id: PlanId; name: string; price: number; listPrice: number | null; months: number | null }[];
+};
+
 /** Who the token belongs to, for the extension's account screen. */
 export type ConnectedUser = { name: string; email: string | null; image: string | null };
 
@@ -82,6 +91,7 @@ export type AdminStepstackPayment = {
 };
 
 export type StepstackOverview = {
+  freemium: boolean;
   connected: number;
   activeWeek: number;
   premium: number;

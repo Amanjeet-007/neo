@@ -35,6 +35,18 @@ export async function denyConnectAction(form: FormData): Promise<void> {
   redirect(service.denyUrl(request));
 }
 
+/** Admin → StepStack: turns the extension's free limits on or off. Extensions pick it up within a day. */
+export async function setStepstackFreemiumAction(on: boolean): Promise<ActionResult<null>> {
+  try {
+    await authService.requireAdmin();
+    await stepstackService().setFreemium(on === true);
+    revalidatePath("/admin/stepstack");
+    return ok(null);
+  } catch (e) {
+    return toResult(e);
+  }
+}
+
 /** Profile → StepStack: signs every browser out of StepStack. */
 export async function disconnectStepstackAction(): Promise<ActionResult<null>> {
   try {

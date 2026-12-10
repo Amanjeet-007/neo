@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/container";
 import { formatRupees, planById } from "@/config/pricing";
+import { FreemiumSwitch } from "@/modules/stepstack/components/freemium-switch";
+import { setStepstackFreemiumAction } from "@/modules/stepstack/stepstack.actions";
 import { stepstackService } from "@/modules/stepstack/stepstack.service";
 import type { AdminStepstackUser } from "@/modules/stepstack/stepstack.types";
 
@@ -64,6 +66,24 @@ export default async function AdminStepstackPage() {
           checks in about once a week, so “last seen” can be a few days old.
         </p>
       </div>
+
+      <section
+        aria-labelledby="freemium-heading"
+        className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4"
+      >
+        <div className="max-w-xl">
+          <h2 id="freemium-heading" className="text-sm font-semibold">
+            Free limits: {o.freemium ? "on" : "off"}
+          </h2>
+          <p className="mt-0.5 text-xs text-muted">
+            {o.freemium
+              ? "Free users get the free plan; Premium features need Premium."
+              : "Everything in StepStack is free for everyone. Turn this on to start selling Premium."}{" "}
+            The extension picks up a change within a day.
+          </p>
+        </div>
+        <FreemiumSwitch on={o.freemium} save={setStepstackFreemiumAction} />
+      </section>
 
       <section aria-label="Totals" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Connected" value={o.connected} hint="Neo accounts" />

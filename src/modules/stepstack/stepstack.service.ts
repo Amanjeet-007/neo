@@ -6,6 +6,8 @@ import { AppError } from "@/lib/action-result";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { BillingService, billingService } from "@/modules/billing/billing.service";
 import type { PaidPurchase } from "@/modules/billing/billing.types";
+import { getPlans } from "@/modules/billing/billing.pricing";
+import { SettingsRepository } from "@/modules/theme/theme.repository";
 import { UsersRepository } from "@/modules/users/users.repository";
 import { bestActive, decideEntitlement, NEO_LIFETIME_BONUS_DAYS } from "./stepstack.entitlement";
 import { StepstackRepository } from "./stepstack.repository";
@@ -16,8 +18,12 @@ import type {
   ConnectRequest,
   Entitlement,
   StepstackOverview,
+  StepstackPublicConfig,
   StepstackToken,
 } from "./stepstack.types";
+
+/** site_settings key: "1" = the extension's free limits are on. */
+const FREEMIUM_KEY = "stepstack_freemium";
 
 const CODE_TTL_MS = 5 * 60_000;
 const TOKEN_PREFIX = "sst_";
@@ -57,6 +63,7 @@ export class StepstackService {
     private readonly repo: StepstackRepository,
     private readonly billing: BillingService,
     private readonly users: UsersRepository,
+    private readonly settings: SettingsRepository,
   ) {}
 
   // ── Connecting the extension (OAuth-style code flow with PKCE) ────────────
@@ -188,6 +195,30 @@ export class StepstackService {
     });
   }
 
+  // ── Public settings the extension reads (no token needed) ─────────────────
+
+  /**
+   * Whether the free limits are on, and today's prices. The extension reads this about once a day, so the
+   * limits can be switched on or off from Admin → StepStack without a Chrome Web Store update.
+   */
+  async publicConfig(): Promise<StepstackPublicConfig> {
+    const [freemium, plans] = await Promise.all([this.freemiumOn(), getPlans("stepstack")]);
+    return {
+      freemium,
+      premiumUrl: new URL("/stepstack/premium", publicEnv.siteUrl).toString(),
+      plans: plans.map((p) => ({ id: p.id, name: p.name, price: p.price, listPrice: p.listPrice, months: p.months })),
+    };
+  }
+
+  /** Off until the admin turns it on: StepStack then stays fully free, as before. */
+  async freemiumOn(): Promise<boolean> {
+    return (await this.settings.get(FREEMIUM_KEY)) === "1";
+  }
+
+  async setFreemium(on: boolean): Promise<void> {
+    await this.settings.set(FREEMIUM_KEY, on ? "1" : "0");
+  }
+
   /** For the person's own profile: their StepStack Premium and how many browsers are connected. */
   async profileStatus(userId: string): Promise<{ entitlement: Entitlement; devices: number }> {
     const [entitlement, devices] = await Promise.all([this.entitlementFor(userId), this.repo.deviceCount(userId)]);
@@ -204,12 +235,13 @@ export class StepstackService {
   /** Everyone who connected StepStack or bought StepStack Premium, for the admin StepStack tab. */
   async overview(): Promise<StepstackOverview> {
     const weekAgo = new Date(Date.now() - 7 * DAY_MS).toISOString();
-    const [accounts, connected, activeWeek, paid, devices] = await Promise.all([
+    const [accounts, connected, activeWeek, paid, devices, freemium] = await Promise.all([
       this.repo.listAccounts(ADMIN_LIST_LIMIT),
       this.repo.countAccounts(),
       this.repo.countAccounts(weekAgo),
       this.billing.paidPurchases("stepstack"),
       this.repo.deviceCounts(),
+      this.freemiumOn(),
     ]);
 
     const accountIds = new Set(accounts.map((a) => a.user_id));
@@ -260,6 +292,7 @@ export class StepstackService {
     });
 
     return {
+      freemium,
       connected,
       activeWeek,
       premium,
@@ -272,5 +305,5 @@ export class StepstackService {
 
 export const stepstackService = () => {
   const db = getAdminClient();
-  return new StepstackService(new StepstackRepository(db), billingService(), new UsersRepository(db));
+  return new StepstackService(new StepstackRepository(db), billingService(), new UsersRepository(db), new SettingsRepository(db));
 };
