@@ -167,6 +167,12 @@
    "text": "accepted: shoes rated 4\naccepted: bag rated 5\nrejected: rating must be a whole number from 1 to 5\nrejected: no data\n"
   }
  ],
+ "182d7b85b9df55ea0e85c11d4083b33651ec589e": [
+  {
+   "kind": "stdout",
+   "text": "after episode 1: Q(right) at each state = [0.0, 0.0, 0.0, 0.5, 0.0]\nafter episode 2: Q(right) at each state = [0.0, 0.0, 0.225, 0.75, 0.0]\nafter episode 3: Q(right) at each state = [0.0, 0.101, 0.45, 0.875, 0.0]\nafter episode 4: Q(right) at each state = [0.046, 0.253, 0.619, 0.938, 0.0]\n"
+  }
+ ],
  "184cf3a5b69fb5682257e6504b83b9c458175f7a": [
   {
    "kind": "stdout",
@@ -423,6 +429,12 @@
   {
    "kind": "stdout",
    "text": "step    1:  w = 2.160   b = 0.205   loss = 461.833\nstep   10:  w = 2.115   b = 0.218   loss = 0.565\nstep  100:  w = 2.099   b = 0.383   loss = 0.504\nstep 1000:  w = 2.005   b = 1.387   loss = 0.260\nstep 5000:  w = 1.947   b = 1.999   loss = 0.219\n"
+  }
+ ],
+ "36508ee2de2ac48a2b78f27a6c63e6721487136d": [
+  {
+   "kind": "stdout",
+   "text": "after episode 1: Q(right) at each state = [ 0, 0, 0, 0.5, 0 ]\nafter episode 2: Q(right) at each state = [ 0, 0, 0.225, 0.75, 0 ]\nafter episode 3: Q(right) at each state = [ 0, 0.101, 0.45, 0.875, 0 ]\nafter episode 4: Q(right) at each state = [ 0.046, 0.253, 0.619, 0.938, 0 ]\n"
   }
  ],
  "36bb980a0f76a04db03ac625d307b573922be57c": [

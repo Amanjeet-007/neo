@@ -437,6 +437,20 @@ export const mlTrack: Track = {
       },
     },
     {
+      slug: "reinforcement",
+      title: "Reinforcement learning",
+      summary: "Learning from reward alone, not from an answer key.",
+      lessons: [
+        {
+          slug: "reinforcement-learning",
+          title: "Reinforcement learning",
+          summary: "Q-learning: how an agent learns which actions pay off.",
+          minutes: 30,
+          ready: true,
+        },
+      ],
+    },
+    {
       slug: "neural-networks",
       title: "Neural networks",
       summary: "From one neuron to a full network.",
