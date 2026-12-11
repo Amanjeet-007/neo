@@ -1,4 +1,4 @@
-import { BrainCircuit, LayoutGrid, MessageSquare, type LucideIcon } from "lucide-react";
+import { BrainCircuit, IndianRupee, LayoutGrid, MessageSquare, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Container } from "../ui/container";
@@ -9,6 +9,7 @@ import { ThemeToggle } from "./theme-toggle";
 const NAV_ICONS: Partial<Record<string, LucideIcon>> = {
   "/learn": BrainCircuit,
   "/projects": LayoutGrid,
+  "/pricing": IndianRupee,
   "/community": MessageSquare,
 };
 

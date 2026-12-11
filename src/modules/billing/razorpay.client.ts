@@ -30,10 +30,15 @@ export function verifyWebhookSignature(webhookSecret: string, rawBody: string, s
   return sameSignature(hmac(webhookSecret, rawBody), signature);
 }
 
-/** Creates an order in Razorpay. `amount` is in paise. */
+/**
+ * Creates an order in Razorpay. `amount` is in the currency's smallest unit (paise for INR, cents for USD).
+ * Charging USD needs international payments turned on for the Razorpay account (Settings → Payment
+ * Methods / Configuration, approved by Razorpay) — without that, this call fails for currency "USD"
+ * and the visitor sees "Could not start the payment", even though INR orders keep working.
+ */
 export async function createRazorpayOrder(
   keys: { keyId: string; keySecret: string },
-  order: { amount: number; receipt: string; notes: Record<string, string> },
+  order: { amount: number; currency: string; receipt: string; notes: Record<string, string> },
 ): Promise<{ id: string; amount: number; currency: string }> {
   const res = await fetch(`${API}/orders`, {
     method: "POST",
@@ -41,11 +46,11 @@ export async function createRazorpayOrder(
       "Content-Type": "application/json",
       Authorization: `Basic ${Buffer.from(`${keys.keyId}:${keys.keySecret}`).toString("base64")}`,
     },
-    body: JSON.stringify({ amount: order.amount, currency: "INR", receipt: order.receipt, notes: order.notes }),
+    body: JSON.stringify({ amount: order.amount, currency: order.currency, receipt: order.receipt, notes: order.notes }),
     cache: "no-store",
   });
   if (!res.ok) {
-    // The body says why (wrong keys, bad amount, ...). Log it; show the visitor something plain.
+    // The body says why (wrong keys, bad amount, currency not enabled...). Log it; show the visitor something plain.
     console.error("[razorpay] create order failed", res.status, await res.text());
     throw new AppError("Could not start the payment. Please try again in a moment.", 502);
   }

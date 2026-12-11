@@ -9,11 +9,15 @@ import { PRICES_TAG, savePlanPrices, type PriceInput } from "./billing.pricing";
 import { billingService } from "./billing.service";
 import type { CheckoutOrder } from "./billing.types";
 
-/** Opens an order for the signed-in user. Needs an account so the purchase belongs to someone. */
-export async function startCheckoutAction(planId: string): Promise<ActionResult<CheckoutOrder>> {
+/**
+ * Opens an order for the signed-in user. Needs an account so the purchase belongs to someone.
+ * `intl` only chooses between the plan's two already-set prices (see config/pricing.ts);
+ * the browser can never say what the amount itself should be.
+ */
+export async function startCheckoutAction(planId: string, intl = false): Promise<ActionResult<CheckoutOrder>> {
   try {
     const userId = await authService.requireUserId();
-    return ok(await billingService().startCheckout(userId, planId));
+    return ok(await billingService().startCheckout(userId, planId, intl));
   } catch (e) {
     return toResult(e);
   }

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { formatRupees, planById } from "@/config/pricing";
+import { formatMoney, planById } from "@/config/pricing";
 import { authService } from "@/modules/auth/auth.service";
 import { EditAccountButton } from "@/modules/auth/components/edit-account-button";
 import { billingService } from "@/modules/billing/billing.service";
@@ -130,7 +130,7 @@ export default async function ProfilePage() {
           <div className="mt-2 space-y-1 text-muted">
             <p>
               <span className="font-medium text-fg">Premium · {planById(premium.plan)?.name ?? premium.plan}</span>
-              {" "}({formatRupees(premium.amountPaise / 100)})
+              {" "}({formatMoney(premium.amountPaise / 100, premium.currency)})
             </p>
             <p className="text-sm">
               {premium.expiresAt ? `Access until ${formatDate(premium.expiresAt)}.` : "Lifetime access. It does not expire."}

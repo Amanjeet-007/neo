@@ -5,7 +5,9 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ButtonLink } from "@/components/ui/button";
 import { Container, EmptyState, SectionHeading } from "@/components/ui/container";
 import { publicEnv } from "@/config/env";
+import { discountPercent, formatRupees } from "@/config/pricing";
 import { siteConfig } from "@/config/site";
+import { getPlans } from "@/modules/billing/billing.pricing";
 import { learnCatalog } from "@/modules/learn/learn.catalog";
 import { ProjectCard, ProjectGrid } from "@/modules/projects/components/project-card";
 import { projectService } from "@/modules/projects/project.service";
@@ -30,7 +32,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const projects = projectService.public();
-  const [all, featured] = await Promise.all([projects.list(), projects.featured(2)]);
+  const [all, featured, plans] = await Promise.all([projects.list(), projects.featured(2), getPlans()]);
   const featuredIds = new Set(featured.map((p) => p.id));
   const rest = all.filter((p) => !featuredIds.has(p.id));
   const tracks = learnCatalog.tracks().length;
@@ -110,6 +112,34 @@ export default async function HomePage() {
             <ProjectGrid projects={rest} />
           </section>
         )}
+
+        {/* ── Pricing ── */}
+        <section className="rounded-[2rem] border border-border bg-surface p-8 sm:p-12">
+          <p className="font-pixel text-sm text-accent">pricing</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight">Most lessons are free. Premium opens all of it.</h2>
+          <p className="mt-3 max-w-xl text-muted">
+            One payment unlocks every course and the project that closes each module. No subscription, no automatic renewal.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-4">
+            {plans.map((plan) => (
+              <div key={plan.id} className="rounded-2xl border border-border px-5 py-4">
+                <p className="label-mono text-muted">{plan.name}</p>
+                <p className="mt-1 flex items-baseline gap-2">
+                  <span className="text-2xl font-semibold tracking-tight">{formatRupees(plan.price)}</span>
+                  {discountPercent(plan) && plan.listPrice && (
+                    <s className="text-sm text-muted" aria-label={`Regular price ${formatRupees(plan.listPrice)}`}>
+                      {formatRupees(plan.listPrice)}
+                    </s>
+                  )}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-muted">Prices shown in ₹ for India. Outside India, Premium is priced in USD.</p>
+          <ButtonLink href="/pricing" className="mt-6">
+            See pricing <ArrowRight size={16} />
+          </ButtonLink>
+        </section>
 
         {/* ── Community CTA ── */}
         <section className="relative overflow-hidden rounded-[2rem] border border-border bg-surface p-8 sm:p-12">

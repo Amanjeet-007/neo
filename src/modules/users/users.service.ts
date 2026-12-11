@@ -3,7 +3,13 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import type { IdentityRecord } from "@/modules/auth/auth.types";
 import { billingService } from "@/modules/billing/billing.service";
 import { UsersRepository } from "./users.repository";
-import type { AdminPayment, AdminUserRow, AppUser, UserPlan, UsersOverview } from "./users.types";
+import type { AdminPayment, AdminUserRow, AppUser, PaidByCurrency, UserPlan, UsersOverview } from "./users.types";
+
+/** Adds `amount` into the right currency bucket, creating it if needed. Never mixes currencies. */
+function addPaid(into: PaidByCurrency, currency: string, amount: number): PaidByCurrency {
+  if (currency !== "INR" && currency !== "USD") return into; // only currencies we actually charge in
+  return { ...into, [currency]: (into[currency] ?? 0) + amount };
+}
 
 /** The table shows the newest people; the counts above it always cover everyone. */
 const LIST_LIMIT = 300;
@@ -42,10 +48,10 @@ export class UsersService {
     const now = Date.now();
     const active = (p: (typeof paid)[number]) => p.expires_at === null || new Date(p.expires_at).getTime() > now;
 
-    const perUser = new Map<string, { plan: UserPlan; paidPaise: number }>();
+    const perUser = new Map<string, { plan: UserPlan; paid: PaidByCurrency }>();
     for (const p of paid) {
-      const current = perUser.get(p.user_id) ?? { plan: { kind: "free" } as UserPlan, paidPaise: 0 };
-      current.paidPaise += p.amount_paise;
+      const current = perUser.get(p.user_id) ?? { plan: { kind: "free" } as UserPlan, paid: {} as PaidByCurrency };
+      current.paid = addPaid(current.paid, p.currency, p.amount_paise);
       const next: UserPlan = !active(p)
         ? { kind: "expired", until: p.expires_at! }
         : p.expires_at === null
@@ -58,7 +64,7 @@ export class UsersService {
     const users: AdminUserRow[] = everyone.map((u) => {
       const entry = perUser.get(u.id);
       const plan: UserPlan = u.is_admin ? { kind: "admin" } : (entry?.plan ?? { kind: "free" });
-      return { ...u, plan, paidPaise: entry?.paidPaise ?? 0 };
+      return { ...u, plan, paid: entry?.paid ?? {} };
     });
 
     const premiumUsers = [...perUser.entries()].filter(([id, v]) => !byId.get(id)?.is_admin && isPremium(v.plan)).length;
@@ -66,7 +72,15 @@ export class UsersService {
 
     const payments: AdminPayment[] = paid.slice(0, PAYMENTS_SHOWN).map((p) => {
       const u = byId.get(p.user_id);
-      return { userId: p.user_id, name: u?.name ?? "Unknown", email: u?.email ?? null, plan: p.plan, amountPaise: p.amount_paise, paidAt: p.paid_at };
+      return {
+        userId: p.user_id,
+        name: u?.name ?? "Unknown",
+        email: u?.email ?? null,
+        plan: p.plan,
+        amountPaise: p.amount_paise,
+        currency: p.currency,
+        paidAt: p.paid_at,
+      };
     });
 
     return {
@@ -75,7 +89,7 @@ export class UsersService {
       premiumUsers,
       expiredUsers,
       freeUsers: Math.max(0, Math.max(total, everyone.length) - admins - premiumUsers - expiredUsers),
-      revenuePaise: paid.reduce((sum, p) => sum + p.amount_paise, 0),
+      revenue: paid.reduce((sum, p) => addPaid(sum, p.currency, p.amount_paise), {} as PaidByCurrency),
       users,
       payments,
       shown: list.length,

@@ -33,21 +33,36 @@ export class BillingService {
     return getRazorpayEnv() !== null;
   }
 
-  /** Step 1: create the order (the price comes from our database, never from the browser). */
-  async startCheckout(userId: string, planId: unknown): Promise<CheckoutOrder> {
+  /**
+   * Step 1: create the order (the price and currency come from our database, never from the browser).
+   * `intl` only ever picks between the two amounts we already set for this plan (see config/pricing.ts
+   * and priceFor): the browser cannot name a price, only ask for the India or the international one.
+   * International orders are charged in USD, which needs that currency enabled on the Razorpay account.
+   */
+  async startCheckout(userId: string, planId: unknown, intl = false): Promise<CheckoutOrder> {
     const keys = getRazorpayEnv();
     if (!keys) throw new AppError("Payments are not open yet.", 503);
     const product = planById(planId)?.product;
     const plan = product ? (await getPlans(product)).find((p) => p.id === planId) : undefined;
     if (!plan) throw new AppError("Unknown plan.");
 
-    const amount = plan.price * 100;
+    const chargeIntl = intl && plan.intlUsdPrice !== null;
+    const amount = (chargeIntl ? plan.intlUsdPrice! : plan.price) * 100;
+    const currency = chargeIntl ? "USD" : "INR";
     const order = await createRazorpayOrder(keys, {
       amount,
+      currency,
       receipt: `${plan.product === "neo" ? "neo" : "ss"}_${Date.now()}`,
       notes: { product: plan.product, plan: plan.id, user: userId },
     });
-    await this.repo.create({ user_id: userId, product: plan.product, plan: plan.id, amount_paise: amount, razorpay_order_id: order.id });
+    await this.repo.create({
+      user_id: userId,
+      product: plan.product,
+      plan: plan.id,
+      amount_paise: amount,
+      currency: order.currency,
+      razorpay_order_id: order.id,
+    });
     const productName = plan.product === "neo" ? siteConfig.name : productNames[plan.product];
     return { keyId: keys.keyId, orderId: order.id, amount, currency: order.currency, planName: `${productName} Premium: ${plan.name}` };
   }

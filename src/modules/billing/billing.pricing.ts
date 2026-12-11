@@ -63,6 +63,8 @@ export const getPlans = cache(async (product: Product = "neo"): Promise<Plan[]> 
     note: p.note,
     price: stored.prices[p.id] ?? p.defaultPrice,
     listPrice: p.id in stored.listPrices ? (stored.listPrices[p.id] ?? null) : p.defaultListPrice,
+    intlPrice: p.intlPrice,
+    intlUsdPrice: p.intlUsdPrice,
   }));
 });
 

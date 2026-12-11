@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { getRazorpayEnv } from "@/config/env";
@@ -15,7 +16,13 @@ export const metadata: Metadata = pageSeo({
 
 export default async function PricingPage() {
   const billingOn = getRazorpayEnv() !== null;
-  const [plans, viewer] = await Promise.all([getPlans(), authService.getViewer()]);
+  const [plans, viewer, country] = await Promise.all([
+    getPlans(),
+    authService.getViewer(),
+    headers().then((h) => h.get("x-vercel-ip-country")),
+  ]);
+  // Vercel's own geolocation header; absent in local dev, so this only helps the live site.
+  const defaultIntl = country !== null && country !== "IN";
 
   return (
     <Container className="max-w-3xl py-14 sm:py-20">
@@ -27,13 +34,14 @@ export default async function PricingPage() {
       </p>
 
       <div className="mt-10">
-        <PremiumPlans plans={plans} enabled={billingOn} signedIn={viewer !== null} returnTo="/pricing" />
+        <PremiumPlans plans={plans} enabled={billingOn} signedIn={viewer !== null} returnTo="/pricing" defaultIntl={defaultIntl} />
       </div>
 
       <ul className="mt-10 list-disc space-y-2 pl-5 text-sm text-muted">
-        <li>Prices are in Indian Rupees (INR) and include any taxes that apply.</li>
+        <li>India prices are in Indian Rupees (INR) and include any taxes that apply.</li>
         <li>
-          Cards from outside India are accepted; your bank converts the INR amount to your currency.
+          International prices are charged in US Dollars (USD) through Razorpay. The ₹ figure shown next to a $ price is a
+          reference only, so both currencies read as the same offer.
         </li>
         <li>Access is added to your account right after payment. Nothing is shipped.</li>
         <li>

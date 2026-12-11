@@ -9,7 +9,9 @@ const notExpired = () => `expires_at.is.null,expires_at.gt.${new Date().toISOStr
  * Every read that decides access takes the product: a StepStack purchase must never unlock Neo, and the other way round.
  */
 export class BillingRepository extends BaseRepository {
-  async create(row: Pick<Purchase, "user_id" | "product" | "plan" | "amount_paise" | "razorpay_order_id">): Promise<void> {
+  async create(
+    row: Pick<Purchase, "user_id" | "product" | "plan" | "amount_paise" | "currency" | "razorpay_order_id">,
+  ): Promise<void> {
     this.unwrapMaybe(await this.db.from("purchases").insert(row));
   }
 
@@ -43,19 +45,19 @@ export class BillingRepository extends BaseRepository {
     const rows = this.unwrap(
       await this.db
         .from("purchases")
-        .select("plan, amount_paise, paid_at, expires_at")
+        .select("plan, amount_paise, currency, paid_at, expires_at")
         .eq("user_id", userId)
         .eq("product", product)
         .eq("status", "paid")
         .or(notExpired()),
-    ) as Pick<Purchase, "plan" | "amount_paise" | "paid_at" | "expires_at">[];
+    ) as Pick<Purchase, "plan" | "amount_paise" | "currency" | "paid_at" | "expires_at">[];
     if (rows.length === 0) return null;
     const best = [...rows].sort((a, b) => {
       if (a.expires_at === null) return -1;
       if (b.expires_at === null) return 1;
       return b.expires_at.localeCompare(a.expires_at);
     })[0];
-    return { plan: best.plan, amountPaise: best.amount_paise, paidAt: best.paid_at, expiresAt: best.expires_at };
+    return { plan: best.plan, amountPaise: best.amount_paise, currency: best.currency, paidAt: best.paid_at, expiresAt: best.expires_at };
   }
 
   /** The latest end date of this person's paid purchases of a product (null when none, or none timed). */
@@ -76,7 +78,10 @@ export class BillingRepository extends BaseRepository {
 
   /** Every paid purchase (of one product, or of all), newest first. For the admin pages. */
   async listPaid(product?: Product): Promise<PaidPurchase[]> {
-    let query = this.db.from("purchases").select("user_id, product, plan, amount_paise, paid_at, expires_at").eq("status", "paid");
+    let query = this.db
+      .from("purchases")
+      .select("user_id, product, plan, amount_paise, currency, paid_at, expires_at")
+      .eq("status", "paid");
     if (product) query = query.eq("product", product);
     return this.unwrap(await query.order("paid_at", { ascending: false }));
   }

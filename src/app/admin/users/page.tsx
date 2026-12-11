@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/container";
-import { formatRupees, planById } from "@/config/pricing";
+import { formatMoney, planById } from "@/config/pricing";
 import { SyncUsersButton } from "@/modules/users/components/sync-users-button";
 import { syncUsersAction } from "@/modules/users/users.actions";
 import { usersService } from "@/modules/users/users.service";
-import type { UserPlan } from "@/modules/users/users.types";
+import type { PaidByCurrency, UserPlan } from "@/modules/users/users.types";
 
 export const metadata: Metadata = { title: "Users · Admin" };
 export const dynamic = "force-dynamic";
 
 const date = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+
+/** "₹12,345" or, once both currencies have sales, "₹12,345 · $150". Never sums across currencies. */
+function formatPaid(paid: PaidByCurrency): string {
+  const parts = Object.entries(paid)
+    .filter(([, amount]) => amount)
+    .map(([currency, amount]) => formatMoney(amount! / 100, currency));
+  return parts.length ? parts.join(" · ") : formatMoney(0, "INR");
+}
 
 function PlanBadge({ plan }: { plan: UserPlan }) {
   switch (plan.kind) {
@@ -74,7 +82,7 @@ export default async function AdminUsersPage() {
         <Stat label="Paid" value={o.premiumUsers} hint={`${paidShare}% of users`} />
         <Stat label="Free" value={o.freeUsers} />
         <Stat label="Expired" value={o.expiredUsers} hint="had a year plan" />
-        <Stat label="Revenue" value={formatRupees(o.revenuePaise / 100)} hint="all paid orders" />
+        <Stat label="Revenue" value={formatPaid(o.revenue)} hint="all paid orders" />
       </section>
 
       <h2 className="mt-10 mb-3 text-lg font-semibold tracking-tight">Recent payments</h2>
@@ -89,7 +97,7 @@ export default async function AdminUsersPage() {
                 <p className="truncate text-xs text-muted">{p.email ?? p.userId}</p>
               </div>
               <div className="text-right">
-                <p className="font-medium tabular-nums">{formatRupees(p.amountPaise / 100)}</p>
+                <p className="font-medium tabular-nums">{formatMoney(p.amountPaise / 100, p.currency)}</p>
                 <p className="text-xs text-muted">
                   {planById(p.plan)?.name ?? p.plan} · {date(p.paidAt)}
                 </p>
@@ -122,7 +130,7 @@ export default async function AdminUsersPage() {
                   <PlanBadge plan={u.plan} />
                   <span className="text-xs text-muted">
                     Joined {date(u.joined_at)}
-                    {u.paidPaise > 0 && <> · paid {formatRupees(u.paidPaise / 100)}</>}
+                    {Object.keys(u.paid).length > 0 && <> · paid {formatPaid(u.paid)}</>}
                   </span>
                 </div>
               </li>

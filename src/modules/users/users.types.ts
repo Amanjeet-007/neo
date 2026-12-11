@@ -16,7 +16,10 @@ export type UserPlan =
   | { kind: "expired"; until: string }
   | { kind: "free" };
 
-export type AdminUserRow = AppUser & { plan: UserPlan; paidPaise: number };
+/** How much one person has paid, by currency (most people have just one; paise/cents, not major units). */
+export type PaidByCurrency = Partial<Record<"INR" | "USD", number>>;
+
+export type AdminUserRow = AppUser & { plan: UserPlan; paid: PaidByCurrency };
 
 export type AdminPayment = {
   userId: string;
@@ -24,6 +27,7 @@ export type AdminPayment = {
   email: string | null;
   plan: string;
   amountPaise: number;
+  currency: string;
   paidAt: string | null;
 };
 
@@ -33,7 +37,8 @@ export type UsersOverview = {
   premiumUsers: number;
   freeUsers: number;
   expiredUsers: number;
-  revenuePaise: number;
+  /** Revenue by currency: amounts never get summed across currencies. */
+  revenue: PaidByCurrency;
   users: AdminUserRow[];
   payments: AdminPayment[];
   /** How many of the people in the table are shown (the list is capped). */

@@ -21,6 +21,7 @@ export const siteConfig = {
   nav: [
     { label: "Learn", href: "/learn" },
     { label: "Projects", href: "/projects" },
+    { label: "Pricing", href: "/pricing" },
     { label: "Community", href: "/community" },
   ],
 } as const;
