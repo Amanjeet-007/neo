@@ -284,9 +284,9 @@ export const dsaTrack: Track = {
         {
           slug: "minimum-spanning-tree",
           title: "Minimum spanning tree",
-          summary: "Connect everything as cheaply as possible, with Union-Find doing the work. Coming soon.",
+          summary: "Connect everything as cheaply as possible, with Union-Find doing the work.",
           minutes: 30,
-          ready: false,
+          ready: true,
         },
       ],
     },

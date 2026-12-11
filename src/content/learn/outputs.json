@@ -191,6 +191,12 @@
    "text": "1. 20 listings. Typical (median) rent: ₹20,250\n2. Most expensive area: Lakeview (mean ₹32,250)\n3. Furnished flats cost ₹6,200 more on average\n4. Best value: 1200 sq ft in Station Road at ₹15.83 per sq ft\n5. Size vs rent correlation: 0.92\n"
   }
  ],
+ "1e666b4878097ddb5250c245bd3f98ab1fb449af": [
+  {
+   "kind": "stdout",
+   "text": "8\n"
+  }
+ ],
  "1f1bd748bb9019e0f167bfc07bbfccf2ec062fca": [
   {
    "kind": "stdout",
@@ -333,6 +339,12 @@
   {
    "kind": "stdout",
    "text": "a + b = [8, 9]\n2 × a = [4, 12]\nwith NumPy: [8 9] [ 4 12]\n"
+  }
+ ],
+ "31f10ebdcac948f24a586f6fcc81b0d440d4a3e1": [
+  {
+   "kind": "stdout",
+   "text": "8\n"
   }
  ],
  "32e1f0806930cd5529a0ac063291efdb3e06fdf4": [
