@@ -1,0 +1,380 @@
+Sales, temperatures, stock prices — data that comes with a timestamp is a **time series**, and it breaks a rule every earlier lesson relied on: the rows are **not** independent. Today's value depends on yesterday's. That changes both how you smooth the data and how you forecast it.
+
+<KeyTerms
+  terms={[
+    { term: "Time series", def: "Data points ordered in time, where order matters." },
+    { term: "Trend", def: "The slow, long-term direction: generally rising, falling, or flat." },
+    { term: "Seasonality", def: "A pattern that repeats on a fixed cycle — daily, weekly, yearly." },
+    { term: "Moving average", def: "The average of the last few points, used to smooth out noise." },
+    { term: "Naive forecast", def: "Predicting tomorrow will equal today (or 'the same time last cycle'). A surprisingly strong baseline." },
+  ]}
+/>
+
+## Smoothing out the noise
+
+Raw day-to-day numbers jump around. A **moving average** replaces each point with the average of itself and the few before it, which keeps the trend and smooths away the noise.
+
+<Run title="Smooth a noisy series">
+
+```python
+# Daily sales with a lot of day-to-day noise.
+sales = [20, 35, 18, 42, 19, 50, 21, 22, 38, 20, 44, 20, 52, 23]
+
+# moving_average(): replace each window of `window` points with their average.
+def moving_average(values, window):
+    return [sum(values[i:i + window]) / window for i in range(len(values) - window + 1)]
+
+smoothed = moving_average(sales, 3)
+print("raw    :", sales)
+print("smooth :", [round(x, 1) for x in smoothed])
+```
+
+```js
+// Daily sales with a lot of day-to-day noise.
+const sales = [20, 35, 18, 42, 19, 50, 21, 22, 38, 20, 44, 20, 52, 23];
+
+// movingAverage(): replace each window of `window` points with their average.
+function movingAverage(values, window) {
+  const result = [];
+  for (let i = 0; i <= values.length - window; i++) {
+    const slice = values.slice(i, i + window);
+    result.push(slice.reduce((s, x) => s + x, 0) / window);
+  }
+  return result;
+}
+
+const smoothed = movingAverage(sales, 3);
+console.log("raw    :", sales);
+console.log("smooth :", smoothed.map((x) => Math.round(x * 10) / 10));
+```
+
+</Run>
+
+A **bigger window** smooths more but reacts slower to real change. A **smaller window** tracks the data closely but keeps more noise. There's no single right size — it depends on how fast the real trend moves.
+
+## Forecasting: hard-to-beat baselines
+
+Before trying anything clever, check two almost-free forecasts:
+
+- **Naive forecast**: tomorrow will be whatever today was.
+- **Seasonal naive forecast**: tomorrow will be whatever it was exactly one cycle ago (e.g. same day last week).
+
+<Run title="Naive vs seasonal naive">
+
+```python
+# Daily sales with a strong weekly pattern (period = 7) and some noise.
+values = [100, 120, 90, 110, 130, 150, 80, 105, 125, 95, 115, 135, 155, 85]
+
+# Backtest: at every point we could have forecast, compare the forecast to what actually happened.
+def backtest_mae(values, forecast):
+    errors = [abs(values[i] - forecast(values, i)) for i in range(1, len(values))]
+    return sum(errors) / len(errors)
+
+naive = lambda values, i: values[i - 1]                      # "same as yesterday"
+seasonal = lambda values, i: values[i - 7] if i >= 7 else values[i - 1]  # "same as last week"
+
+print("naive MAE   :", round(backtest_mae(values, naive), 2))
+print("seasonal MAE:", round(backtest_mae(values, seasonal), 2))
+```
+
+```js
+// Daily sales with a strong weekly pattern (period = 7) and some noise.
+const values = [100, 120, 90, 110, 130, 150, 80, 105, 125, 95, 115, 135, 155, 85];
+
+// Backtest: at every point we could have forecast, compare the forecast to what actually happened.
+function backtestMae(values, forecast) {
+  let total = 0;
+  for (let i = 1; i < values.length; i++) total += Math.abs(values[i] - forecast(values, i));
+  return total / (values.length - 1);
+}
+
+const naive = (values, i) => values[i - 1]; // "same as yesterday"
+const seasonal = (values, i) => (i >= 7 ? values[i - 7] : values[i - 1]); // "same as last week"
+
+console.log("naive MAE   :", backtestMae(values, naive).toFixed(2));
+console.log("seasonal MAE:", backtestMae(values, seasonal).toFixed(2));
+```
+
+</Run>
+
+The weekly pattern is strong here, so "same as last week" clearly beats "same as yesterday." Any model you build should beat **both** of these baselines — if it can't, it isn't adding anything.
+
+<Callout type="why">
+Train/test splits work differently for time series. **Never** shuffle the rows and split randomly — that lets the model "see the future" during training. Always split by time: train on the earlier period, test on the later one.
+</Callout>
+
+<Callout type="mistake">
+A model that nails the training period but loses badly on the test period might just be memorising the exact noise of the past, not the pattern. Always check against a naive baseline before trusting an improvement.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What rule does time series data break, compared to the datasets in earlier lessons?",
+      options: [
+        "It has no features",
+        "Rows are independent of each other",
+        "There is always exactly one column",
+        "It can't contain numbers",
+      ],
+      answer: 1,
+      why: "Order matters: today's value is related to yesterday's, so rows are not independent.",
+    },
+    {
+      q: "What does a larger moving-average window do?",
+      options: [
+        "Smooths more, but reacts more slowly to real change",
+        "Always makes the forecast more accurate",
+        "Removes seasonality completely",
+        "Has no effect on the result",
+      ],
+      answer: 0,
+      why: "Averaging over more points smooths more noise, but also delays the average's reaction to a genuine shift.",
+    },
+    {
+      q: "Why split a time series into train/test by time, rather than randomly?",
+      options: [
+        "Random splits are always illegal",
+        "A random split can leak future information into training",
+        "Random splits are faster to compute",
+        "It doesn't matter either way",
+      ],
+      answer: 1,
+      why: "Training on data from after the test period means the model learned from the future it's being tested on.",
+    },
+    {
+      q: "A new forecasting model's error is close to the naive baseline's error. What does that suggest?",
+      options: [
+        "The model is excellent",
+        "The model may not be learning much beyond 'predict yesterday's value'",
+        "The data has no trend",
+        "The baseline is broken",
+      ],
+      answer: 1,
+      why: "If a fancier model can't beat a one-line baseline, it likely isn't capturing anything extra.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Moving average" level="easy">
+
+Return the moving average of `values` over `window` consecutive points: one output per full window, sliding one step at a time. `values` has at least `window` points.
+
+<Py>Name it `moving_average(values, window)`.</Py>
+<Js>Name it `movingAverage(values, window)`.</Js>
+
+<Starter>
+
+```python
+def moving_average(values, window):
+    pass
+```
+
+```js
+function movingAverage(values, window) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for values, window, want in [
+    ([1, 3, 5, 7, 9, 11, 13], 3, [3.0, 5.0, 7.0, 9.0, 11.0]),
+    ([2, 4, 6, 8], 2, [3.0, 5.0, 7.0]),
+    ([5, 5, 5], 3, [5.0]),
+]:
+    got = moving_average(list(values), window)
+    assert got is not None and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"moving_average({values}, {window}) returned {got}, expected {want}"
+```
+
+```js
+for (const [values, window, want] of [
+  [[1, 3, 5, 7, 9, 11, 13], 3, [3.0, 5.0, 7.0, 9.0, 11.0]],
+  [[2, 4, 6, 8], 2, [3.0, 5.0, 7.0]],
+  [[5, 5, 5], 3, [5.0]],
+]) {
+  const got = movingAverage([...values], window);
+  assert(got && got.every((g, i) => Math.abs(g - want[i]) < 1e-9), `movingAverage(${JSON.stringify(values)}, ${window}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>The first window starts at index `0`, the last one ends at the last index — so there are `len(values) - window + 1` windows in total.</Hint>
+
+<Solution>
+
+```python
+def moving_average(values, window):
+    return [sum(values[i:i + window]) / window for i in range(len(values) - window + 1)]
+```
+
+```js
+function movingAverage(values, window) {
+  const result = [];
+  for (let i = 0; i <= values.length - window; i++) {
+    const slice = values.slice(i, i + window);
+    result.push(slice.reduce((s, x) => s + x, 0) / window);
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Seasonal naive forecast" level="medium">
+
+Forecast the value that would come **right after** `values` ends, using the seasonal naive rule: whatever the value was exactly `period` steps before the end.
+
+<Py>Name it `seasonal_naive_forecast(values, period)`.</Py>
+<Js>Name it `seasonalNaiveForecast(values, period)`.</Js>
+
+<Starter>
+
+```python
+def seasonal_naive_forecast(values, period):
+    pass
+```
+
+```js
+function seasonalNaiveForecast(values, period) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for values, period, want in [
+    ([10, 20, 30, 10, 20, 30, 10, 20], 3, 30),
+    ([1, 2, 3, 4, 5, 6, 7], 7, 1),
+    ([5, 9], 1, 9),
+]:
+    got = seasonal_naive_forecast(list(values), period)
+    assert got == want, f"seasonal_naive_forecast({values}, {period}) returned {got}, expected {want}"
+```
+
+```js
+for (const [values, period, want] of [
+  [[10, 20, 30, 10, 20, 30, 10, 20], 3, 30],
+  [[1, 2, 3, 4, 5, 6, 7], 7, 1],
+  [[5, 9], 1, 9],
+]) {
+  const got = seasonalNaiveForecast([...values], period);
+  assert(got === want, `seasonalNaiveForecast(${JSON.stringify(values)}, ${period}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>The point exactly `period` steps before where the series ends is at index `length − period`.</Hint>
+
+<Solution>
+
+```python
+def seasonal_naive_forecast(values, period):
+    return values[len(values) - period]
+```
+
+```js
+function seasonalNaiveForecast(values, period) {
+  return values[values.length - period];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Backtest the seasonal naive forecast" level="hard">
+
+Backtest the seasonal naive rule over `values`: for every index `i` from `period` onward, the forecast for `values[i]` is `values[i - period]`. Return the **mean absolute error** (the average of `|actual − forecast|`) over all those points.
+
+<Py>Name it `backtest_mae(values, period)`.</Py>
+<Js>Name it `backtestMae(values, period)`.</Js>
+
+<Starter>
+
+```python
+def backtest_mae(values, period):
+    pass
+```
+
+```js
+function backtestMae(values, period) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for values, period, want in [
+    ([10, 20, 30, 12, 22, 32, 14, 24, 34], 3, 2.0),
+    ([5, 5, 5, 5, 5, 5], 2, 0.0),
+    ([1, 2, 4, 7, 11, 16], 1, 3.0),
+]:
+    got = backtest_mae(list(values), period)
+    assert got is not None and abs(got - want) < 1e-9, f"backtest_mae({values}, {period}) returned {got}, expected {want}"
+```
+
+```js
+for (const [values, period, want] of [
+  [[10, 20, 30, 12, 22, 32, 14, 24, 34], 3, 2.0],
+  [[5, 5, 5, 5, 5, 5], 2, 0.0],
+  [[1, 2, 4, 7, 11, 16], 1, 3.0],
+]) {
+  const got = backtestMae([...values], period);
+  assert(Math.abs(got - want) < 1e-9, `backtestMae(${JSON.stringify(values)}, ${period}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Loop `i` from `period` to the end. At each one, the error is `abs(values[i] - values[i - period])`.</Hint>
+
+<Hint>Average all of those errors to get the final number.</Hint>
+
+<Solution>
+
+```python
+def backtest_mae(values, period):
+    errors = [abs(values[i] - values[i - period]) for i in range(period, len(values))]
+    return sum(errors) / len(errors)
+```
+
+```js
+function backtestMae(values, period) {
+  let total = 0;
+  let count = 0;
+  for (let i = period; i < values.length; i++) {
+    total += Math.abs(values[i] - values[i - period]);
+    count++;
+  }
+  return total / count;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Time series rows are **not** independent — order carries information.
+- A **moving average** smooths noise, trading responsiveness for stability.
+- **Naive** and **seasonal naive** forecasts are nearly free, and surprisingly hard to beat.
+- Always split train/test **by time**, never randomly — and always compare a new model against the naive baseline.
+
+</Callout>

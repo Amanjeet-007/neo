@@ -451,6 +451,20 @@ export const mlTrack: Track = {
       ],
     },
     {
+      slug: "time-series",
+      title: "Time series",
+      summary: "Data where order matters: trends, seasonality and forecasts.",
+      lessons: [
+        {
+          slug: "time-series-basics",
+          title: "Time series basics",
+          summary: "Smoothing, seasonality, and baselines worth beating.",
+          minutes: 25,
+          ready: true,
+        },
+      ],
+    },
+    {
       slug: "neural-networks",
       title: "Neural networks",
       summary: "From one neuron to a full network.",
