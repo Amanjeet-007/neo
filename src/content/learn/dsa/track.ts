@@ -2,10 +2,10 @@ import type { Track } from "@/modules/learn/learn.types";
 
 export const dsaTrack: Track = {
   slug: "dsa",
-  title: "Data Structures & Algorithms",
+  title: "DSA (Data Structures & Algorithms)",
   tagline: "Think like a problem solver, one picture at a time.",
   description:
-    "Big-O, arrays, hashing, two pointers, sliding window, prefix sums, searching, sorting, trees, heaps, graphs, greedy methods and dynamic programming. Every idea comes with a step-by-step animation you can play, pause and rewind, then auto-graded problems in Python or JavaScript.",
+    "A free DSA course: Big-O, arrays, hashing, two pointers, sliding window, prefix sums, searching, sorting, trees, heaps, graphs, greedy methods and dynamic programming. Every idea comes with a step-by-step animation you can play, pause and rewind, then auto-graded problems in Python or JavaScript.",
   category: "Computer science",
   level: "Beginner → Interview",
   status: "available",
