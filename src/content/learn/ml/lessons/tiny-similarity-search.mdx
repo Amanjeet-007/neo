@@ -95,43 +95,6 @@ console.log("Search 'lots of action, some sci-fi':", rank([5, 0, 0, 4], films).s
 console.log("You liked Star Raid and Robot Hearts, try:", recommend(["Star Raid", "Robot Hearts"], films, 3));
 ```
 
-```js
-const films = [
-  { name: "Star Raid",    vector: [5, 1, 0, 5] },
-  { name: "Laugh Lines",  vector: [0, 5, 2, 0] },
-  { name: "Robot Hearts", vector: [2, 1, 4, 4] },
-  { name: "Speed Chase",  vector: [5, 2, 1, 1] },
-  { name: "Paris Spring", vector: [0, 2, 5, 0] },
-  { name: "Galaxy Kids",  vector: [2, 4, 1, 4] },
-  { name: "Iron Storm",   vector: [5, 0, 1, 3] },
-];
-
-function cosine(a, b) {
-  const dot = a.reduce((s, x, i) => s + x * b[i], 0);
-  const lengths = Math.hypot(...a) * Math.hypot(...b);
-  return lengths === 0 ? 0 : dot / lengths;
-}
-
-function averageVector(vectors) {
-  return vectors[0].map((_, i) => vectors.reduce((s, v) => s + v[i], 0) / vectors.length);
-}
-
-function rank(query, films) {
-  return [...films]
-    .sort((a, b) => cosine(query, b.vector) - cosine(query, a.vector))
-    .map((f) => f.name);
-}
-
-function recommend(liked, films, k) {
-  const taste = averageVector(films.filter((f) => liked.includes(f.name)).map((f) => f.vector));
-  const others = films.filter((f) => !liked.includes(f.name));
-  return rank(taste, others).slice(0, k);
-}
-
-console.log("Search 'lots of action, some sci-fi':", rank([5, 0, 0, 4], films).slice(0, 3));
-console.log("You liked Star Raid and Robot Hearts, try:", recommend(["Star Raid", "Robot Hearts"], films, 3));
-```
-
 </Run>
 
 <Callout type="tip" title="How to approach a project">

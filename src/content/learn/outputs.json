@@ -1409,12 +1409,6 @@
    "text": "hours <= 3.5?\n  -> fail  (3 students)\n  hours <= 5.5?\n    hours <= 4.5?\n      -> pass  (1 students)\n      -> fail  (1 students)\n    -> pass  (3 students)\n"
   }
  ],
- "c78c3d0f47431fa81755c50cfceb440c3530af11": [
-  {
-   "kind": "stdout",
-   "text": "Search 'lots of action, some sci-fi': [ 'Star Raid', 'Iron Storm', 'Speed Chase' ]\nYou liked Star Raid and Robot Hearts, try: [ 'Iron Storm', 'Galaxy Kids', 'Speed Chase' ]\n"
-  }
- ],
  "c7bd6affcbe430f1e758a86fae53dea25fa150e2": [
   {
    "kind": "stdout",
