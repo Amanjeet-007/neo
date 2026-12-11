@@ -415,6 +415,13 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "collaborative-filtering",
+          title: "Collaborative filtering",
+          summary: "Recommend by finding people with similar taste.",
+          minutes: 25,
+          ready: true,
+        },
+        {
           slug: "customer-segments",
           title: "Project: Customer segments",
           summary: "Group shoppers by behaviour and describe each group.",

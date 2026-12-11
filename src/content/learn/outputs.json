@@ -305,6 +305,12 @@
    "text": "studied 4+  88%\nslept 7+    88%\n2+ tests    75%\nvote        100%\n"
   }
  ],
+ "299265522bf972353a411c01e809bcda7a37a5ab": [
+  {
+   "kind": "stdout",
+   "text": "user 0 vs user 1: similarity 0.999\nuser 0 vs user 2: similarity 0.423\nuser 0 vs user 3: similarity 0.428\nuser 0 vs user 4: similarity 0.537\n"
+  }
+ ],
  "2b54e212a290231dcdf435e1b7d7f51bbd266e09": [
   {
    "kind": "stdout",
@@ -513,6 +519,18 @@
   {
    "kind": "stdout",
    "text": "length of [3, 4] = 5.0\nlength of [1, 2, 2] = 3.0\n"
+  }
+ ],
+ "40a99d350952e478e69ec41017ee232c10cce553": [
+  {
+   "kind": "stdout",
+   "text": "user 1's predicted rating for movie 1: 1.82\n"
+  }
+ ],
+ "42205e9cba9e9e7e4bc9fba29886fecd201f7469": [
+  {
+   "kind": "stdout",
+   "text": "user 1's predicted rating for movie 1: 1.82\n"
   }
  ],
  "429a635a9a0387fac445334f87c8ab4ff90207e6": [
@@ -1395,6 +1413,12 @@
   {
    "kind": "stdout",
    "text": "k = 1\n  neighbours: [ [ 1065, 29800 ] ]\n  prediction for 1100 sq ft: 29800\nk = 3\n  neighbours: [ [ 1065, 29800 ], [ 1390, 38500 ], [ 745, 18300 ] ]\n  prediction for 1100 sq ft: 28867\n"
+  }
+ ],
+ "b9ef17e14a45a455f312086dadeb15cc223e064d": [
+  {
+   "kind": "stdout",
+   "text": "user 0 vs user 1: similarity 0.999\nuser 0 vs user 2: similarity 0.423\nuser 0 vs user 3: similarity 0.428\nuser 0 vs user 4: similarity 0.537\n"
   }
  ],
  "bbd70827071ace98f1dd19ebc0633e0c2a8dd508": [
