@@ -1,0 +1,406 @@
+export const cells = (from, to) => (to < from ? [] : [...Array(to - from + 1).keys()].map((d) => d + from));
+
+export const smallerSteps = (() => {
+  const array = [4, 2, 1, 5, 3];
+  const answer = array.map(() => -1);
+  const stack = [];
+  const done = [];
+  const show = () => ({
+    waiting: stack.map((k) => array[k]).join(" ") || "none",
+    answer: `[${answer.join(", ")}]`,
+  });
+  const steps = [
+    { array, vars: show(), note: "For each number, find the next SMALLER number to its right. The stack now holds numbers waiting in INCREASING order." },
+  ];
+  array.forEach((x, i) => {
+    while (stack.length && array[stack.at(-1)] > x) {
+      const k = stack.pop();
+      answer[k] = x;
+      done.push(k);
+      steps.push({ array, pointers: { i }, active: [k, i], done: [...done], vars: show(), note: `${x} is smaller than ${array[k]}, which is waiting on top. So the answer for ${array[k]} is ${x}. Pop it.` });
+    }
+    stack.push(i);
+    steps.push({ array, pointers: { i }, active: [i], done: [...done], vars: show(), note: `${x} now waits for something smaller. Push it.` });
+  });
+  steps.push({ array, done: [...done], vars: show(), note: "Nothing smaller ever comes for the rest, so they keep -1." });
+  return steps;
+})();
+
+You already met the monotonic stack in the Stacks lesson, finding the **next bigger** number. The same trick answers "next **smaller**", "how many in a row", and — stretched a little further — "the biggest rectangle that fits". This lesson is the sequel: same idea, three more shapes.
+
+<KeyTerms
+  terms={[
+    { term: "Monotonic stack", def: "A stack kept always increasing, or always decreasing, by popping anything that breaks the order before pushing." },
+    { term: "Amortized O(n)", def: "Each item is pushed once and popped at most once, so the total work across the whole loop is O(n) even with a loop inside a loop." },
+  ]}
+/>
+
+## Increasing or decreasing? Pick by what you're asking
+
+- Want the next **bigger** value to the right? Keep the stack **decreasing**: pop anything smaller-or-equal before you push.
+- Want the next **smaller** value to the right? Keep the stack **increasing**: pop anything bigger-or-equal before you push.
+
+That's the whole rule. Everything else is the same loop.
+
+<ArrayTrace title="Next smaller number" steps={smallerSteps} />
+
+<Callout type="mistake" title="if instead of while">
+The popping step must be a `while`, not an `if`. One new value can resolve several waiting items at once — look at how many pop in a single trace step above. An `if` only ever pops one, which quietly breaks the answer for everything else still waiting.
+</Callout>
+
+## A different shape: counting instead of finding
+
+The same stack-of-things-waiting idea can answer a different question: not "what's the next one?", but "how many **in a row**, ending here, are at or below today's value?" Keep the stack as `(value, count)` pairs; when a new value can "see past" an old one, absorb its count instead of just popping it.
+
+<Run title="How far back does today reach?">
+
+```python
+def spans(prices):
+    stack = []  # (price, span) pairs, decreasing price
+    out = []
+    for p in prices:
+        span = 1
+        while stack and stack[-1][0] <= p:
+            span += stack.pop()[1]
+        stack.append((p, span))
+        out.append(span)
+    return out
+
+print(spans([100, 80, 60, 70, 60, 75, 85]))
+```
+
+```js
+function spans(prices) {
+  const stack = []; // [price, span]
+  const out = [];
+  for (const p of prices) {
+    let span = 1;
+    while (stack.length && stack[stack.length - 1][0] <= p) {
+      span += stack.pop()[1];
+    }
+    stack.push([p, span]);
+    out.push(span);
+  }
+  return out;
+}
+
+console.log(spans([100, 80, 60, 70, 60, 75, 85]));
+```
+
+</Run>
+
+`85` reaches all the way back to `60` because every price in between was no higher — one new value settled six days at once, in a single pop-loop, still O(n) overall.
+
+<Callout type="why" title="Why this is still fast">
+It looks like a loop inside a loop, same as last time. But every item is pushed exactly once, and can only ever be popped once. However the pops are spread across the outer loop, there can never be more pops in total than pushes — so the whole thing is still O(n).
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "You need the next SMALLER value to the right for every item. Which stack do you keep?",
+      options: ["Increasing", "Decreasing", "Sorted by index only", "It doesn't matter"],
+      answer: 0,
+      why: "Popping anything bigger-or-equal before pushing keeps the stack increasing, and leaves the right answer on top.",
+    },
+    {
+      q: "A monotonic-stack solution used `if stack and stack[-1] < x:` instead of `while`. What breaks?",
+      options: [
+        "Nothing, if and while are the same here",
+        "It runs forever",
+        "At most one item gets resolved per step, so some answers are wrong when several items should resolve at once",
+        "It becomes O(n²) but still correct",
+      ],
+      answer: 2,
+      why: "A single new value can answer several waiting items at once. if only ever pops one of them.",
+    },
+    {
+      q: "A question asks: 'for each day, how many consecutive earlier days (including today) had a price at or below today's?' What does this smell like?",
+      options: ["Binary search", "A monotonic stack keeping counts, not just values", "Sorting the whole array first", "A hash map of prices"],
+      answer: 1,
+      why: "'Consecutive, ending here, no higher' is exactly the shape a monotonic stack with running counts answers in one pass.",
+    },
+    {
+      q: "Why is a stack push-once-pop-once loop still O(n), even with a while loop nested inside a for loop?",
+      options: [
+        "The while loop never actually runs",
+        "Across the whole run, total pops can never exceed total pushes, which is n",
+        "JavaScript and Python optimise nested loops automatically",
+        "It is actually O(n²), just with a smaller constant",
+      ],
+      answer: 1,
+      why: "Counting pushes and pops separately, both add up to at most n across the entire loop — so the total work is about 2n.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Final price after the discount" level="easy">
+
+`prices[i]` is today's price. Find the **first** later day with a price **at or below** today's, and subtract it from today's price as a discount. If no such day exists, today's price doesn't change. Return the list of final prices.
+
+For example `[8, 4, 6, 2, 3]` gives `[4, 2, 4, 2, 3]` (`8 − 4`, `4 − 2`, `6 − 2`, `2` unchanged, `3` unchanged).
+
+<Py>Name it `final_prices(prices)`.</Py>
+<Js>Name it `finalPrices(prices)`.</Js>
+
+<Starter>
+
+```python
+def final_prices(prices):
+    pass
+```
+
+```js
+function finalPrices(prices) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for prices, want in [([8, 4, 6, 2, 3], [4, 2, 4, 2, 3]), ([1, 2, 3, 4, 5], [1, 2, 3, 4, 5]), ([7, 7, 7, 7], [0, 0, 0, 7]), ([], []), ([10], [10])]:
+    got = final_prices(list(prices))
+    assert got == want, f"final_prices({prices}) returned {got}, expected {want}"
+big = list(range(100_000, 0, -1))
+got = final_prices(big)
+assert got[0] == 1, f"a strictly falling list: every price should discount all the way to 1, got {got[0]}"
+```
+
+```js
+for (const [prices, want] of [[[8, 4, 6, 2, 3], [4, 2, 4, 2, 3]], [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5]], [[7, 7, 7, 7], [0, 0, 0, 7]], [[], []], [[10], [10]]]) {
+  const got = finalPrices([...prices]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `finalPrices(${JSON.stringify(prices)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const big = Array.from({ length: 100000 }, (_, i) => 100000 - i);
+const got = finalPrices(big);
+assert(got[0] === 1, `a strictly falling list: every price should discount all the way to 1, got ${got[0]}`);
+```
+
+</Tests>
+
+<Hint>This is "next smaller-or-equal to the right", applied to the price itself rather than its position.</Hint>
+
+<Hint>Keep an increasing stack of **indexes**. When today's price is at or below the price waiting on top, that's its discount — pop it and subtract.</Hint>
+
+<Solution>
+
+```python
+def final_prices(prices):
+    stack = []  # indexes, increasing price
+    out = list(prices)
+    for i, p in enumerate(prices):
+        while stack and prices[stack[-1]] >= p:
+            j = stack.pop()
+            out[j] = prices[j] - p
+        stack.append(i)
+    return out
+```
+
+```js
+function finalPrices(prices) {
+  const stack = []; // indexes, increasing price
+  const out = [...prices];
+  for (let i = 0; i < prices.length; i++) {
+    while (stack.length && prices[stack[stack.length - 1]] >= prices[i]) {
+      const j = stack.pop();
+      out[j] = prices[j] - prices[i];
+    }
+    stack.push(i);
+  }
+  return out;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Spans for every day" level="medium">
+
+Given `prices` for a run of days, return, for each day, how many consecutive days **ending at and including that day** had a price **at or below** it. It must be fast on long lists.
+
+For example `[100, 80, 60, 70, 60, 75, 85]` gives `[1, 1, 1, 2, 1, 4, 6]` (day 6's price of `85` reaches all the way back past `75, 60, 70, 60, 80` to `100`... except `100` is higher, so it stops there, covering 6 days).
+
+<Py>Name it `stock_spans(prices)`.</Py>
+<Js>Name it `stockSpans(prices)`.</Js>
+
+<Starter>
+
+```python
+def stock_spans(prices):
+    pass
+```
+
+```js
+function stockSpans(prices) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import time
+
+for prices, want in [([100, 80, 60, 70, 60, 75, 85], [1, 1, 1, 2, 1, 4, 6]), ([], []), ([5], [1]), ([1, 1, 1], [1, 2, 3]), ([5, 4, 3, 2, 1], [1, 1, 1, 1, 1])]:
+    got = stock_spans(list(prices))
+    assert got == want, f"stock_spans({prices}) returned {got}, expected {want}"
+big = list(range(1, 60_001))
+start = time.perf_counter()
+got = stock_spans(big)
+seconds = time.perf_counter() - start
+assert got[-1] == 60_000, f"a strictly rising list: the last span should reach all 60,000 days, got {got[-1]}"
+assert seconds < 0.3, f"Correct, but too slow: {seconds:.2f} s for 60,000 days. Keep a stack of (price, span) pairs."
+```
+
+```js
+for (const [prices, want] of [[[100, 80, 60, 70, 60, 75, 85], [1, 1, 1, 2, 1, 4, 6]], [[], []], [[5], [1]], [[1, 1, 1], [1, 2, 3]], [[5, 4, 3, 2, 1], [1, 1, 1, 1, 1]]]) {
+  const got = stockSpans([...prices]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `stockSpans(${JSON.stringify(prices)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+const big = Array.from({ length: 60000 }, (_, i) => i + 1);
+const start = performance.now();
+const got = stockSpans(big);
+const ms = performance.now() - start;
+assert(got[got.length - 1] === 60000, `a strictly rising list: the last span should reach all 60,000 days, got ${got[got.length - 1]}`);
+assert(ms < 150, `Correct, but too slow: ${Math.round(ms)} ms for 60,000 days. Keep a stack of (price, span) pairs.`);
+```
+
+</Tests>
+
+<Hint>Brute force: for each day, walk backwards counting while prices stay at or below today's. What keeps getting re-walked?</Hint>
+
+<Hint>Keep a decreasing stack of `(price, span)`. While today's price can "see past" the price on top, absorb that pair's span into today's before pushing.</Hint>
+
+<Solution>
+
+```python
+def stock_spans(prices):
+    stack = []  # (price, span) pairs, decreasing price
+    out = []
+    for p in prices:
+        span = 1
+        while stack and stack[-1][0] <= p:
+            span += stack.pop()[1]
+        stack.append((p, span))
+        out.append(span)
+    return out
+```
+
+```js
+function stockSpans(prices) {
+  const stack = []; // [price, span]
+  const out = [];
+  for (const p of prices) {
+    let span = 1;
+    while (stack.length && stack[stack.length - 1][0] <= p) {
+      span += stack.pop()[1];
+    }
+    stack.push([p, span]);
+    out.push(span);
+  }
+  return out;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Largest rectangle in a skyline" level="hard">
+
+`heights` is a row of bars, one unit wide, side by side, like a bar chart. Return the area of the largest rectangle that fits entirely under the bars.
+
+For example `[2, 1, 5, 6, 2, 3]` gives `10` (bars at index 2 and 3, heights `5` and `6`, give a `5 × 2` rectangle).
+
+<Py>Name it `largest_rectangle(heights)`.</Py>
+<Js>Name it `largestRectangle(heights)`.</Js>
+
+<Starter>
+
+```python
+def largest_rectangle(heights):
+    pass
+```
+
+```js
+function largestRectangle(heights) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for heights, want in [([2, 1, 5, 6, 2, 3], 10), ([2, 4], 4), ([], 0), ([1], 1), ([0, 0], 0), ([6, 2, 5, 4, 5, 1, 6], 12), ([1, 1], 2), ([5, 5, 5, 5], 20)]:
+    got = largest_rectangle(list(heights))
+    assert got == want, f"largest_rectangle({heights}) returned {got}, expected {want}"
+```
+
+```js
+for (const [heights, want] of [[[2, 1, 5, 6, 2, 3], 10], [[2, 4], 4], [[], 0], [[1], 1], [[0, 0], 0], [[6, 2, 5, 4, 5, 1, 6], 12], [[1, 1], 2], [[5, 5, 5, 5], 20]]) {
+  const got = largestRectangle([...heights]);
+  assert(got === want, `largestRectangle(${JSON.stringify(heights)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>For each bar, if it were the shortest bar in the rectangle, how far left and right could the rectangle stretch before hitting something shorter? That's "next smaller, both directions" for every bar.</Hint>
+
+<Hint>Keep an increasing stack of indexes. When a new bar is shorter than the one on top, the popped bar's rectangle is finished: its height times the gap between the new bar and whatever is now below it on the stack. Add one extra `0`-height bar at the very end to flush everything still waiting.</Hint>
+
+<Solution>
+
+```python
+def largest_rectangle(heights):
+    stack = []
+    best = 0
+    extended = list(heights) + [0]
+    for i, h in enumerate(extended):
+        while stack and extended[stack[-1]] >= h:
+            height = extended[stack.pop()]
+            width = i if not stack else i - stack[-1] - 1
+            best = max(best, height * width)
+        stack.append(i)
+    return best
+```
+
+```js
+function largestRectangle(heights) {
+  const stack = [];
+  let best = 0;
+  const extended = [...heights, 0];
+  for (let i = 0; i < extended.length; i++) {
+    while (stack.length && extended[stack[stack.length - 1]] >= extended[i]) {
+      const height = extended[stack.pop()];
+      const width = stack.length === 0 ? i : i - stack[stack.length - 1] - 1;
+      best = Math.max(best, height * width);
+    }
+    stack.push(i);
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Next **bigger** → keep the stack **decreasing**. Next **smaller** → keep it **increasing**.
+- Pop with a **while**, not an `if` — one new value can resolve several waiting items.
+- A stack can hold **pairs**, like `(price, span)`, to count instead of just finding.
+- The whole family stays **amortized O(n)**: every item is pushed once and popped at most once.
+
+</Callout>

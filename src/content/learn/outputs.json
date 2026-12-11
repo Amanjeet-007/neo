@@ -311,6 +311,12 @@
    "text": "Pune → 85 lakh\nNagpur → 40 lakh\nPune → 150 lakh\nAverage price: 91.66666666666667\n"
   }
  ],
+ "2d96da96a1d128265eceeb431c467438aadabf8c": [
+  {
+   "kind": "stdout",
+   "text": "1600 sq ft: predicted 35,451, real 33,000, off by 2,451\n850 sq ft: predicted 18,833, real 13,500, off by 5,333\n"
+  }
+ ],
  "2dbf336f23a4d39b8d3f34c4dd3897bfb93fe241": [
   {
    "kind": "stdout",
@@ -369,6 +375,12 @@
   {
    "kind": "stdout",
    "text": "score -4  ->  probability 0.018\nscore -2  ->  probability 0.119\nscore  0  ->  probability 0.500\nscore  2  ->  probability 0.881\nscore  4  ->  probability 0.982\n"
+  }
+ ],
+ "37df4a2bca36663e27e9c1b86df9df0bd081db50": [
+  {
+   "kind": "stdout",
+   "text": "slow: 600000\nfast: 300\n"
   }
  ],
  "37edb33ae0355d347a7486393c11aca160312244": [
@@ -455,6 +467,12 @@
    "text": " x   no activation   with ReLU\n 0              -1    0 \n 1               5    1 ####\n 2              11    2 ########\n 3              17    1 ####\n 4              23    0 \n 5              29    0 \n 6              35    0 \n"
   }
  ],
+ "45307dab8ca6c648e7a8252d32a3701001ed3483": [
+  {
+   "kind": "stdout",
+   "text": "[1, 1, 1, 2, 1, 4, 6]\n"
+  }
+ ],
  "45f882758727154f036525ea241dac98c437b3ba": [
   {
    "kind": "stdout",
@@ -513,6 +531,12 @@
   {
    "kind": "stdout",
    "text": "(5, 5)\narea           str\nsize_sqft    int64\nbedrooms     int64\nfurnished      str\nrent         int64\ndtype: object\n[30000, 13000, 21000, 24000, 9500]\n       area  size_sqft  bedrooms furnished   rent\n0  Lakeview       1200         2       yes  30000\n3  Hillside       1100         2       yes  24000\n"
+  }
+ ],
+ "4b378f8e7e84e6d5a509d5414041f662a9bf3761": [
+  {
+   "kind": "stdout",
+   "text": "[ 1, 1, 1, 2, 1, 4, 6 ]\n"
   }
  ],
  "4bb266cd668db0bb44b50aea482a2324505fa757": [
@@ -753,6 +777,12 @@
   {
    "kind": "stdout",
    "text": "k = 1: inertia  180.4  #######################\nk = 2: inertia   77.7  ##########\nk = 3: inertia    4.0  \nk = 4: inertia    3.2  \nk = 5: inertia    2.3  \n"
+  }
+ ],
+ "700273bab82214fcf725b9ad4a2bea4b0be9a872": [
+  {
+   "kind": "stdout",
+   "text": "slow: 600000\nfast: 300\n"
   }
  ],
  "70a65ef600d40488ee242dfc84a6de2635eeb2cf": [
@@ -1569,6 +1599,12 @@
   {
    "kind": "stdout",
    "text": "accuracy on unseen digits: 97.2%\nyour drawing looks like:\n  4  100%\n  1  0%\n  6  0%\n"
+  }
+ ],
+ "f902908b7e8bae18fa433b5037f66ccbbaea9532": [
+  {
+   "kind": "stdout",
+   "text": "1600 sq ft: predicted 35,451, real 33,000, off by 2,451\n850 sq ft: predicted 18,833, real 13,500, off by 5,333\n"
   }
  ],
  "f920da7722ef4884644eb4d5125682562b129baa": [

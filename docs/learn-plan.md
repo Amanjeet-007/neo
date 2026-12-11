@@ -47,23 +47,27 @@ house price predictor, spam classifier, model comparison, customer segments, dig
 
 | # | Module | Status |
 |---|---|---|
-| 1 | Foundations: Big-O, how to attack a new question | ✅ written |
+| 1 | Foundations: Big-O, how to attack a new question, how to practice | ✅ written |
 | 2 | Arrays and hashing: arrays, hash maps and sets, two pointers, sliding window, prefix sums, maximum subarray (Kadane) | ✅ written |
+| 2b | Bit manipulation: bit basics | outline only |
 | 3 | Searching and sorting: binary search, simple sorts, merge sort | ✅ written |
-| 4 | Stacks and queues: stacks, queues and deques | ✅ written |
+| 4 | Stacks and queues: stacks, queues, monotonic stack patterns | ✅ written |
 | 5 | Linked lists: nodes, insert and delete, reversing, slow and fast pointers | ✅ written |
 | 6 | Recursion: recursion basics, backtracking | ✅ written |
-| 7 | Trees: binary trees, binary search trees | ✅ written |
+| 7 | Trees: binary trees, binary search trees, tries | tries: outline only, rest ✅ written |
 | 8 | Heaps: heaps and priority queues | ✅ written |
-| 9 | Graphs: graph basics, BFS and DFS | ✅ written |
+| 9 | Graphs: graph basics, BFS and DFS, Union-Find, topological sort, Dijkstra, minimum spanning tree | graph basics / BFS-DFS / Union-Find ✅ written, rest outline only |
 | 10 | Greedy: greedy choices | ✅ written |
-| 11 | Dynamic programming: memoization, DP tables | ✅ written |
-| 12 | Solving problems: which pattern is this, mixed practice | ✅ written |
+| 11 | Dynamic programming: memoization, DP tables, named DP patterns (knapsack, LIS, LCS, edit distance, coin change) | named patterns: outline only, rest ✅ written |
+| 12 | Strings: pattern matching (KMP, Rabin-Karp) | outline only |
+| 13 | Design problems: LRU cache, min stack and friends | outline only |
+| 14 | Solving problems: which pattern is this, mixed practice | ✅ written |
 
 Every DSA lesson: key terms, an everyday picture, a step-by-step animation, a cost table, a quiz,
 three tasks (the hard one has a speed test), and an "In short" recap.
 The two lessons in "Solving problems" differ on purpose: one is a pattern quiz, the other is ten problems
-with the method hidden.
+with the method hidden. "Outline only" modules exist in `track.ts` with `ready: false`, so they already
+show as "Soon" in the live course instead of only living in this doc.
 
 ## SQL syllabus
 
@@ -90,7 +94,7 @@ Projects after the first are Premium (`premium: true` in `track.ts`), same as th
 | **2. Accounts** | Progress synced to the account when signed in (guest progress merged on sign-in), `/learn/me` dashboard, streaks, activity calendar | ✅ done |
 | **3. ML content** | Finish module 1 and its project, then modules 2–4. Matplotlib output in the Python runner | lessons done: modules 1–4 and their projects. Matplotlib output still to do |
 | **4. Retention** | Spaced review of key terms and missed questions, placement check, roadmap view, glossary with hover definitions | |
-| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | all 12 modules written: 26 lessons open |
+| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | 29 lessons open across the original 12 modules; Bit manipulation, Tries, Topological sort, Dijkstra, MST, named DP patterns, Strings and Design problems added as "Soon" — see "DSA syllabus" |
 | **5b. SQL path** | `sql` variant, sql.js worker, checker that compares query results, 3 lessons of module 1 | module 1 started: see "SQL syllabus" |
 | **6. Extras** | Course channels in the community room, certificates, optional AI tutor (paid API, off by default) | course channels done: `@ml` / `@dsa` tags, a preview on each course page, lessons link there with their name filled in |
 

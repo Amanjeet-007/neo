@@ -1,0 +1,605 @@
+export const unionSteps = (() => {
+  const parent = [0, 1, 2, 3, 4, 5];
+  const size = [1, 1, 1, 1, 1, 1];
+  const find = (x) => {
+    while (parent[x] !== x) x = parent[x];
+    return x;
+  };
+  const steps = [];
+  const snap = (note, active = []) => steps.push({ array: [...parent], active, vars: { size: size.join(" ") }, note });
+  snap("Six nodes, each its own group. array[i] is the parent of node i — a node whose parent is itself is a root.");
+  const union = (a, b) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra === rb) {
+      snap(`union(${a}, ${b}): both already lead to root ${ra}. Nothing to do.`, [a, b]);
+      return;
+    }
+    let big = ra;
+    let small = rb;
+    if (size[big] < size[small]) [big, small] = [small, big];
+    parent[small] = big;
+    size[big] += size[small];
+    snap(`union(${a}, ${b}): roots are ${ra} and ${rb}. Attach the smaller tree (root ${small}) under the bigger one (root ${big}).`, [a, b]);
+  };
+  union(0, 1);
+  union(2, 3);
+  union(1, 2);
+  union(4, 5);
+  snap(`find(0) and find(3) both climb to the same root now, so 0 and 3 are in the same group — even though they were never unioned directly.`, [0, 3]);
+  return steps;
+})();
+
+You met graphs as something you **explore**: BFS, DFS, walk every edge. But some questions are asked over and over as a graph grows — "are these two nodes connected **now**?" — and re-exploring the whole graph for every question is exactly the kind of repeated work the first lesson told you to watch for.
+
+**Union-Find** (also called **Disjoint Set Union**, or DSU) answers "same group?" and "merge two groups" in close to O(1), after a graph is built one edge at a time.
+
+<KeyTerms
+  terms={[
+    { term: "Disjoint sets", def: "Groups that never overlap: every node is in exactly one." },
+    { term: "Representative (root)", def: "One node chosen to stand for its whole group. A node whose parent is itself." },
+    { term: "find(x)", def: "Follow parent pointers from x up to its root." },
+    { term: "union(a, b)", def: "Merge a's group and b's group into one." },
+    { term: "Path compression", def: "While finding a root, flatten the pointers you just walked so the next find is faster." },
+    { term: "Union by size", def: "Always attach the smaller group under the bigger one's root, keeping trees shallow." },
+  ]}
+/>
+
+## One array, two operations
+
+Store one number per node: `parent[i]`. If `parent[i] == i`, node `i` is a root — the representative of its group. Otherwise, `parent[i]` points one step closer to the root.
+
+- **find(x):** follow `parent` pointers until you reach a node that is its own parent.
+- **union(a, b):** find both roots; if they differ, make one root point to the other.
+
+<ArrayTrace title="Building groups" steps={unionSteps} />
+
+Notice the last step: `0` and `3` were never directly unioned, yet `find` sends them to the same root, because the groups containing them were merged through `1` and `2`.
+
+## Two tricks that keep it fast
+
+Without care, `union` can build a long chain — a "broom" shape — and `find` degenerates to O(n), no better than scanning a list.
+
+- **Union by size** (shown above): always attach the smaller tree under the bigger tree's root, so no tree ever gets much deeper than `log n`.
+- **Path compression:** while `find` walks up to a root, point every node it passed straight at that root. The next `find` on any of them is then instant.
+
+```python
+def find(parent, x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]  # path compression: point halfway to the root
+        x = parent[x]
+    return x
+```
+
+```js
+function find(parent, x) {
+  while (parent[x] !== x) {
+    parent[x] = parent[parent[x]]; // path compression: point halfway to the root
+    x = parent[x];
+  }
+  return x;
+}
+```
+
+<Callout type="mistake" title="Skipping both tricks">
+With neither trick, repeatedly unioning in the same order (`union(0,1)`, `union(1,2)`, `union(2,3)`, ...) builds one long chain. `find` on the far end then walks the whole chain: O(n) per call, O(n²) overall. Either trick alone already fixes this in practice; together they make both operations amortized almost O(1).
+</Callout>
+
+<Run title="Redo the search each time, or reuse the answer">
+
+```python
+from collections import deque
+
+def connected_slow(adj, a, b):
+    seen = {a}
+    queue = deque([a])
+    checks = 0
+    while queue:
+        node = queue.popleft()
+        checks += 1
+        if node == b:
+            return True, checks
+        for nxt in adj[node]:
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return False, checks
+
+class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+    def find(self, x):
+        checks = 0
+        while self.parent[x] != x:
+            checks += 1
+            x = self.parent[x]
+        return x, checks
+    def union(self, a, b):
+        ra, _ = self.find(a)
+        rb, _ = self.find(b)
+        if ra == rb:
+            return
+        if self.size[ra] < self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra
+        self.size[ra] += self.size[rb]
+
+n = 2000
+adj = {i: [] for i in range(n)}
+for i in range(n - 1):
+    adj[i].append(i + 1)
+    adj[i + 1].append(i)
+
+queries = 300
+
+slow_checks = 0
+for _ in range(queries):
+    _, c = connected_slow(adj, 0, n - 1)
+    slow_checks += c
+
+dsu = DSU(n)
+for i in range(n - 1):
+    dsu.union(i, i + 1)
+
+fast_checks = 0
+for _ in range(queries):
+    _, c = dsu.find(0)
+    fast_checks += c
+    _, c = dsu.find(n - 1)
+    fast_checks += c
+
+print("slow:", slow_checks)
+print("fast:", fast_checks)
+```
+
+```js
+function connectedSlow(adj, a, b) {
+  const seen = new Set([a]);
+  const queue = [a];
+  let checks = 0;
+  let head = 0;
+  while (head < queue.length) {
+    const node = queue[head++];
+    checks++;
+    if (node === b) return [true, checks];
+    for (const next of adj[node]) {
+      if (!seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return [false, checks];
+}
+
+class DSU {
+  constructor(n) {
+    this.parent = Array.from({ length: n }, (_, i) => i);
+    this.size = new Array(n).fill(1);
+  }
+  find(x) {
+    let checks = 0;
+    while (this.parent[x] !== x) {
+      checks++;
+      x = this.parent[x];
+    }
+    return [x, checks];
+  }
+  union(a, b) {
+    let [ra] = this.find(a);
+    let [rb] = this.find(b);
+    if (ra === rb) return;
+    if (this.size[ra] < this.size[rb]) [ra, rb] = [rb, ra];
+    this.parent[rb] = ra;
+    this.size[ra] += this.size[rb];
+  }
+}
+
+const n = 2000;
+const adj = Array.from({ length: n }, () => []);
+for (let i = 0; i < n - 1; i++) {
+  adj[i].push(i + 1);
+  adj[i + 1].push(i);
+}
+
+const queries = 300;
+
+let slowChecks = 0;
+for (let q = 0; q < queries; q++) {
+  const [, c] = connectedSlow(adj, 0, n - 1);
+  slowChecks += c;
+}
+
+const dsu = new DSU(n);
+for (let i = 0; i < n - 1; i++) dsu.union(i, i + 1);
+
+let fastChecks = 0;
+for (let q = 0; q < queries; q++) {
+  let [, c] = dsu.find(0);
+  fastChecks += c;
+  [, c] = dsu.find(n - 1);
+  fastChecks += c;
+}
+
+console.log("slow:", slowChecks);
+console.log("fast:", fastChecks);
+```
+
+</Run>
+
+300 repeated questions, same chain of 2,000 nodes: 600,000 checks by re-exploring every time, against 300 by reusing a structure built once.
+
+<Callout type="why" title="When to reach for this">
+Look for: a graph **built gradually** (edges added one at a time), with **many repeated** "are these connected?" or "merge these two groups" questions along the way. A single one-off question is just as happy with one BFS. Union-Find also quietly powers Kruskal's algorithm for building a cheapest connecting network — coming later in this course.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does find(x) do?",
+      options: [
+        "Searches the whole graph for x",
+        "Follows parent pointers from x up to its group's root",
+        "Returns the size of x's group",
+        "Sorts the group containing x",
+      ],
+      answer: 1,
+      why: "The root is the representative that stands for the whole group.",
+    },
+    {
+      q: "Why does path compression make later calls faster?",
+      options: [
+        "It deletes nodes from the structure",
+        "It sorts the parent array",
+        "It flattens the pointers a find() just walked, so the next find on them is almost instant",
+        "It merges every group into one",
+      ],
+      answer: 2,
+      why: "Once a node points straight at the root, finding it again takes one step.",
+    },
+    {
+      q: "A system merges user accounts that share a phone number, in batches, then repeatedly asks 'are these two accounts the same person?' What fits best?",
+      options: ["Binary search", "Union-Find", "A sorted array", "A single BFS at the very end"],
+      answer: 1,
+      why: "Gradual merges plus many repeated 'same group?' questions is exactly Union-Find's shape.",
+    },
+    {
+      q: "What does union by size prevent?",
+      options: [
+        "Two nodes ending up in the same group",
+        "A long, unbalanced chain that makes find() slow",
+        "Running out of memory",
+        "Duplicate edges",
+      ],
+      answer: 1,
+      why: "Always attaching the smaller tree under the bigger one keeps every tree shallow.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Same group?" level="easy">
+
+`n` nodes, numbered `0` to `n - 1`. `pairs` lists connections to make, in order. After making **all** of them, answer each query in `queries`: are the two nodes in the same group?
+
+<Py>Name it `same_group(n, pairs, queries)`, returning a list of booleans.</Py>
+<Js>Name it `sameGroup(n, pairs, queries)`, returning an array of booleans.</Js>
+
+<Starter>
+
+```python
+def same_group(n, pairs, queries):
+    pass
+```
+
+```js
+function sameGroup(n, pairs, queries) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = same_group(6, [(0, 1), (1, 2), (3, 4)], [(0, 2), (0, 3), (3, 4), (4, 5)])
+assert got == [True, False, True, False], f"returned {got}"
+assert same_group(3, [], [(0, 1), (1, 2)]) == [False, False], "no pairs: nothing is connected"
+assert same_group(1, [], [(0, 0)]) == [True], "a node is always in the same group as itself"
+```
+
+```js
+let got = sameGroup(6, [[0, 1], [1, 2], [3, 4]], [[0, 2], [0, 3], [3, 4], [4, 5]]);
+assert(JSON.stringify(got) === JSON.stringify([true, false, true, false]), `returned ${JSON.stringify(got)}`);
+assert(JSON.stringify(sameGroup(3, [], [[0, 1], [1, 2]])) === JSON.stringify([false, false]), "no pairs: nothing is connected");
+assert(JSON.stringify(sameGroup(1, [], [[0, 0]])) === JSON.stringify([true]), "a node is always in the same group as itself");
+```
+
+</Tests>
+
+<Hint>Build one Union-Find structure from `pairs` first. Then every query is just comparing two roots.</Hint>
+
+<Hint>Two nodes are in the same group exactly when `find(a) == find(b)`.</Hint>
+
+<Solution>
+
+```python
+def same_group(n, pairs, queries):
+    parent = list(range(n))
+    size = [1] * n
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return
+        if size[ra] < size[rb]:
+            ra, rb = rb, ra
+        parent[rb] = ra
+        size[ra] += size[rb]
+
+    for a, b in pairs:
+        union(a, b)
+    return [find(a) == find(b) for a, b in queries]
+```
+
+```js
+function sameGroup(n, pairs, queries) {
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const size = new Array(n).fill(1);
+
+  function find(x) {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  }
+
+  function union(a, b) {
+    let ra = find(a);
+    let rb = find(b);
+    if (ra === rb) return;
+    if (size[ra] < size[rb]) [ra, rb] = [rb, ra];
+    parent[rb] = ra;
+    size[ra] += size[rb];
+  }
+
+  for (const [a, b] of pairs) union(a, b);
+  return queries.map(([a, b]) => find(a) === find(b));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="How many separate groups?" level="medium">
+
+`n` nodes, numbered `0` to `n - 1`, and `pairs` of nodes known to be connected. Return how many separate groups remain once every pair has been joined.
+
+<Py>Name it `count_groups(n, pairs)`.</Py>
+<Js>Name it `countGroups(n, pairs)`.</Js>
+
+<Starter>
+
+```python
+def count_groups(n, pairs):
+    pass
+```
+
+```js
+function countGroups(n, pairs) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert count_groups(5, [(0, 1), (1, 2), (3, 4)]) == 2, "0-1-2 together, 3-4 together: 2 groups"
+assert count_groups(4, []) == 4, "no pairs: every node is its own group"
+assert count_groups(4, [(0, 1), (1, 2), (2, 3)]) == 1, "a single chain: everything is one group"
+assert count_groups(1, []) == 1
+big_n = 50_000
+pairs = [(i, i + 1) for i in range(big_n - 1)]
+assert count_groups(big_n, pairs) == 1, "one long chain over 50,000 nodes should still be a single group"
+```
+
+```js
+assert(countGroups(5, [[0, 1], [1, 2], [3, 4]]) === 2, "0-1-2 together, 3-4 together: 2 groups");
+assert(countGroups(4, []) === 4, "no pairs: every node is its own group");
+assert(countGroups(4, [[0, 1], [1, 2], [2, 3]]) === 1, "a single chain: everything is one group");
+assert(countGroups(1, []) === 1);
+const bigN = 50000;
+const pairs = Array.from({ length: bigN - 1 }, (_, i) => [i, i + 1]);
+assert(countGroups(bigN, pairs) === 1, "one long chain over 50,000 nodes should still be a single group");
+```
+
+</Tests>
+
+<Hint>Union every pair, then look at how many **distinct roots** remain across all `n` nodes.</Hint>
+
+<Hint>`find` every node once and count the distinct results — a set is the easy way.</Hint>
+
+<Solution>
+
+```python
+def count_groups(n, pairs):
+    parent = list(range(n))
+    size = [1] * n
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return
+        if size[ra] < size[rb]:
+            ra, rb = rb, ra
+        parent[rb] = ra
+        size[ra] += size[rb]
+
+    for a, b in pairs:
+        union(a, b)
+    return len({find(x) for x in range(n)})
+```
+
+```js
+function countGroups(n, pairs) {
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const size = new Array(n).fill(1);
+
+  function find(x) {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  }
+
+  function union(a, b) {
+    let ra = find(a);
+    let rb = find(b);
+    if (ra === rb) return;
+    if (size[ra] < size[rb]) [ra, rb] = [rb, ra];
+    parent[rb] = ra;
+    size[ra] += size[rb];
+  }
+
+  for (const [a, b] of pairs) union(a, b);
+  const roots = new Set();
+  for (let i = 0; i < n; i++) roots.add(find(i));
+  return roots.size;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Find the extra edge" level="hard">
+
+`edges` describes a graph that would be a plain tree — every node reachable, no cycles — except for **one** extra edge that creates a cycle. Nodes are numbered `1` to `len(edges)`. Return the extra edge: the one that, read in order, is the first to connect two nodes **already** in the same group.
+
+For example `[[1, 2], [1, 3], [2, 3]]` gives `[2, 3]`: by the time that edge is read, `2` and `3` are already connected through `1`.
+
+<Py>Name it `redundant_connection(edges)`.</Py>
+<Js>Name it `redundantConnection(edges)`.</Js>
+
+<Starter>
+
+```python
+def redundant_connection(edges):
+    pass
+```
+
+```js
+function redundantConnection(edges) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert redundant_connection([[1, 2], [1, 3], [2, 3]]) == [2, 3]
+assert redundant_connection([[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]]) == [1, 4]
+assert redundant_connection([[1, 2], [2, 3], [1, 3]]) == [1, 3], "the cycle-closing edge, wherever it appears"
+big = [[i, i + 1] for i in range(1, 50_000)] + [[1, 50_000]]
+assert redundant_connection(big) == [1, 50_000], "the edge that finally closes the big loop"
+```
+
+```js
+assert(JSON.stringify(redundantConnection([[1, 2], [1, 3], [2, 3]])) === JSON.stringify([2, 3]));
+assert(JSON.stringify(redundantConnection([[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]])) === JSON.stringify([1, 4]));
+assert(JSON.stringify(redundantConnection([[1, 2], [2, 3], [1, 3]])) === JSON.stringify([1, 3]), "the cycle-closing edge, wherever it appears");
+const big = [...Array.from({ length: 49999 }, (_, i) => [i + 1, i + 2]), [1, 50000]];
+assert(JSON.stringify(redundantConnection(big)) === JSON.stringify([1, 50000]), "the edge that finally closes the big loop");
+```
+
+</Tests>
+
+<Hint>Union the edges one at a time, in order. What does it mean when an edge's two endpoints already share a root, right before you'd union them?</Hint>
+
+<Hint>That edge is the answer: it is the first one that doesn't need to merge anything, because it already connects two nodes in the same group — which is exactly what a cycle is.</Hint>
+
+<Solution>
+
+```python
+def redundant_connection(edges):
+    n = len(edges)
+    parent = list(range(n + 1))
+    size = [1] * (n + 1)
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in edges:
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return [a, b]
+        if size[ra] < size[rb]:
+            ra, rb = rb, ra
+        parent[rb] = ra
+        size[ra] += size[rb]
+    return []
+```
+
+```js
+function redundantConnection(edges) {
+  const n = edges.length;
+  const parent = Array.from({ length: n + 1 }, (_, i) => i);
+  const size = new Array(n + 1).fill(1);
+
+  function find(x) {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  }
+
+  for (const [a, b] of edges) {
+    let ra = find(a);
+    let rb = find(b);
+    if (ra === rb) return [a, b];
+    if (size[ra] < size[rb]) [ra, rb] = [rb, ra];
+    parent[rb] = ra;
+    size[ra] += size[rb];
+  }
+  return [];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Union-Find answers "same group?" and "merge groups" in close to **O(1)**, once built.
+- `find(x)` climbs parent pointers to the **root**. `union(a, b)` joins two roots.
+- **Union by size** and **path compression** both stop chains from forming — use at least one.
+- Reach for it when a graph is built **gradually** with **many repeated** connectivity questions.
+
+</Callout>

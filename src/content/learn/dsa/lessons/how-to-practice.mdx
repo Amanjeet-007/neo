@@ -1,0 +1,344 @@
+The last lesson gave you a routine for **one** question. This one is about what you do across **weeks**: the habits that decide whether solving 300 problems actually makes you better, or just tired.
+
+<KeyTerms
+  terms={[
+    { term: "Time-boxing", def: "Giving yourself a fixed, honest amount of time before you allow yourself a hint." },
+    { term: "Mistake log", def: "A short note, written after a wrong attempt, of exactly what clue you missed." },
+    { term: "Spaced repetition", def: "Revisiting a problem days or weeks later, from scratch, instead of only once." },
+    { term: "Pattern practice", def: "Grouping problems by the technique they use, not solving them in random order." },
+  ]}
+/>
+
+## Practice by pattern, not by count
+
+"I solved 200 problems" sounds impressive, but it does not tell you much. What matters is whether you can **recognise** a pattern the moment you see its clues, in a problem you have never seen before.
+
+That is why this course is organised by pattern: two pointers, sliding window, monotonic stack, and so on. Each module is a block of practice on one recurring idea. When you later face a new problem, the useful question is not "have I seen this exact problem?" but "which module does this smell like?"
+
+<Callout type="why" title="Why patterns beat volume">
+A new problem is almost never brand new. It is usually a known pattern wearing a different costume. Practising by pattern trains the part that actually transfers: noticing the costume change.
+</Callout>
+
+## The time-box rule
+
+Give every problem a real, timed attempt before you look at anything: roughly 15–25 minutes depending on the level. Set an actual timer.
+
+- If you solve it: good, move on to testing it against edge cases.
+- If you don't: read **one** hint, try again for a few more minutes.
+- Only after that, read the solution — and even then, close it and type your own version from memory.
+
+The failure mode this guards against is the quiet one: skimming a problem for thirty seconds, feeling stuck, and jumping straight to the solution. That feels like progress, but no struggle happened, so nothing was learned. This course deliberately keeps the solution closed until you have made three attempts, for exactly this reason.
+
+<Callout type="mistake" title="Reading instead of solving">
+Reading a solution and understanding it feels like knowing it. It isn't. The test is whether you can produce it again tomorrow, with the screen off.
+</Callout>
+
+## Keep a mistake log
+
+Whenever a problem beats you, write two short lines before moving on:
+
+1. **What I missed:** the actual gap (the wrong data structure, a forgotten edge case, a wrong bound).
+2. **The clue:** the words in the question that should have pointed there. ("Sorted array" → binary search. "Next greater" → monotonic stack. "Connected to" → union-find.)
+
+A page of these, read once a week, is worth more than re-solving every old problem. It turns scattered mistakes into a short, personal list of "things I reliably miss" — and that list is exactly what to watch for next time.
+
+## Spaced repetition beats re-reading
+
+Re-solve a problem you have already solved — properly solved, not just read — after a gap: a few days later, then again after a couple of weeks. Write it from scratch, not from memory of the code, from memory of the **idea**.
+
+If it comes back easily, the pattern has stuck. If it doesn't, that is useful information now, while it is cheap to fix, rather than in an interview.
+
+## Explain it out loud
+
+Before you type anything, say your plan out loud, as if someone were listening: "I think this is two pointers, because the array is sorted and I need a pair." This is awkward at first and gets natural fast.
+
+It matters because an interview tests **communication under uncertainty**, not silent correctness. A half-formed idea said clearly beats a correct answer typed in silence — the interviewer cannot see what they cannot hear.
+
+<Quiz
+  questions={[
+    {
+      q: "You just got a problem wrong. What is the most useful next step?",
+      options: [
+        "Immediately open the solution and move on",
+        "Write down what clue you missed, then try again after a break",
+        "Solve five easy problems to feel better",
+        "Skip to a different topic",
+      ],
+      answer: 1,
+      why: "Naming the missed clue turns one mistake into something you can watch for next time.",
+    },
+    {
+      q: "Why practice by pattern instead of solving random problems in random order?",
+      options: [
+        "Random order is more realistic",
+        "It's faster to finish the course",
+        "Recognising which technique applies is the real skill, and grouping by pattern trains that",
+        "It makes the course longer",
+      ],
+      answer: 2,
+      why: "A brand-new problem is rarely truly new — it is usually a familiar pattern in disguise.",
+    },
+    {
+      q: "What does 'time-boxing' a problem mean?",
+      options: [
+        "Solving it as fast as possible",
+        "Giving yourself a fixed, honest amount of time before taking a hint",
+        "Only practising problems with a time limit in the question",
+        "Timing how long the solution takes to run",
+      ],
+      answer: 1,
+      why: "A real deadline forces real struggle, which is where the learning happens.",
+    },
+    {
+      q: "Why re-solve a problem you already solved, days later, from scratch?",
+      options: [
+        "To memorise the exact code",
+        "It's required before moving to the next module",
+        "Rebuilding the idea from memory is the real test that the pattern stuck",
+        "It makes the test suite run faster",
+      ],
+      answer: 2,
+      why: "Copying a remembered solution proves nothing. Rebuilding the idea after a gap does.",
+    },
+  ]}
+/>
+
+## Practice
+
+These three use only what you already have — loops, sets and maps — but each one rewards noticing a pattern early, which is exactly the habit this lesson is about. Time-box each one before reading a hint.
+
+<Task title="Is it a palindrome?" level="easy">
+
+Given `text`, return <Py>`True`</Py><Js>`true`</Js> if it reads the same forwards and backwards once you ignore case and anything that isn't a letter or digit. The large test has 100,000 characters.
+
+<Py>Name it `is_palindrome(text)`.</Py>
+<Js>Name it `isPalindrome(text)`.</Js>
+
+<Starter>
+
+```python
+def is_palindrome(text):
+    pass
+```
+
+```js
+function isPalindrome(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, want in [("A man, a plan, a canal: Panama", True), ("race a car", False), ("", True), ("ab", False), ("a", True), (".,!", True)]:
+    got = is_palindrome(text)
+    assert got is want, f"is_palindrome({text!r}) returned {got}, expected {want}"
+big = "!" * 50000 + "abc123cba" + "!" * 49991
+got = is_palindrome(big)
+assert got is True, f"the large palindrome test should be True, got {got}"
+```
+
+```js
+for (const [text, want] of [["A man, a plan, a canal: Panama", true], ["race a car", false], ["", true], ["ab", false], ["a", true], [".,!", true]]) {
+  const got = isPalindrome(text);
+  assert(got === want, `isPalindrome(${JSON.stringify(text)}) returned ${got}, expected ${want}`);
+}
+const big = "!".repeat(50000) + "abc123cba" + "!".repeat(49991);
+const got = isPalindrome(big);
+assert(got === true, `the large palindrome test should be true, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Build a cleaned-up list of just the letters and digits, lowercased.</Hint>
+
+<Hint>Compare the cleaned list to its own reverse.</Hint>
+
+<Solution>
+
+```python
+def is_palindrome(text):
+    chars = [c.lower() for c in text if c.isalnum()]
+    return chars == chars[::-1]
+```
+
+```js
+function isPalindrome(text) {
+  const chars = [...text.toLowerCase()].filter((c) => /[a-z0-9]/.test(c));
+  return chars.join("") === chars.slice().reverse().join("");
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Majority element" level="medium">
+
+More than half the items in `nums` are the same value. Return that value. The large test has 100,000 numbers.
+
+<Py>Name it `majority_element(nums)`.</Py>
+<Js>Name it `majorityElement(nums)`.</Js>
+
+<Starter>
+
+```python
+def majority_element(nums):
+    pass
+```
+
+```js
+function majorityElement(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, want in [([3, 2, 3], 3), ([2, 2, 1, 1, 1, 2, 2], 2), ([1], 1), ([1, 1, 2], 1)]:
+    got = majority_element(list(nums))
+    assert got == want, f"majority_element({nums}) returned {got}, expected {want}"
+big = [7] * 50001 + list(range(49999))
+got = majority_element(big)
+assert got == 7, f"for the large list expected 7, got {got}"
+```
+
+```js
+for (const [nums, want] of [[[3, 2, 3], 3], [[2, 2, 1, 1, 1, 2, 2], 2], [[1], 1], [[1, 1, 2], 1]]) {
+  const got = majorityElement([...nums]);
+  assert(got === want, `majorityElement(${JSON.stringify(nums)}) returned ${got}, expected ${want}`);
+}
+const big = [...Array(50001).fill(7), ...Array.from({ length: 49999 }, (_, i) => i)];
+const got = majorityElement(big);
+assert(got === 7, `for the large list expected 7, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Brute force: count every value with a map and return the one with the biggest count. That already passes — can you do it in O(1) extra space?</Hint>
+
+<Hint>Keep a current "candidate" and a count. If the count hits zero, the next value becomes the new candidate. A true majority value always survives this.</Hint>
+
+<Solution>
+
+```python
+def majority_element(nums):
+    candidate, count = None, 0
+    for x in nums:
+        if count == 0:
+            candidate = x
+        count += 1 if x == candidate else -1
+    return candidate
+```
+
+```js
+function majorityElement(nums) {
+  let candidate = null;
+  let count = 0;
+  for (const x of nums) {
+    if (count === 0) candidate = x;
+    count += x === candidate ? 1 : -1;
+  }
+  return candidate;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Longest run without a repeat" level="hard">
+
+Return the length of the longest stretch of `text` with no repeated character. The large test has 100,000 characters.
+
+<Py>Name it `longest_unique_run(text)`.</Py>
+<Js>Name it `longestUniqueRun(text)`.</Js>
+
+<Starter>
+
+```python
+def longest_unique_run(text):
+    pass
+```
+
+```js
+function longestUniqueRun(text) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, want in [("abcabcbb", 3), ("bbbbb", 1), ("pwwkew", 3), ("", 0), ("dvdf", 3)]:
+    got = longest_unique_run(text)
+    assert got == want, f"longest_unique_run({text!r}) returned {got}, expected {want}"
+got = longest_unique_run("ab" * 50000)
+assert got == 2, f"for 'ab' repeated 50000 times expected 2, got {got}"
+```
+
+```js
+for (const [text, want] of [["abcabcbb", 3], ["bbbbb", 1], ["pwwkew", 3], ["", 0], ["dvdf", 3]]) {
+  const got = longestUniqueRun(text);
+  assert(got === want, `longestUniqueRun(${JSON.stringify(text)}) returned ${got}, expected ${want}`);
+}
+const got = longestUniqueRun("ab".repeat(50000));
+assert(got === 2, `for "ab" repeated 50000 times expected 2, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Brute force: try every start and stretch it as far as it stays unique. Where is the repeated work as the start moves along by one?</Hint>
+
+<Hint>Keep a window `[start, i]` and the last index each character was seen at. When you see a repeat inside the window, jump `start` to just past its earlier copy.</Hint>
+
+<Solution>
+
+```python
+def longest_unique_run(text):
+    last_seen = {}
+    start = 0
+    best = 0
+    for i, ch in enumerate(text):
+        if ch in last_seen and last_seen[ch] >= start:
+            start = last_seen[ch] + 1
+        last_seen[ch] = i
+        best = max(best, i - start + 1)
+    return best
+```
+
+```js
+function longestUniqueRun(text) {
+  const lastSeen = new Map();
+  let start = 0;
+  let best = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (lastSeen.has(ch) && lastSeen.get(ch) >= start) start = lastSeen.get(ch) + 1;
+    lastSeen.set(ch, i);
+    best = Math.max(best, i - start + 1);
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Practice **by pattern**, so you train recognition, not memory of specific problems.
+- **Time-box** every attempt before you take a hint.
+- Keep a short **mistake log**: what you missed, and the clue that pointed there.
+- **Re-solve** old problems after a gap, from the idea, not the remembered code.
+- **Say your plan out loud** before you type it.
+
+</Callout>
