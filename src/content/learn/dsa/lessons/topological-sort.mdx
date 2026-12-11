@@ -1,0 +1,511 @@
+export const topoSteps = (() => {
+  const labels = ["A", "B", "C", "D"];
+  const graph = { A: ["B", "C"], B: ["D"], C: ["D"], D: [] };
+  const indeg = { A: 0, B: 1, C: 1, D: 2 };
+  const at = (v) => labels.indexOf(v);
+  const queue = labels.filter((l) => indeg[l] === 0);
+  const order = [];
+  const show = () => ({ indegree: labels.map((l) => indeg[l]).join(" "), queue: queue.join(" ") || "empty" });
+  const steps = [
+    { array: labels, vars: show(), note: "A course can be taken once every prerequisite is done. Start with every course that needs nothing: in-degree 0." },
+  ];
+  while (queue.length) {
+    const node = queue.shift();
+    order.push(node);
+    const freed = [];
+    for (const next of graph[node]) {
+      indeg[next]--;
+      if (indeg[next] === 0) {
+        queue.push(next);
+        freed.push(next);
+      }
+    }
+    steps.push({
+      array: labels,
+      active: [at(node)],
+      done: order.slice(0, -1).map(at),
+      vars: show(),
+      note: `Take ${node}. ${freed.length ? `${freed.join(", ")} now has every prerequisite done, so it joins the queue.` : "Nothing new is freed yet."}`,
+    });
+  }
+  steps.push({ array: labels, found: order.map(at), vars: show(), note: `Order: ${order.join(" → ")}. Every course was reached, so there is no cycle.` });
+  return steps;
+})();
+
+Some things must happen **in order**: a course needs its prerequisite done first, a build step needs its dependency compiled first, a spreadsheet cell needs the cells it reads from computed first. A **topological sort** takes all those "this before that" rules and lines everything up into one order that respects every one of them.
+
+It only works on a graph with **directed** edges and **no cycle** — a **DAG** (directed acyclic graph). If A needs B and B needs A, no order can ever satisfy both.
+
+<KeyTerms
+  terms={[
+    { term: "DAG", def: "Directed acyclic graph: edges have a direction, and there is no way to follow edges back to where you started." },
+    { term: "In-degree", def: "How many edges point into a node — here, how many prerequisites it still needs." },
+    { term: "Topological order", def: "An order of all the nodes where every edge points from earlier to later." },
+    { term: "Kahn's algorithm", def: "Repeatedly take a node with in-degree 0, then lower its neighbours' in-degree by one." },
+  ]}
+/>
+
+## Kahn's algorithm: peel off what's ready
+
+The idea is the same shape as BFS: keep a queue of nodes that are **ready** (in-degree 0), take one, and that might make new nodes ready.
+
+1. Count every node's in-degree (how many prerequisites point at it).
+2. Put every node with in-degree 0 in a queue — nothing blocks them.
+3. Take a node from the queue, add it to the order, and lower the in-degree of everything it points to.
+4. Any neighbour that just reached in-degree 0 joins the queue.
+5. Repeat until the queue is empty.
+
+<ArrayTrace title="Course order with Kahn's algorithm" steps={topoSteps} />
+
+If every node was eventually reached, the graph is a DAG and the order is valid. If some are left over, they are stuck in a cycle — no order exists.
+
+<Run title="Build a schedule, course by course">
+
+```python
+from collections import deque
+
+def topo_order(num_courses, prereqs):
+    indeg = [0] * num_courses
+    graph = [[] for _ in range(num_courses)]
+    for course, needs in prereqs:
+        graph[needs].append(course)   # needs → course
+        indeg[course] += 1
+
+    queue = deque(c for c in range(num_courses) if indeg[c] == 0)
+    order = []
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for nxt in graph[node]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                queue.append(nxt)
+    return order if len(order) == num_courses else None  # None: a cycle blocks some courses
+
+print(topo_order(4, [[1, 0], [2, 0], [3, 1], [3, 2]]))  # 0 before 1,2; both before 3
+print(topo_order(2, [[1, 0], [0, 1]]))                  # 0 needs 1, 1 needs 0: a cycle
+```
+
+```js
+function topoOrder(numCourses, prereqs) {
+  const indeg = new Array(numCourses).fill(0);
+  const graph = Array.from({ length: numCourses }, () => []);
+  for (const [course, needs] of prereqs) {
+    graph[needs].push(course); // needs → course
+    indeg[course]++;
+  }
+
+  const queue = [];
+  for (let c = 0; c < numCourses; c++) if (indeg[c] === 0) queue.push(c);
+  const order = [];
+  let head = 0;
+  while (head < queue.length) {
+    const node = queue[head++];
+    order.push(node);
+    for (const next of graph[node]) {
+      if (--indeg[next] === 0) queue.push(next);
+    }
+  }
+  return order.length === numCourses ? order : null; // null: a cycle blocks some courses
+}
+
+console.log(topoOrder(4, [[1, 0], [2, 0], [3, 1], [3, 2]])); // 0 before 1,2; both before 3
+console.log(topoOrder(2, [[1, 0], [0, 1]]));                 // 0 needs 1, 1 needs 0: a cycle
+```
+
+</Run>
+
+<Callout type="why" title="A cycle is the only way to fail">
+Kahn's algorithm never gets stuck on a "hard" graph — only an impossible one. If the queue runs dry before every node is placed, the remaining nodes form a cycle: each is still waiting on something that is itself waiting, all the way around.
+</Callout>
+
+<Callout type="mistake" title="Undirected edges have no topological order">
+Topological sort only makes sense on **directed** edges. An undirected edge `a — b` is really "a needs b **and** b needs a" at once, which is a 2-node cycle. If your graph is undirected, this is the wrong tool.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does a node's in-degree count, in this problem?",
+      options: ["Its neighbours", "How many prerequisites still block it", "Its distance from the start", "How many times it was visited"],
+      answer: 1,
+      why: "In-degree 0 means nothing points at it any more: every prerequisite is already done.",
+    },
+    {
+      q: "Kahn's algorithm finishes with some nodes never added to the order. What does that mean?",
+      options: ["The graph is a valid DAG", "Those nodes form a cycle", "The queue was built wrong", "Those nodes have no edges"],
+      answer: 1,
+      why: "A leftover node is still waiting on an in-degree that never reaches 0 — it, and whatever it's stuck behind, form a cycle.",
+    },
+    {
+      q: "Which question is a topological-sort problem?",
+      options: [
+        "What is the shortest path between two cities?",
+        "In what order should these build steps run, given dependencies?",
+        "Are two nodes in the same group?",
+        "What is the next bigger value to the right?",
+      ],
+      answer: 1,
+      why: "\"This must happen before that\" on a directed graph with no cycle is exactly topological sort.",
+    },
+    {
+      q: "Why doesn't topological sort work on an undirected graph?",
+      options: [
+        "It's too slow",
+        "An undirected edge a—b means a needs b and b needs a, which is a cycle",
+        "Undirected graphs have no in-degree at all",
+        "It works fine on undirected graphs too",
+      ],
+      answer: 1,
+      why: "Both directions at once can never be satisfied by any single order.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Can you finish every course?" level="easy">
+
+There are `num_courses` courses, numbered 0 to `num_courses - 1`. `prereqs` holds pairs `[course, needs]`, meaning `course` cannot be taken until `needs` is done. Return <Py>`True`</Py><Js>`true`</Js> if every course can eventually be taken, <Py>`False`</Py><Js>`false`</Js> if a cycle makes that impossible.
+
+<Py>Name it `can_finish(num_courses, prereqs)`.</Py>
+<Js>Name it `canFinish(numCourses, prereqs)`.</Js>
+
+<Starter>
+
+```python
+def can_finish(num_courses, prereqs):
+    pass
+```
+
+```js
+function canFinish(numCourses, prereqs) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for num_courses, prereqs, want in [
+    (2, [(1, 0)], True),
+    (2, [(1, 0), (0, 1)], False),
+    (4, [(1, 0), (2, 0), (3, 1), (3, 2)], True),
+    (1, [], True),
+    (3, [(0, 1), (1, 2), (2, 0)], False),
+]:
+    got = can_finish(num_courses, [list(p) for p in prereqs])
+    assert got is want, f"can_finish({num_courses}, {prereqs}) returned {got}, expected {want}"
+big = [(i, i - 1) for i in range(1, 50_000)]
+assert can_finish(50_000, big) is True, "a straight chain of 50,000 courses should always be finishable"
+```
+
+```js
+for (const [numCourses, prereqs, want] of [
+  [2, [[1, 0]], true],
+  [2, [[1, 0], [0, 1]], false],
+  [4, [[1, 0], [2, 0], [3, 1], [3, 2]], true],
+  [1, [], true],
+  [3, [[0, 1], [1, 2], [2, 0]], false],
+]) {
+  const got = canFinish(numCourses, prereqs.map((p) => [...p]));
+  assert(got === want, `canFinish(${numCourses}, ${JSON.stringify(prereqs)}) returned ${got}, expected ${want}`);
+}
+const big = Array.from({ length: 49999 }, (_, i) => [i + 1, i]);
+assert(canFinish(50000, big) === true, "a straight chain of 50,000 courses should always be finishable");
+```
+
+</Tests>
+
+<Hint>This is Kahn's algorithm. Count how many courses actually get taken.</Hint>
+
+<Hint>If the count of taken courses reaches `num_courses`, there was no cycle.</Hint>
+
+<Solution>
+
+```python
+from collections import deque
+
+def can_finish(num_courses, prereqs):
+    indeg = [0] * num_courses
+    graph = [[] for _ in range(num_courses)]
+    for course, needs in prereqs:
+        graph[needs].append(course)
+        indeg[course] += 1
+
+    queue = deque(c for c in range(num_courses) if indeg[c] == 0)
+    taken = 0
+    while queue:
+        node = queue.popleft()
+        taken += 1
+        for nxt in graph[node]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                queue.append(nxt)
+    return taken == num_courses
+```
+
+```js
+function canFinish(numCourses, prereqs) {
+  const indeg = new Array(numCourses).fill(0);
+  const graph = Array.from({ length: numCourses }, () => []);
+  for (const [course, needs] of prereqs) {
+    graph[needs].push(course);
+    indeg[course]++;
+  }
+
+  const queue = [];
+  for (let c = 0; c < numCourses; c++) if (indeg[c] === 0) queue.push(c);
+  let taken = 0;
+  let head = 0;
+  while (head < queue.length) {
+    const node = queue[head++];
+    taken++;
+    for (const next of graph[node]) {
+      if (--indeg[next] === 0) queue.push(next);
+    }
+  }
+  return taken === numCourses;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The course order" level="medium">
+
+Same setup as before: `num_courses` courses and `prereqs` pairs `[course, needs]`. Return a valid order to take every course, or an empty list if it's impossible. When more than one order would work, return the one that, at every step, takes the **smallest-numbered** course that is ready.
+
+<Py>Name it `course_order(num_courses, prereqs)`.</Py>
+<Js>Name it `courseOrder(numCourses, prereqs)`.</Js>
+
+<Starter>
+
+```python
+def course_order(num_courses, prereqs):
+    pass
+```
+
+```js
+function courseOrder(numCourses, prereqs) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for num_courses, prereqs, want in [
+    (4, [(1, 0), (2, 0), (3, 1), (3, 2)], [0, 1, 2, 3]),
+    (2, [(1, 0), (0, 1)], []),
+    (3, [], [0, 1, 2]),
+    (6, [(1, 0), (2, 0), (3, 1), (3, 2), (4, 3), (5, 3)], [0, 1, 2, 3, 4, 5]),
+]:
+    got = course_order(num_courses, [list(p) for p in prereqs])
+    assert got == want, f"course_order({num_courses}, {prereqs}) returned {got}, expected {want}"
+```
+
+```js
+for (const [numCourses, prereqs, want] of [
+  [4, [[1, 0], [2, 0], [3, 1], [3, 2]], [0, 1, 2, 3]],
+  [2, [[1, 0], [0, 1]], []],
+  [3, [], [0, 1, 2]],
+  [6, [[1, 0], [2, 0], [3, 1], [3, 2], [4, 3], [5, 3]], [0, 1, 2, 3, 4, 5]],
+]) {
+  const got = courseOrder(numCourses, prereqs.map((p) => [...p]));
+  assert(JSON.stringify(got) === JSON.stringify(want), `courseOrder(${numCourses}, ${JSON.stringify(prereqs)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Kahn's algorithm again, but the queue of ready courses must always give you the **smallest** one, not just any one.</Hint>
+
+<Hint>A min-heap (<Py>`heapq`</Py><Js>a sorted array, since there is no built-in heap</Js>) does exactly that.</Hint>
+
+<Solution>
+
+```python
+import heapq
+
+def course_order(num_courses, prereqs):
+    indeg = [0] * num_courses
+    graph = [[] for _ in range(num_courses)]
+    for course, needs in prereqs:
+        graph[needs].append(course)
+        indeg[course] += 1
+
+    heap = [c for c in range(num_courses) if indeg[c] == 0]
+    heapq.heapify(heap)
+    order = []
+    while heap:
+        node = heapq.heappop(heap)
+        order.append(node)
+        for nxt in graph[node]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                heapq.heappush(heap, nxt)
+    return order if len(order) == num_courses else []
+```
+
+```js
+function courseOrder(numCourses, prereqs) {
+  const indeg = new Array(numCourses).fill(0);
+  const graph = Array.from({ length: numCourses }, () => []);
+  for (const [course, needs] of prereqs) {
+    graph[needs].push(course);
+    indeg[course]++;
+  }
+
+  // A plain sorted array stands in for a min-heap: numCourses is small enough that this stays fast.
+  const avail = [];
+  for (let c = 0; c < numCourses; c++) if (indeg[c] === 0) avail.push(c);
+  avail.sort((a, b) => a - b);
+
+  const order = [];
+  while (avail.length) {
+    const node = avail.shift();
+    order.push(node);
+    for (const next of graph[node]) {
+      if (--indeg[next] === 0) {
+        let i = 0;
+        while (i < avail.length && avail[i] < next) i++;
+        avail.splice(i, 0, next);
+      }
+    }
+  }
+  return order.length === numCourses ? order : [];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The fewest semesters" level="hard">
+
+Same `num_courses` and `prereqs`. Each semester you may take **any number** of courses whose prerequisites are already done. Return the fewest semesters needed to take every course, or `-1` if it's impossible.
+
+<Py>Name it `min_semesters(num_courses, prereqs)`.</Py>
+<Js>Name it `minSemesters(numCourses, prereqs)`.</Js>
+
+<Starter>
+
+```python
+def min_semesters(num_courses, prereqs):
+    pass
+```
+
+```js
+function minSemesters(numCourses, prereqs) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for num_courses, prereqs, want in [
+    (4, [(1, 0), (2, 0), (3, 1), (3, 2)], 3),
+    (1, [], 1),
+    (3, [(1, 0), (2, 0)], 2),
+    (2, [(1, 0), (0, 1)], -1),
+    (6, [(1, 0), (2, 0), (3, 1), (3, 2), (4, 3), (5, 3)], 4),
+]:
+    got = min_semesters(num_courses, [list(p) for p in prereqs])
+    assert got == want, f"min_semesters({num_courses}, {prereqs}) returned {got}, expected {want}"
+```
+
+```js
+for (const [numCourses, prereqs, want] of [
+  [4, [[1, 0], [2, 0], [3, 1], [3, 2]], 3],
+  [1, [], 1],
+  [3, [[1, 0], [2, 0]], 2],
+  [2, [[1, 0], [0, 1]], -1],
+  [6, [[1, 0], [2, 0], [3, 1], [3, 2], [4, 3], [5, 3]], 4],
+]) {
+  const got = minSemesters(numCourses, prereqs.map((p) => [...p]));
+  assert(got === want, `minSemesters(${numCourses}, ${JSON.stringify(prereqs)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Run Kahn's algorithm in **layers**: process every course currently in the queue before looking at what got freed. Each full layer is one semester.</Hint>
+
+<Hint>Count a semester every time you process a layer, even an empty-looking one is still progress — just make sure you only count while the queue is non-empty.</Hint>
+
+<Solution>
+
+```python
+from collections import deque
+
+def min_semesters(num_courses, prereqs):
+    indeg = [0] * num_courses
+    graph = [[] for _ in range(num_courses)]
+    for course, needs in prereqs:
+        graph[needs].append(course)
+        indeg[course] += 1
+
+    queue = deque(c for c in range(num_courses) if indeg[c] == 0)
+    taken = 0
+    semesters = 0
+    while queue:
+        semesters += 1
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            taken += 1
+            for nxt in graph[node]:
+                indeg[nxt] -= 1
+                if indeg[nxt] == 0:
+                    queue.append(nxt)
+    return semesters if taken == num_courses else -1
+```
+
+```js
+function minSemesters(numCourses, prereqs) {
+  const indeg = new Array(numCourses).fill(0);
+  const graph = Array.from({ length: numCourses }, () => []);
+  for (const [course, needs] of prereqs) {
+    graph[needs].push(course);
+    indeg[course]++;
+  }
+
+  let queue = [];
+  for (let c = 0; c < numCourses; c++) if (indeg[c] === 0) queue.push(c);
+  let taken = 0;
+  let semesters = 0;
+  while (queue.length) {
+    semesters++;
+    const next = [];
+    for (const node of queue) {
+      taken++;
+      for (const nb of graph[node]) {
+        if (--indeg[nb] === 0) next.push(nb);
+      }
+    }
+    queue = next;
+  }
+  return taken === numCourses ? semesters : -1;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **topological sort** orders a **directed, acyclic** graph so every edge points from earlier to later.
+- **Kahn's algorithm**: queue every node with in-degree 0, take one, lower its neighbours' in-degree, repeat.
+- If some nodes are never reached, they form a **cycle** — no valid order exists.
+- Processing the queue **layer by layer** counts the fewest "rounds" needed, not just one valid order.
+
+</Callout>

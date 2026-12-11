@@ -959,6 +959,12 @@
    "text": "Name     Average  Grade\n-----------------------\nAsha        85.0  A\nBilal       63.3  C\nChen        90.7  A\nDivya       45.7  F\nEitan       73.3  B\nFarah       82.7  B\n"
   }
  ],
+ "8c243318eb6cea51762c14f904a99441293faa21": [
+  {
+   "kind": "stdout",
+   "text": "[0, 1, 2, 3]\nNone\n"
+  }
+ ],
  "8d393fc2cc589f7a757b5a57c10b9a6f68d0d699": [
   {
    "kind": "stdout",
@@ -1053,6 +1059,12 @@
   {
    "kind": "stdout",
    "text": "Feature (size): [ 120, 65, 200 ]\nLabel (price):  [ 85, 40, 150 ]\n"
+  }
+ ],
+ "98fa77c6db739da5e1d8d79f721d5452f057a564": [
+  {
+   "kind": "stdout",
+   "text": "[ 0, 1, 2, 3 ]\nnull\n"
   }
  ],
  "9998e70faf77f924a6bdb90b4a01c762bf1ea175": [

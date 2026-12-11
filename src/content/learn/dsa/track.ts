@@ -270,9 +270,9 @@ export const dsaTrack: Track = {
         {
           slug: "topological-sort",
           title: "Topological sort",
-          summary: "Order tasks so every requirement comes before what depends on it. Coming soon.",
+          summary: "Order tasks so every requirement comes before what depends on it.",
           minutes: 25,
-          ready: false,
+          ready: true,
         },
         {
           slug: "dijkstra",
