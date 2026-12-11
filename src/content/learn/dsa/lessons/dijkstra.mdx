@@ -1,0 +1,547 @@
+export const dijkstraSteps = (() => {
+  const labels = ["A", "B", "C", "D"];
+  const graph = { A: [["B", 4], ["C", 1]], B: [["D", 1]], C: [["B", 2], ["D", 5]], D: [] };
+  const at = (v) => labels.indexOf(v);
+  const dist = { A: 0, B: Infinity, C: Infinity, D: Infinity };
+  const show = () => ({ distance: labels.map((l) => (dist[l] === Infinity ? "∞" : dist[l])).join(" ") });
+  const heap = [[0, "A"]];
+  const settled = [];
+  const steps = [{ array: labels, vars: show(), note: "Every node starts at distance ∞, except the start node A at 0." }];
+  while (heap.length) {
+    heap.sort((a, b) => a[0] - b[0]);
+    const [d, node] = heap.shift();
+    if (d > dist[node]) continue;
+    settled.push(node);
+    const relaxed = [];
+    for (const [next, w] of graph[node]) {
+      const nd = d + w;
+      if (nd < dist[next]) {
+        dist[next] = nd;
+        heap.push([nd, next]);
+        relaxed.push(`${next}=${nd}`);
+      }
+    }
+    steps.push({
+      array: labels,
+      active: [at(node)],
+      done: settled.slice(0, -1).map(at),
+      vars: show(),
+      note: `Settle ${node} at distance ${d} (the cheapest unsettled node). ${relaxed.length ? `Relax: ${relaxed.join(", ")}.` : "Nothing got cheaper."}`,
+    });
+  }
+  steps.push({ array: labels, found: settled.map(at), vars: show(), note: "Every node is settled: each distance shown is the cheapest possible." });
+  return steps;
+})();
+
+So far, every graph problem treated every edge as the same "cost": one step. Real roads, flights and network links are not all equal — some are longer, slower or more expensive. **Dijkstra's algorithm** finds the cheapest route through a graph when edges have different, non-negative weights.
+
+<KeyTerms
+  terms={[
+    { term: "Weighted edge", def: "An edge that costs something to cross — distance, time, price — not just 'connected or not'." },
+    { term: "Relax an edge", def: "Check whether going through this edge gives a cheaper route to its endpoint than what you had before." },
+    { term: "Settled", def: "A node whose shortest distance is now known for certain and will never improve." },
+    { term: "Min-heap / priority queue", def: "A queue that always hands you the smallest item next — here, the unsettled node with the smallest known distance." },
+  ]}
+/>
+
+## Always expand the cheapest unsettled node
+
+BFS explores nodes in the order it meets them, which works when every edge costs 1. Dijkstra instead always expands whichever **unsettled** node currently has the **smallest known distance** — using a min-heap instead of a plain queue. That one change is the whole algorithm:
+
+1. Set every node's distance to infinity, except the start node (distance 0).
+2. Put the start node in a min-heap, keyed by distance.
+3. Pop the node with the smallest distance. If it's already settled with a smaller distance, skip it.
+4. For each edge out of it, **relax**: if going through this node gives a shorter route to the neighbour, update the neighbour's distance and push it to the heap.
+5. Repeat until the heap is empty.
+
+<ArrayTrace title="Cheapest route from A" steps={dijkstraSteps} />
+
+<Callout type="why" title="Why the cheapest unsettled node is always safe to settle">
+Every edge weight is non-negative. So once a node has the smallest distance of anything still unsettled, no path through a more expensive, unsettled node could ever beat it — there's nothing left that could make it cheaper. That's exactly why this greedy pick is correct here, the same kind of argument you saw in the Greedy module.
+</Callout>
+
+<Run title="The cheapest way from the start to everywhere">
+
+```python
+import heapq
+
+def shortest_distances(n, edges, src):
+    graph = [[] for _ in range(n)]
+    for u, v, w in edges:
+        graph[u].append((v, w))
+
+    dist = [float("inf")] * n
+    dist[src] = 0
+    heap = [(0, src)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue  # a cheaper route to this node was already found
+        for next_node, w in graph[node]:
+            new_dist = d + w
+            if new_dist < dist[next_node]:
+                dist[next_node] = new_dist
+                heapq.heappush(heap, (new_dist, next_node))
+    return [d if d != float("inf") else -1 for d in dist]
+
+edges = [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 1], [2, 3, 5]]
+print(shortest_distances(4, edges, 0))  # [0, 3, 1, 4]: 0→2→1→3 beats 0→1 direct
+```
+
+```js
+// JS has no built-in priority queue, so a tiny binary min-heap stands in for Python's heapq.
+class MinHeap {
+  constructor() { this.items = []; }
+  get size() { return this.items.length; }
+  push(item) {
+    this.items.push(item);
+    let i = this.items.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (this.items[parent][0] <= this.items[i][0]) break;
+      [this.items[parent], this.items[i]] = [this.items[i], this.items[parent]];
+      i = parent;
+    }
+  }
+  pop() {
+    const top = this.items[0];
+    const last = this.items.pop();
+    if (this.items.length) {
+      this.items[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = 2 * i + 2;
+        let smallest = i;
+        if (l < this.items.length && this.items[l][0] < this.items[smallest][0]) smallest = l;
+        if (r < this.items.length && this.items[r][0] < this.items[smallest][0]) smallest = r;
+        if (smallest === i) break;
+        [this.items[smallest], this.items[i]] = [this.items[i], this.items[smallest]];
+        i = smallest;
+      }
+    }
+    return top;
+  }
+}
+
+function shortestDistances(n, edges, src) {
+  const graph = Array.from({ length: n }, () => []);
+  for (const [u, v, w] of edges) graph[u].push([v, w]);
+
+  const dist = new Array(n).fill(Infinity);
+  dist[src] = 0;
+  const heap = new MinHeap();
+  heap.push([0, src]);
+  while (heap.size) {
+    const [d, node] = heap.pop();
+    if (d > dist[node]) continue; // a cheaper route to this node was already found
+    for (const [next, w] of graph[node]) {
+      const newDist = d + w;
+      if (newDist < dist[next]) {
+        dist[next] = newDist;
+        heap.push([newDist, next]);
+      }
+    }
+  }
+  return dist.map((d) => (d === Infinity ? -1 : d));
+}
+
+const edges = [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 1], [2, 3, 5]];
+console.log(shortestDistances(4, edges, 0)); // [0, 3, 1, 4]: 0→2→1→3 beats 0→1 direct
+```
+
+</Run>
+
+<Callout type="mistake" title="Dijkstra breaks with negative weights">
+The "cheapest unsettled node is always safe" argument depends on weights never being negative — a later, expensive-looking path could always become cheap if a big negative edge is hiding in it. With negative weights you need a different algorithm (Bellman-Ford), which is out of scope here.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does Dijkstra's algorithm pick at each step?",
+      options: ["Any unsettled node", "The unsettled node with the smallest known distance", "The node with the most edges", "The most recently added node"],
+      answer: 1,
+      why: "Always expanding the cheapest unsettled node first is what makes the greedy approach correct.",
+    },
+    {
+      q: "What does 'relaxing an edge' mean?",
+      options: [
+        "Removing the edge from the graph",
+        "Checking if going through it gives a cheaper known route to its endpoint, and updating if so",
+        "Marking the edge as visited",
+        "Sorting the edges by weight",
+      ],
+      answer: 1,
+      why: "Relaxing is the update step: distance[next] = min(distance[next], distance[node] + weight).",
+    },
+    {
+      q: "Why does Dijkstra fail on a graph with negative edge weights?",
+      options: [
+        "It runs out of memory",
+        "A later path through a big negative edge could always undercut an already-settled node",
+        "Negative numbers crash the heap",
+        "It actually works fine with negative weights",
+      ],
+      answer: 1,
+      why: "Once settled, a node is never revisited — but a negative edge further out could still have made it cheaper.",
+    },
+    {
+      q: "In the trace above, why is C settled before B even though B is a direct neighbour of A?",
+      options: ["C comes first alphabetically", "A→C costs 1, cheaper than A→B which costs 4", "C has fewer edges", "The order doesn't matter"],
+      answer: 1,
+      why: "Dijkstra always settles whichever unsettled node currently has the smallest distance, not the one found first.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="The cheapest flight" level="easy">
+
+There are `n` airports (0 to `n - 1`). `flights` holds `[from, to, cost]`: a one-way flight. Given `src` and `dst`, return the cheapest total cost to fly from `src` to `dst`, or `-1` if there's no route.
+
+<Py>Name it `cheapest_flight(n, flights, src, dst)`.</Py>
+<Js>Name it `cheapestFlight(n, flights, src, dst)`.</Js>
+
+<Starter>
+
+```python
+def cheapest_flight(n, flights, src, dst):
+    pass
+```
+
+```js
+function cheapestFlight(n, flights, src, dst) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, flights, src, dst, want in [
+    (4, [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1), (2, 3, 5)], 0, 3, 4),
+    (3, [(0, 1, 2), (1, 2, 2), (0, 2, 5)], 0, 2, 4),
+    (4, [(0, 1, 1)], 0, 3, -1),
+    (1, [], 0, 0, 0),
+    (2, [(0, 1, 7), (1, 0, 3)], 1, 0, 3),
+]:
+    got = cheapest_flight(n, [list(f) for f in flights], src, dst)
+    assert got == want, f"cheapest_flight({n}, {flights}, {src}, {dst}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, flights, src, dst, want] of [
+  [4, [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 1], [2, 3, 5]], 0, 3, 4],
+  [3, [[0, 1, 2], [1, 2, 2], [0, 2, 5]], 0, 2, 4],
+  [4, [[0, 1, 1]], 0, 3, -1],
+  [1, [], 0, 0, 0],
+  [2, [[0, 1, 7], [1, 0, 3]], 1, 0, 3],
+]) {
+  const got = cheapestFlight(n, flights.map((f) => [...f]), src, dst);
+  assert(got === want, `cheapestFlight(${n}, ${JSON.stringify(flights)}, ${src}, ${dst}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Build an adjacency list of `(to, cost)` pairs, then run Dijkstra from `src` and read off `dist[dst]`.</Hint>
+
+<Hint>Remember: skip a node popped from the heap if a cheaper route to it was already settled.</Hint>
+
+<Solution>
+
+```python
+import heapq
+
+def cheapest_flight(n, flights, src, dst):
+    graph = [[] for _ in range(n)]
+    for u, v, w in flights:
+        graph[u].append((v, w))
+
+    dist = [float("inf")] * n
+    dist[src] = 0
+    heap = [(0, src)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue
+        for next_node, w in graph[node]:
+            new_dist = d + w
+            if new_dist < dist[next_node]:
+                dist[next_node] = new_dist
+                heapq.heappush(heap, (new_dist, next_node))
+    return dist[dst] if dist[dst] != float("inf") else -1
+```
+
+```js
+function cheapestFlight(n, flights, src, dst) {
+  const graph = Array.from({ length: n }, () => []);
+  for (const [u, v, w] of flights) graph[u].push([v, w]);
+
+  const dist = new Array(n).fill(Infinity);
+  dist[src] = 0;
+  // A tiny array-backed heap: fine for lesson-sized graphs.
+  const heap = [[0, src]];
+  while (heap.length) {
+    heap.sort((a, b) => a[0] - b[0]);
+    const [d, node] = heap.shift();
+    if (d > dist[node]) continue;
+    for (const [next, w] of graph[node]) {
+      const newDist = d + w;
+      if (newDist < dist[next]) {
+        dist[next] = newDist;
+        heap.push([newDist, next]);
+      }
+    }
+  }
+  return dist[dst] === Infinity ? -1 : dist[dst];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Distance to every airport" level="medium">
+
+Same airports and `flights` as before. Given `src`, return an array where index `i` is the cheapest cost from `src` to airport `i`, or `-1` if airport `i` is unreachable.
+
+<Py>Name it `all_distances(n, flights, src)`.</Py>
+<Js>Name it `allDistances(n, flights, src)`.</Js>
+
+<Starter>
+
+```python
+def all_distances(n, flights, src):
+    pass
+```
+
+```js
+function allDistances(n, flights, src) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, flights, src, want in [
+    (4, [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1), (2, 3, 5)], 0, [0, 3, 1, 4]),
+    (3, [(0, 1, 2), (1, 2, 2), (0, 2, 5)], 0, [0, 2, 4]),
+    (4, [(0, 1, 1)], 0, [0, 1, -1, -1]),
+    (1, [], 0, [0]),
+]:
+    got = all_distances(n, [list(f) for f in flights], src)
+    assert got == want, f"all_distances({n}, {flights}, {src}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, flights, src, want] of [
+  [4, [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 1], [2, 3, 5]], 0, [0, 3, 1, 4]],
+  [3, [[0, 1, 2], [1, 2, 2], [0, 2, 5]], 0, [0, 2, 4]],
+  [4, [[0, 1, 1]], 0, [0, 1, -1, -1]],
+  [1, [], 0, [0]],
+]) {
+  const got = allDistances(n, flights.map((f) => [...f]), src);
+  assert(JSON.stringify(got) === JSON.stringify(want), `allDistances(${n}, ${JSON.stringify(flights)}, ${src}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>This is the same Dijkstra loop as the first task — just return the whole `dist` array (with infinities swapped for `-1`) instead of a single entry.</Hint>
+
+<Solution>
+
+```python
+import heapq
+
+def all_distances(n, flights, src):
+    graph = [[] for _ in range(n)]
+    for u, v, w in flights:
+        graph[u].append((v, w))
+
+    dist = [float("inf")] * n
+    dist[src] = 0
+    heap = [(0, src)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue
+        for next_node, w in graph[node]:
+            new_dist = d + w
+            if new_dist < dist[next_node]:
+                dist[next_node] = new_dist
+                heapq.heappush(heap, (new_dist, next_node))
+    return [d if d != float("inf") else -1 for d in dist]
+```
+
+```js
+function allDistances(n, flights, src) {
+  const graph = Array.from({ length: n }, () => []);
+  for (const [u, v, w] of flights) graph[u].push([v, w]);
+
+  const dist = new Array(n).fill(Infinity);
+  dist[src] = 0;
+  const heap = [[0, src]];
+  while (heap.length) {
+    heap.sort((a, b) => a[0] - b[0]);
+    const [d, node] = heap.shift();
+    if (d > dist[node]) continue;
+    for (const [next, w] of graph[node]) {
+      const newDist = d + w;
+      if (newDist < dist[next]) {
+        dist[next] = newDist;
+        heap.push([newDist, next]);
+      }
+    }
+  }
+  return dist.map((d) => (d === Infinity ? -1 : d));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Show the actual route" level="hard">
+
+Same airports and `flights`. Return the cheapest **route** from `src` to `dst` as a list of airport numbers, start to end — not just its cost. Return an empty list if there's no route.
+
+<Py>Name it `cheapest_route(n, flights, src, dst)`.</Py>
+<Js>Name it `cheapestRoute(n, flights, src, dst)`.</Js>
+
+<Starter>
+
+```python
+def cheapest_route(n, flights, src, dst):
+    pass
+```
+
+```js
+function cheapestRoute(n, flights, src, dst) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, flights, src, dst, want in [
+    (4, [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1), (2, 3, 5)], 0, 3, [0, 2, 1, 3]),
+    (3, [(0, 1, 2), (1, 2, 2), (0, 2, 5)], 0, 2, [0, 1, 2]),
+    (4, [(0, 1, 1)], 0, 3, []),
+    (1, [], 0, 0, [0]),
+]:
+    got = cheapest_route(n, [list(f) for f in flights], src, dst)
+    assert got == want, f"cheapest_route({n}, {flights}, {src}, {dst}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, flights, src, dst, want] of [
+  [4, [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 1], [2, 3, 5]], 0, 3, [0, 2, 1, 3]],
+  [3, [[0, 1, 2], [1, 2, 2], [0, 2, 5]], 0, 2, [0, 1, 2]],
+  [4, [[0, 1, 1]], 0, 3, []],
+  [1, [], 0, 0, [0]],
+]) {
+  const got = cheapestRoute(n, flights.map((f) => [...f]), src, dst);
+  assert(JSON.stringify(got) === JSON.stringify(want), `cheapestRoute(${n}, ${JSON.stringify(flights)}, ${src}, ${dst}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Keep a `prev` array alongside `dist`: whenever you relax an edge into `next`, record `prev[next] = node`.</Hint>
+
+<Hint>To rebuild the path, walk backwards from `dst` through `prev` until you reach `src`, then reverse it.</Hint>
+
+<Solution>
+
+```python
+import heapq
+
+def cheapest_route(n, flights, src, dst):
+    graph = [[] for _ in range(n)]
+    for u, v, w in flights:
+        graph[u].append((v, w))
+
+    dist = [float("inf")] * n
+    prev = [-1] * n
+    dist[src] = 0
+    heap = [(0, src)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:
+            continue
+        for next_node, w in graph[node]:
+            new_dist = d + w
+            if new_dist < dist[next_node]:
+                dist[next_node] = new_dist
+                prev[next_node] = node
+                heapq.heappush(heap, (new_dist, next_node))
+
+    if dist[dst] == float("inf"):
+        return []
+    path = []
+    node = dst
+    while node != -1:
+        path.append(node)
+        node = prev[node]
+    path.reverse()
+    return path
+```
+
+```js
+function cheapestRoute(n, flights, src, dst) {
+  const graph = Array.from({ length: n }, () => []);
+  for (const [u, v, w] of flights) graph[u].push([v, w]);
+
+  const dist = new Array(n).fill(Infinity);
+  const prev = new Array(n).fill(-1);
+  dist[src] = 0;
+  const heap = [[0, src]];
+  while (heap.length) {
+    heap.sort((a, b) => a[0] - b[0]);
+    const [d, node] = heap.shift();
+    if (d > dist[node]) continue;
+    for (const [next, w] of graph[node]) {
+      const newDist = d + w;
+      if (newDist < dist[next]) {
+        dist[next] = newDist;
+        prev[next] = node;
+        heap.push([newDist, next]);
+      }
+    }
+  }
+
+  if (dist[dst] === Infinity) return [];
+  const path = [];
+  let node = dst;
+  while (node !== -1) {
+    path.push(node);
+    node = prev[node];
+  }
+  return path.reverse();
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Dijkstra's algorithm** finds shortest paths in a graph with **non-negative** edge weights.
+- Always expand the unsettled node with the smallest known distance — a min-heap makes that efficient.
+- **Relax** every outgoing edge of the node you just settled: update a neighbour's distance if this route is cheaper.
+- Track a `prev` array alongside `dist` whenever you need the actual path, not just its cost.
+- Negative weights break the "cheapest unsettled node is safe" argument — Dijkstra does not work there.
+
+</Callout>

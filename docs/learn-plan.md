@@ -56,7 +56,7 @@ house price predictor, spam classifier, model comparison, customer segments, dig
 | 6 | Recursion: recursion basics, backtracking | ✅ written |
 | 7 | Trees: binary trees, binary search trees, tries | tries: outline only, rest ✅ written |
 | 8 | Heaps: heaps and priority queues | ✅ written |
-| 9 | Graphs: graph basics, BFS and DFS, Union-Find, topological sort, Dijkstra, minimum spanning tree | graph basics / BFS-DFS / Union-Find / topological sort ✅ written, rest outline only |
+| 9 | Graphs: graph basics, BFS and DFS, Union-Find, topological sort, Dijkstra, minimum spanning tree | graph basics / BFS-DFS / Union-Find / topological sort / Dijkstra ✅ written, minimum spanning tree outline only |
 | 10 | Greedy: greedy choices | ✅ written |
 | 11 | Dynamic programming: memoization, DP tables, named DP patterns (knapsack, LIS, LCS, edit distance, coin change) | named patterns: outline only, rest ✅ written |
 | 12 | Strings: pattern matching (KMP, Rabin-Karp) | outline only |

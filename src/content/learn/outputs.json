@@ -353,6 +353,12 @@
    "text": "five small  MAE 2.0   MSE 4.0\none big     MAE 2.0   MSE 20.0\n"
   }
  ],
+ "3414caf233b424866da82d95fa47ef9334f5ab8a": [
+  {
+   "kind": "stdout",
+   "text": "[ 0, 3, 1, 4 ]\n"
+  }
+ ],
  "34bfb96282475379aa9f8bebb82953cd01f06afa": [
   {
    "kind": "stdout",
@@ -429,6 +435,12 @@
   {
    "kind": "stdout",
    "text": "[ 85, 75, 92 ]\n"
+  }
+ ],
+ "3f2bb1949044f93a1f61d4f83c189005484af3ca": [
+  {
+   "kind": "stdout",
+   "text": "[0, 3, 1, 4]\n"
   }
  ],
  "3fdf250982b9341a9c18dbeb5bc95abf5595a319": [

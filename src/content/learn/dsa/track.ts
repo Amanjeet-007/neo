@@ -277,9 +277,9 @@ export const dsaTrack: Track = {
         {
           slug: "dijkstra",
           title: "Shortest paths (Dijkstra)",
-          summary: "The cheapest route when edges have different costs. Coming soon.",
+          summary: "The cheapest route when edges have different costs.",
           minutes: 30,
-          ready: false,
+          ready: true,
         },
         {
           slug: "minimum-spanning-tree",
