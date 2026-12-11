@@ -98,7 +98,7 @@ export function LessonNav({ track, current }: { track: Track; current: string })
               if (!lesson.ready) {
                 return (
                   <li key={lesson.slug} className="flex items-center gap-2 px-2 py-1 text-sm text-muted/60">
-                    <Lock size={12} className="shrink-0" /> <span className="truncate">{lesson.title}</span>
+                    <Lock size={12} className="shrink-0" /> <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
                   </li>
                 );
               }
@@ -118,8 +118,8 @@ export function LessonNav({ track, current }: { track: Track; current: string })
                     ) : (
                       <Circle size={13} className={cn("shrink-0", active && "text-accent")} />
                     )}
-                    <span className="truncate">{lesson.title}</span>
-                    {lesson.premium && !hasPremium && <Lock size={11} aria-label="Premium" className="ml-auto shrink-0 text-accent" />}
+                    <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                    {lesson.premium && !hasPremium && <Lock size={11} aria-label="Premium" className="shrink-0 text-accent" />}
                   </LessonLink>
                 </li>
               );

@@ -145,8 +145,8 @@ export function Syllabus({ track }: { track: Track }) {
                   return (
                     <li key={lesson.slug} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted/70">
                       <Lock size={13} className="shrink-0" />
-                      <span className="truncate">{lesson.title}</span>
-                      <span className="ml-auto shrink-0 text-[11px] uppercase tracking-wider">Soon</span>
+                      <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                      <span className="ml-2 shrink-0 text-[11px] uppercase tracking-wider">Soon</span>
                     </li>
                   );
                 }
@@ -161,8 +161,8 @@ export function Syllabus({ track }: { track: Track }) {
                       ) : (
                         <Circle size={14} className="shrink-0 text-muted" />
                       )}
-                      <span className="truncate">{lesson.title}</span>
-                      <span className="ml-auto shrink-0 text-xs text-muted">{lesson.minutes} min</span>
+                      <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                      <span className="ml-2 shrink-0 text-xs text-muted">{lesson.minutes} min</span>
                     </Link>
                   </li>
                 );

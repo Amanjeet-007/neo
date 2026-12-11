@@ -103,24 +103,6 @@ export function PremiumPlans({
 
   return (
     <div>
-      {hasIntl && (
-        <div className="mb-5 inline-flex rounded-full border border-border p-1 text-sm">
-          <button
-            type="button"
-            onClick={() => setIntl(false)}
-            className={`rounded-full px-3 py-1 transition ${!intl ? "bg-accent text-accent-fg" : "text-muted hover:text-fg"}`}
-          >
-            🇮🇳 India (₹)
-          </button>
-          <button
-            type="button"
-            onClick={() => setIntl(true)}
-            className={`rounded-full px-3 py-1 transition ${intl ? "bg-accent text-accent-fg" : "text-muted hover:text-fg"}`}
-          >
-            🌍 International ($)
-          </button>
-        </div>
-      )}
       <div className={plans.length > 2 ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-4 sm:grid-cols-2"}>
         {plans.map((plan) => {
           const showIntl = intl && plan.intlUsdPrice !== null;
@@ -185,6 +167,11 @@ export function PremiumPlans({
           );
         })}
       </div>
+      {hasIntl && (
+        <button type="button" onClick={() => setIntl((v) => !v)} className="mt-4 text-sm text-muted underline-offset-2 hover:text-fg hover:underline">
+          {intl ? "Paying from India? See ₹ pricing" : "Paying from outside India? See $ pricing"}
+        </button>
+      )}
       {message && (
         <p role={message.tone === "error" ? "alert" : "status"} className={`mt-4 text-sm ${message.tone === "error" ? "text-danger" : "text-ok"}`}>
           {message.text}
