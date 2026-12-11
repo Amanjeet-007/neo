@@ -51,7 +51,7 @@ Both algorithms here do better, in two different ways: **KMP** never throws away
 
 The key idea: when a mismatch happens partway through a match, the **pattern itself** tells you how much of what you'd already matched can be reused, instead of sliding forward one character and starting over. That's what the **LPS array** (longest proper prefix that is also a suffix, for every prefix of the pattern) precomputes.
 
-<ArrayTrace title="Search for \"abd\" in \"ababd\"" steps={kmpSteps} />
+<ArrayTrace title='Search for "abd" in "ababd"' steps={kmpSteps} />
 
 Notice `i` (the position in the **text**) never moves backward — only `j` (the position in the **pattern**) falls back, using the LPS array. That's exactly what keeps KMP at O(n + m) total.
 
