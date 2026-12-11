@@ -125,15 +125,15 @@ export function Syllabus({ track }: { track: Track }) {
         const projectDone = projectOpen && hydrated && isLessonDone(progress, track.slug, projectLesson.slug);
         const done = ready.filter((l) => hydrated && isLessonDone(progress, track.slug, l.slug)).length;
         return (
-          <li key={module.slug} className="rounded-3xl border border-border bg-surface p-5 sm:p-6">
+          <li key={module.slug} className="overflow-hidden rounded-3xl border border-border bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <p className="font-pixel text-sm text-accent">{String(mi).padStart(2, "0")}</p>
                 <h3 className="mt-1 text-lg font-semibold tracking-tight">{module.title}</h3>
                 <p className="mt-1 text-sm text-muted">{module.summary}</p>
               </div>
               {ready.length > 0 && hydrated && done > 0 && (
-                <span className="text-xs text-muted">
+                <span className="shrink-0 text-xs text-muted">
                   {done}/{ready.length} done
                 </span>
               )}
@@ -143,26 +143,26 @@ export function Syllabus({ track }: { track: Track }) {
                 const isDone = hydrated && isLessonDone(progress, track.slug, lesson.slug);
                 if (!lesson.ready || !open) {
                   return (
-                    <li key={lesson.slug} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted/70">
-                      <Lock size={13} className="shrink-0" />
-                      <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
-                      <span className="ml-2 shrink-0 text-[11px] uppercase tracking-wider">Soon</span>
+                    <li key={lesson.slug} className="min-w-0 flex items-start gap-2 rounded-xl px-3 py-2 text-sm text-muted/70">
+                      <Lock size={13} className="mt-0.5 shrink-0" />
+                      <span className="min-w-0 flex-1">{lesson.title}</span>
+                      <span className="ml-3 shrink-0 text-[11px] uppercase tracking-wider">Soon</span>
                     </li>
                   );
                 }
                 return (
-                  <li key={lesson.slug}>
+                  <li key={lesson.slug} className="min-w-0">
                     <Link
                       href={`/learn/${track.slug}/${variant}/${lesson.slug}`}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition hover:bg-surface-2"
+                      className="flex items-start gap-2 rounded-xl px-3 py-2 text-sm transition hover:bg-surface-2"
                     >
                       {isDone ? (
-                        <CheckCircle2 size={14} className="shrink-0 text-ok" />
+                        <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-ok" />
                       ) : (
-                        <Circle size={14} className="shrink-0 text-muted" />
+                        <Circle size={14} className="mt-0.5 shrink-0 text-muted" />
                       )}
-                      <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
-                      <span className="ml-2 shrink-0 text-xs text-muted">{lesson.minutes} min</span>
+                      <span className="min-w-0 flex-1">{lesson.title}</span>
+                      <span className="ml-3 shrink-0 text-xs text-muted">{lesson.minutes} min</span>
                     </Link>
                   </li>
                 );

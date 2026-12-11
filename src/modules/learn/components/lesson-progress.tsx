@@ -85,9 +85,9 @@ export function LessonNav({ track, current }: { track: Track; current: string })
   const progress = useLearnProgress();
 
   return (
-    <nav aria-label={`${track.title} lessons`} className="space-y-5">
+    <nav aria-label={`${track.title} lessons`} className="min-w-0 space-y-5 overflow-hidden">
       {track.modules.map((module, mi) => (
-        <div key={module.slug}>
+        <div key={module.slug} className="min-w-0">
           <p className="label-mono mb-1.5">
             {String(mi).padStart(2, "0")} · {module.title}
           </p>
@@ -97,29 +97,31 @@ export function LessonNav({ track, current }: { track: Track; current: string })
               const active = lesson.slug === current;
               if (!lesson.ready) {
                 return (
-                  <li key={lesson.slug} className="flex items-center gap-2 px-2 py-1 text-sm text-muted/60">
-                    <Lock size={12} className="shrink-0" /> <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                  <li key={lesson.slug} className="flex items-start gap-2 px-2 py-1 text-sm text-muted/60">
+                    <Lock size={12} className="mt-0.5 shrink-0" /> <span className="min-w-0 flex-1">{lesson.title}</span>
                   </li>
                 );
               }
               return (
-                <li key={lesson.slug}>
+                <li key={lesson.slug} className="min-w-0">
                   <LessonLink
                     track={track.slug}
                     lesson={lesson.slug}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-2 rounded-lg px-2 py-1 text-sm transition",
+                      "flex items-start gap-2 rounded-lg px-2 py-1 text-sm transition",
                       active ? "bg-accent-soft font-medium text-fg" : "text-muted hover:bg-surface-2 hover:text-fg",
                     )}
                   >
                     {done ? (
-                      <CheckCircle2 size={13} className="shrink-0 text-ok" />
+                      <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-ok" />
                     ) : (
-                      <Circle size={13} className={cn("shrink-0", active && "text-accent")} />
+                      <Circle size={13} className={cn("mt-0.5 shrink-0", active && "text-accent")} />
                     )}
-                    <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
-                    {lesson.premium && !hasPremium && <Lock size={11} aria-label="Premium" className="shrink-0 text-accent" />}
+                    <span className="min-w-0 flex-1">{lesson.title}</span>
+                    {lesson.premium && !hasPremium && (
+                      <Lock size={11} aria-label="Premium" className="mt-0.5 shrink-0 text-accent" />
+                    )}
                   </LessonLink>
                 </li>
               );
