@@ -11,6 +11,148 @@ You are learning with **<Lang />**. The ideas are exactly the same in both langu
   ]}
 />
 
+## What you will know by the end
+
+This course starts with a variable and ends with a neural network and an LLM. Here is the whole road, so you always know where you are going and why.
+
+<div className="not-prose my-6 grid gap-3 sm:grid-cols-2">
+  <div className="rounded-2xl border border-border bg-surface-2/60 p-4">
+    <p className="label-mono">Today</p>
+    <p className="mt-2 text-sm text-muted">AI feels like a black box. Code looks like a wall of symbols. You may not have written a program before, and that is fine.</p>
+  </div>
+  <div className="rounded-2xl border border-accent/40 bg-accent-soft/40 p-4">
+    <p className="label-mono">After the course</p>
+    <p className="mt-2 text-sm">You can build a model, test it honestly, read ML code line by line, and explain how tools like ChatGPT work.</p>
+  </div>
+</div>
+
+<div className="not-prose my-6 rounded-3xl border border-border bg-surface p-4 sm:p-6">
+  <p className="label-mono mb-5">Your road, step by step</p>
+  <ol className="ml-3 space-y-6 border-l border-border pl-8">
+    <li className="relative">
+      <span className="absolute -left-[45px] top-0 flex h-6 w-6 items-center justify-center rounded-full border border-accent bg-surface font-mono text-xs text-accent">1</span>
+      <p className="label-mono">Module 01 · Code basics</p>
+      <p className="mt-1 font-semibold">You can read and write small programs</p>
+      <p className="mt-1 text-sm text-muted">Store values, loop over lists, write functions and describe a data point.</p>
+      <code className="mt-2 inline-block rounded-md bg-surface-2 px-2 py-1 font-mono text-xs">total = total + mark</code>
+    </li>
+    <li className="relative">
+      <span className="absolute -left-[45px] top-0 flex h-6 w-6 items-center justify-center rounded-full border border-accent bg-surface font-mono text-xs text-accent">2</span>
+      <p className="label-mono">Module 02 · Maths intuition</p>
+      <p className="mt-1 font-semibold">You can think in vectors, slopes and probability</p>
+      <p className="mt-1 text-sm text-muted">Measure how similar two things are, and which way a model should change to get better.</p>
+      <code className="mt-2 inline-block rounded-md bg-surface-2 px-2 py-1 font-mono text-xs">similarity = cosine(a, b)</code>
+    </li>
+    <li className="relative">
+      <span className="absolute -left-[45px] top-0 flex h-6 w-6 items-center justify-center rounded-full border border-accent bg-surface font-mono text-xs text-accent">3</span>
+      <p className="label-mono">Module 03 · Working with data</p>
+      <p className="mt-1 font-semibold">You can load, clean and explore a table of data</p>
+      <p className="mt-1 text-sm text-muted">Fix messy text, missing values and duplicates, then find patterns with summaries and charts.</p>
+      <code className="mt-2 inline-block rounded-md bg-surface-2 px-2 py-1 font-mono text-xs">messy rows → clean rows → a summary</code>
+    </li>
+    <li className="relative">
+      <span className="absolute -left-[45px] top-0 flex h-6 w-6 items-center justify-center rounded-full border border-accent bg-surface font-mono text-xs text-accent">4</span>
+      <p className="label-mono">Modules 04–05 · Your first models</p>
+      <p className="mt-1 font-semibold">You can train a model and test it fairly</p>
+      <p className="mt-1 text-sm text-muted">Split data into train and test, spot overfitting, and fit a line with gradient descent.</p>
+      <code className="mt-2 inline-block rounded-md bg-surface-2 px-2 py-1 font-mono text-xs">error on data the model has never seen</code>
+    </li>
+    <li className="relative">
+      <span className="absolute -left-[45px] top-0 flex h-6 w-6 items-center justify-center rounded-full border border-accent bg-surface font-mono text-xs text-accent">5</span>
+      <p className="label-mono">Modules 06–07 · Classify and measure</p>
+      <p className="mt-1 font-semibold">You can choose a model and judge it honestly</p>
+      <p className="mt-1 text-sm text-muted">Logistic regression, nearest neighbours, trees and forests, then accuracy, precision, recall and cross-validation.</p>
+      <code className="mt-2 inline-block rounded-md bg-surface-2 px-2 py-1 font-mono text-xs">precision = tp / (tp + fp)</code>
+    </li>
+    <li className="relative">
+      <span className="absolute -left-[45px] top-0 flex h-6 w-6 items-center justify-center rounded-full border border-accent bg-surface font-mono text-xs text-accent">6</span>
+      <p className="label-mono">Modules 08–09 · Groups and neural networks</p>
+      <p className="mt-1 font-semibold">You can find groups without labels and build a neural network</p>
+      <p className="mt-1 text-sm text-muted">k-means, PCA, neurons, layers, backpropagation, and a network that reads handwritten digits.</p>
+      <code className="mt-2 inline-block rounded-md bg-surface-2 px-2 py-1 font-mono text-xs">loss goes down after every epoch</code>
+    </li>
+    <li className="relative">
+      <span className="absolute -left-[45px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-accent font-mono text-xs text-white">7</span>
+      <p className="label-mono">Module 10 · AI and LLMs</p>
+      <p className="mt-1 font-semibold">You can explain how LLMs work and use them safely</p>
+      <p className="mt-1 text-sm text-muted">Text as numbers, attention, prompting, retrieval (RAG), search by meaning and responsible AI.</p>
+      <code className="mt-2 inline-block rounded-md bg-surface-2 px-2 py-1 font-mono text-xs">answer only from the sources you give it</code>
+    </li>
+  </ol>
+</div>
+
+### A taste of the finish line
+
+Below is a tiny ML project: it learns from some flats, then predicts the rent of flats it has **never seen**. Today it is just a preview. By module 04 you will understand every line and write it yourself. Press **Run** and read the comments.
+
+<Run title="Preview: a mini ML project">
+
+```python
+# 1. The data: flats as (size in sq ft, monthly rent).
+flats = [
+    (650, 13000), (900, 21000), (1100, 24000), (500, 9500),
+    (1200, 30000), (750, 15500), (1600, 33000), (850, 13500),
+]
+
+# 2. Split: the first 6 flats are for LEARNING. The last 2 are hidden for an honest TEST.
+train = flats[:6]
+test = flats[6:]
+
+# 3. Learn: the rent per sq ft that fits the training flats best.
+#    (total rent divided by total size)
+rate = sum(rent for size, rent in train) / sum(size for size, rent in train)
+
+# 4. Predict the hidden flats, and see how far off we are.
+for size, real in test:
+    guess = rate * size
+    print(f"{size} sq ft: predicted {guess:,.0f}, real {real:,}, off by {abs(guess - real):,.0f}")
+```
+
+```js
+// 1. The data: flats as [size in sq ft, monthly rent].
+const flats = [
+  [650, 13000], [900, 21000], [1100, 24000], [500, 9500],
+  [1200, 30000], [750, 15500], [1600, 33000], [850, 13500],
+];
+
+// 2. Split: the first 6 flats are for LEARNING. The last 2 are hidden for an honest TEST.
+const train = flats.slice(0, 6);
+const test = flats.slice(6);
+
+// 3. Learn: the rent per sq ft that fits the training flats best.
+//    (total rent divided by total size)
+const totalRent = train.reduce((sum, [, rent]) => sum + rent, 0);
+const totalSize = train.reduce((sum, [size]) => sum + size, 0);
+const rate = totalRent / totalSize;
+
+// 4. Predict the hidden flats, and see how far off we are.
+for (const [size, real] of test) {
+  const guess = rate * size;
+  console.log(`${size} sq ft: predicted ${Math.round(guess).toLocaleString("en-US")}, real ${real.toLocaleString("en-US")}, off by ${Math.round(Math.abs(guess - real)).toLocaleString("en-US")}`);
+}
+```
+
+</Run>
+
+That is the whole idea of machine learning in four steps: **data, split, learn, predict and check**. The rest of the course makes each step smarter.
+
+### What you will build
+
+Every module ends with a project, so you finish with ten things you made yourself:
+
+<div className="not-prose my-6 grid gap-3 sm:grid-cols-2">
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">01</p><p className="mt-1 font-semibold">Class report card</p><p className="text-sm text-muted">Averages and grades for a whole class</p></div>
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">02</p><p className="mt-1 font-semibold">Tiny similarity search</p><p className="text-sm text-muted">A film recommender built on vectors</p></div>
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">03</p><p className="mt-1 font-semibold">Rent explorer</p><p className="text-sm text-muted">A full analysis of a messy dataset</p></div>
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">04</p><p className="mt-1 font-semibold">Nearest-neighbour baseline</p><p className="text-sm text-muted">Your first prediction model</p></div>
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">05</p><p className="mt-1 font-semibold">House price predictor</p><p className="text-sm text-muted">A model you train with gradient descent</p></div>
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">06</p><p className="mt-1 font-semibold">Spam classifier</p><p className="text-sm text-muted">A filter that learns from messages</p></div>
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">07</p><p className="mt-1 font-semibold">Compare three models</p><p className="text-sm text-muted">A fair test of which model is best</p></div>
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">08</p><p className="mt-1 font-semibold">Customer segments</p><p className="text-sm text-muted">Groups of shoppers found by k-means</p></div>
+  <div className="rounded-2xl border border-border bg-surface p-4"><p className="label-mono">09</p><p className="mt-1 font-semibold">Handwritten digit recogniser</p><p className="text-sm text-muted">A neural network that reads digits</p></div>
+  <div className="rounded-2xl border border-accent/40 bg-accent-soft/40 p-4"><p className="label-mono">10</p><p className="mt-1 font-semibold">Search your notes</p><p className="text-sm text-muted">Search by meaning, the idea behind RAG</p></div>
+</div>
+
 ## The learning loop
 
 Every lesson follows the same six steps, so you always know where you are:
