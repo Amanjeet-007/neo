@@ -1,0 +1,449 @@
+One transaction out of ten thousand is 50 times the usual amount. One sensor reading is far outside its normal range. **Anomaly detection** is about spotting that one point — not predicting a label, just asking: does this belong with the rest?
+
+<KeyTerms
+  terms={[
+    { term: "Anomaly (outlier)", def: "A point that doesn't look like the rest of the data." },
+    { term: "Z-score", def: "How many standard deviations a value sits from the mean." },
+    { term: "Quartile", def: "A value that splits sorted data into quarters. Q1 = 25% mark, Q3 = 75% mark." },
+    { term: "IQR", def: "Interquartile range: Q3 − Q1. A measure of spread that ignores the extremes." },
+  ]}
+/>
+
+## How many standard deviations away?
+
+The simplest rule: find the mean and standard deviation, then flag anything too many standard deviations from the mean. A common cut-off is 2 or 3.
+
+<Run title="Flag far-from-average values">
+
+```python
+import math
+
+values = [2, 4, 4, 4, 5, 5, 7, 9, 40]  # 40 doesn't belong with the rest
+
+def mean(values):
+    return sum(values) / len(values)
+
+def std_dev(values):
+    m = mean(values)
+    return math.sqrt(sum((x - m) ** 2 for x in values) / len(values))
+
+m, s = mean(values), std_dev(values)
+print(f"mean {m:.2f}, std dev {s:.2f}")
+
+for x in values:
+    z = (x - m) / s
+    flag = "  <-- anomaly" if abs(z) > 2 else ""
+    print(f"{x:>4}: z = {z:5.2f}{flag}")
+```
+
+```js
+function mean(values) {
+  return values.reduce((s, x) => s + x, 0) / values.length;
+}
+function stdDev(values) {
+  const m = mean(values);
+  return Math.sqrt(values.reduce((s, x) => s + (x - m) ** 2, 0) / values.length);
+}
+
+const values = [2, 4, 4, 4, 5, 5, 7, 9, 40]; // 40 doesn't belong with the rest
+const m = mean(values);
+const s = stdDev(values);
+console.log(`mean ${m.toFixed(2)}, std dev ${s.toFixed(2)}`);
+
+for (const x of values) {
+  const z = (x - m) / s;
+  const flag = Math.abs(z) > 2 ? "  <-- anomaly" : "";
+  console.log(`${String(x).padStart(4)}: z = ${z.toFixed(2)}${flag}`);
+}
+```
+
+</Run>
+
+<Callout type="mistake">
+There's a trap here: that one huge value also **drags the mean up and inflates the standard deviation**, which can hide smaller anomalies. The z-score method trusts the mean and std dev, and a bad outlier can corrupt both.
+</Callout>
+
+## A rule that isn't fooled by one huge outlier
+
+The **IQR method** sidesteps that trap. It uses the median of the lower half (`Q1`) and the median of the upper half (`Q3`) — both resistant to one extreme value — and flags anything far outside that middle range.
+
+```text
+IQR = Q3 - Q1
+flag anything below Q1 - 1.5 × IQR, or above Q3 + 1.5 × IQR
+```
+
+<Run title="Flag outliers with the IQR rule">
+
+```python
+values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100]
+
+def median(values):
+    s = sorted(values)
+    n = len(s)
+    mid = n // 2
+    return s[mid] if n % 2 == 1 else (s[mid - 1] + s[mid]) / 2
+
+s = sorted(values)
+n = len(s)
+# Q1 = median of the lower half, Q3 = median of the upper half. Both ignore the one extreme value.
+q1 = median(s[: n // 2])
+q3 = median(s[(n + 1) // 2 :])
+iqr = q3 - q1
+lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+print(f"Q1 {q1}, Q3 {q3}, IQR {iqr}  ->  normal range [{lower}, {upper}]")
+
+for x in values:
+    flag = "  <-- anomaly" if x < lower or x > upper else ""
+    print(f"{x:>4}{flag}")
+```
+
+```js
+function median(values) {
+  const s = [...values].sort((a, b) => a - b);
+  const n = s.length;
+  const mid = Math.floor(n / 2);
+  return n % 2 === 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+const values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100];
+const s = [...values].sort((a, b) => a - b);
+const n = s.length;
+// Q1 = median of the lower half, Q3 = median of the upper half. Both ignore the one extreme value.
+const q1 = median(s.slice(0, Math.floor(n / 2)));
+const q3 = median(s.slice(Math.floor((n + 1) / 2)));
+const iqr = q3 - q1;
+const lower = q1 - 1.5 * iqr;
+const upper = q3 + 1.5 * iqr;
+console.log(`Q1 ${q1}, Q3 ${q3}, IQR ${iqr}  ->  normal range [${lower}, ${upper}]`);
+
+for (const x of values) {
+  const flag = x < lower || x > upper ? "  <-- anomaly" : "";
+  console.log(`${String(x).padStart(4)}${flag}`);
+}
+```
+
+</Run>
+
+Only `100` gets flagged — the IQR rule isn't distracted by it the way the mean and standard deviation were.
+
+<Callout type="why">
+This is the same rule a box plot draws its "whiskers" from. Anything beyond the whiskers is usually drawn as a separate dot — that dot **is** an IQR-flagged anomaly.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "A dataset has one extremely large value. Why can that corrupt the z-score method?",
+      options: [
+        "Z-scores can't be computed for large numbers",
+        "The extreme value inflates both the mean and the standard deviation",
+        "Z-scores only work on sorted data",
+        "It doesn't — z-scores are always robust",
+      ],
+      answer: 1,
+      why: "Both the mean and std dev are pulled toward the extreme value, which can hide it (and other smaller outliers).",
+    },
+    {
+      q: "What do Q1 and Q3 represent?",
+      options: [
+        "The minimum and maximum",
+        "The mean minus and plus one standard deviation",
+        "The medians of the lower half and the upper half of the sorted data",
+        "The first and last values before sorting",
+      ],
+      answer: 2,
+      why: "Q1 is the 25% mark, Q3 the 75% mark — found here as the median of each half.",
+    },
+    {
+      q: "Why is the IQR method more robust to one huge outlier than the z-score method?",
+      options: [
+        "It ignores all numbers above 100",
+        "Medians of halves barely move when one extreme value is added",
+        "It doesn't use sorting",
+        "It always flags exactly one point",
+      ],
+      answer: 1,
+      why: "A median (or median of a half) depends on position in sorted order, not magnitude, so one huge value barely shifts it.",
+    },
+    {
+      q: "A sensor's readings are all exactly 20 except one reading of 20.01. With a strict z-score cutoff of 2, what happens?",
+      options: [
+        "Nothing is ever flagged — all values are too close together",
+        "The standard deviation is 0, so a 0/0 z-score needs special handling",
+        "20.01 is always flagged as an anomaly",
+        "The mean becomes negative",
+      ],
+      answer: 1,
+      why: "With near-zero spread, dividing by std dev needs a guard — otherwise you divide by (near) zero.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Z-scores" level="easy">
+
+Return the z-score of every value in `values`: `(x - mean) / standard deviation`, using the population standard deviation (divide by `n`, not `n - 1`). If the standard deviation is `0`, return all zeros instead of dividing by it.
+
+<Py>Name it `z_scores(values)`.</Py>
+<Js>Name it `zScores(values)`.</Js>
+
+<Starter>
+
+```python
+def z_scores(values):
+    pass
+```
+
+```js
+function zScores(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for values, want in [
+    ([2, 4, 4, 4, 5, 5, 7, 9], [-1.5, -0.5, -0.5, -0.5, 0, 0, 1, 2]),
+    ([5, 5, 5], [0, 0, 0]),
+    ([10], [0]),
+]:
+    got = z_scores(list(values))
+    assert got is not None and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"z_scores({values}) returned {got}, expected {want}"
+```
+
+```js
+for (const [values, want] of [
+  [[2, 4, 4, 4, 5, 5, 7, 9], [-1.5, -0.5, -0.5, -0.5, 0, 0, 1, 2]],
+  [[5, 5, 5], [0, 0, 0]],
+  [[10], [0]],
+]) {
+  const got = zScores([...values]);
+  assert(got && got.every((g, i) => Math.abs(g - want[i]) < 1e-9), `zScores(${JSON.stringify(values)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Compute the mean, then the variance (average squared distance from the mean), then its square root.</Hint>
+
+<Hint>If that square root is `0`, every z-score would divide by zero — return a list of zeros instead.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def z_scores(values):
+    m = sum(values) / len(values)
+    variance = sum((x - m) ** 2 for x in values) / len(values)
+    s = math.sqrt(variance)
+    if s == 0:
+        return [0 for _ in values]
+    return [(x - m) / s for x in values]
+```
+
+```js
+function zScores(values) {
+  const m = values.reduce((sum, x) => sum + x, 0) / values.length;
+  const variance = values.reduce((sum, x) => sum + (x - m) ** 2, 0) / values.length;
+  const s = Math.sqrt(variance);
+  if (s === 0) return values.map(() => 0);
+  return values.map((x) => (x - m) / s);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="IQR bounds" level="medium">
+
+Return `[lower, upper]`, the normal range by the IQR rule: `Q1` is the median of the sorted values' lower half, `Q3` the median of the upper half (for an odd-length list, exclude the middle value from both halves), `IQR = Q3 - Q1`, `lower = Q1 - 1.5 * IQR`, `upper = Q3 + 1.5 * IQR`.
+
+<Py>Name it `iqr_bounds(values)`.</Py>
+<Js>Name it `iqrBounds(values)`.</Js>
+
+<Starter>
+
+```python
+def iqr_bounds(values):
+    pass
+```
+
+```js
+function iqrBounds(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for values, want in [
+    ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100], [-6.0, 18.0]),
+    ([1, 2, 3, 4, 5, 6, 7, 8], [-3.5, 12.5]),
+]:
+    got = iqr_bounds(list(values))
+    assert got is not None and abs(got[0] - want[0]) < 1e-9 and abs(got[1] - want[1]) < 1e-9, f"iqr_bounds({values}) returned {got}, expected {want}"
+```
+
+```js
+for (const [values, want] of [
+  [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100], [-6.0, 18.0]],
+  [[1, 2, 3, 4, 5, 6, 7, 8], [-3.5, 12.5]],
+]) {
+  const got = iqrBounds([...values]);
+  assert(got && Math.abs(got[0] - want[0]) < 1e-9 && Math.abs(got[1] - want[1]) < 1e-9, `iqrBounds(${JSON.stringify(values)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Sort the values first. The lower half is the first `n / 2` of them (rounded down); the upper half starts at index `(n + 1) / 2` (rounded down).</Hint>
+
+<Hint>Write a small `median` helper and call it on each half separately.</Hint>
+
+<Solution>
+
+```python
+def iqr_bounds(values):
+    def median(v):
+        n = len(v)
+        mid = n // 2
+        return v[mid] if n % 2 == 1 else (v[mid - 1] + v[mid]) / 2
+
+    s = sorted(values)
+    n = len(s)
+    q1 = median(s[: n // 2])
+    q3 = median(s[(n + 1) // 2 :])
+    iqr = q3 - q1
+    return [q1 - 1.5 * iqr, q3 + 1.5 * iqr]
+```
+
+```js
+function iqrBounds(values) {
+  const median = (v) => {
+    const n = v.length;
+    const mid = Math.floor(n / 2);
+    return n % 2 === 1 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+  };
+
+  const s = [...values].sort((a, b) => a - b);
+  const n = s.length;
+  const q1 = median(s.slice(0, Math.floor(n / 2)));
+  const q3 = median(s.slice(Math.floor((n + 1) / 2)));
+  const iqr = q3 - q1;
+  return [q1 - 1.5 * iqr, q3 + 1.5 * iqr];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Find the outliers" level="hard">
+
+Using the IQR rule (as above), return every value from `values` that falls **outside** the normal range, in their original order.
+
+<Py>Name it `find_outliers(values)`.</Py>
+<Js>Name it `findOutliers(values)`.</Js>
+
+<Starter>
+
+```python
+def find_outliers(values):
+    pass
+```
+
+```js
+function findOutliers(values) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for values, want in [
+    ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100], [100]),
+    ([10, 12, 11, 13, 12, -50, 14, 13], [-50]),
+    ([1, 2, 3, 4, 5, 6, 7, 8], []),
+]:
+    got = find_outliers(list(values))
+    assert got == want, f"find_outliers({values}) returned {got}, expected {want}"
+```
+
+```js
+for (const [values, want] of [
+  [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100], [100]],
+  [[10, 12, 11, 13, 12, -50, 14, 13], [-50]],
+  [[1, 2, 3, 4, 5, 6, 7, 8], []],
+]) {
+  const got = findOutliers([...values]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `findOutliers(${JSON.stringify(values)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Reuse the IQR bounds idea: find `Q1`, `Q3`, and the lower/upper cut-offs.</Hint>
+
+<Hint>Then filter the **original, unsorted** `values` — keep each one whose place is outside `[lower, upper]`.</Hint>
+
+<Solution>
+
+```python
+def find_outliers(values):
+    def median(v):
+        n = len(v)
+        mid = n // 2
+        return v[mid] if n % 2 == 1 else (v[mid - 1] + v[mid]) / 2
+
+    s = sorted(values)
+    n = len(s)
+    q1 = median(s[: n // 2])
+    q3 = median(s[(n + 1) // 2 :])
+    iqr = q3 - q1
+    lower, upper = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+    return [v for v in values if v < lower or v > upper]
+```
+
+```js
+function findOutliers(values) {
+  const median = (v) => {
+    const n = v.length;
+    const mid = Math.floor(n / 2);
+    return n % 2 === 1 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+  };
+
+  const s = [...values].sort((a, b) => a - b);
+  const n = s.length;
+  const q1 = median(s.slice(0, Math.floor(n / 2)));
+  const q3 = median(s.slice(Math.floor((n + 1) / 2)));
+  const iqr = q3 - q1;
+  const lower = q1 - 1.5 * iqr;
+  const upper = q3 + 1.5 * iqr;
+  return values.filter((v) => v < lower || v > upper);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- An **anomaly** is a point that doesn't look like the rest of the data.
+- The **z-score** rule is simple, but one huge outlier can inflate the mean and std dev it relies on.
+- The **IQR rule** uses medians of each half, which barely move when one extreme value appears.
+- Flag anything outside `[Q1 - 1.5×IQR, Q3 + 1.5×IQR]` — the same rule a box plot's whiskers use.
+
+</Callout>

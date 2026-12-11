@@ -408,6 +408,13 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "anomaly-detection",
+          title: "Anomaly detection",
+          summary: "Spot the points that don't belong.",
+          minutes: 25,
+          ready: true,
+        },
+        {
           slug: "customer-segments",
           title: "Project: Customer segments",
           summary: "Group shoppers by behaviour and describe each group.",

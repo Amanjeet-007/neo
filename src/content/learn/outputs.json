@@ -737,6 +737,12 @@
    "text": "a · b = 30\n"
   }
  ],
+ "579f27c189542c8bb6a12e5c4a4ea55f9f329c3c": [
+  {
+   "kind": "stdout",
+   "text": "mean 8.89, std dev 11.16\n   2: z = -0.62\n   4: z = -0.44\n   4: z = -0.44\n   4: z = -0.44\n   5: z = -0.35\n   5: z = -0.35\n   7: z = -0.17\n   9: z =  0.01\n  40: z =  2.79  <-- anomaly\n"
+  }
+ ],
  "57d2c478c8ab56a071dc7e2a03667d68d080a400": [
   {
    "kind": "stdout",
@@ -1397,6 +1403,12 @@
    "text": "[85 75 92]\n"
   }
  ],
+ "bbe23b4d178b428029a72f6ee017ae26e4de31ed": [
+  {
+   "kind": "stdout",
+   "text": "Q1 3, Q3 9, IQR 6  ->  normal range [-6, 18]\n   1\n   2\n   3\n   4\n   5\n   6\n   7\n   8\n   9\n  10\n 100  <-- anomaly\n"
+  }
+ ],
  "bee9f3a624e147cf7d8bf16a1a9b2e4ee9f72013": [
   {
    "kind": "stdout",
@@ -1637,6 +1649,12 @@
    "text": "tokens: the cat sat the cat ran\nvocabulary: the=0, cat=1, sat=2, ran=3\nas numbers: 0 1 2 0 1 3\n"
   }
  ],
+ "e2abeba5c464252d73f08fdcfe24542a37e48dcc": [
+  {
+   "kind": "stdout",
+   "text": "Q1 3, Q3 9, IQR 6  ->  normal range [-6.0, 18.0]\n   1\n   2\n   3\n   4\n   5\n   6\n   7\n   8\n   9\n  10\n 100  <-- anomaly\n"
+  }
+ ],
  "e54577c369787823d0889b25483583bb3bb8eebc": [
   {
    "kind": "stdout",
@@ -1665,6 +1683,12 @@
   {
    "kind": "stdout",
    "text": "Asha -> Ben, Chen\nBen -> Asha, Chen\nChen -> Asha, Ben, Divya\nDivya -> Chen\nmost friends: Chen\n"
+  }
+ ],
+ "e7c76a337f99b2fb24b45cc8f849c0dbd96126fa": [
+  {
+   "kind": "stdout",
+   "text": "mean 8.89, std dev 11.16\n   2: z = -0.62\n   4: z = -0.44\n   4: z = -0.44\n   4: z = -0.44\n   5: z = -0.35\n   5: z = -0.35\n   7: z = -0.17\n   9: z = 0.01\n  40: z = 2.79  <-- anomaly\n"
   }
  ],
  "e8114bfc438d40b997daadba6bd182e5996b062d": [
