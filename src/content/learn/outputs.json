@@ -491,6 +491,12 @@
    "text": "[ 85, 75, 92 ]\n"
   }
  ],
+ "3ed97338c56f59808b5b7e6b1287e3018e8acf22": [
+  {
+   "kind": "stdout",
+   "text": "AUC = 0.88\n"
+  }
+ ],
  "3f2bb1949044f93a1f61d4f83c189005484af3ca": [
   {
    "kind": "stdout",
@@ -753,6 +759,12 @@
   {
    "kind": "stdout",
    "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
+  }
+ ],
+ "5bd05b7ad1d0c11ff5707a4e63b0b19a3ef9700d": [
+  {
+   "kind": "stdout",
+   "text": "threshold 0.97:  tpr 0.20  fpr 0.00\nthreshold 0.92:  tpr 0.40  fpr 0.00\nthreshold 0.85:  tpr 0.60  fpr 0.00\nthreshold 0.74:  tpr 0.60  fpr 0.20\nthreshold 0.66:  tpr 0.80  fpr 0.20\nthreshold 0.55:  tpr 0.80  fpr 0.40\nthreshold 0.41:  tpr 1.00  fpr 0.40\nthreshold 0.33:  tpr 1.00  fpr 0.60\nthreshold 0.2:  tpr 1.00  fpr 0.80\nthreshold 0.08:  tpr 1.00  fpr 1.00\n"
   }
  ],
  "5d35a30b9c9fe525c9bb4b672ef3bba717ae84ee": [
@@ -1241,6 +1253,12 @@
    "text": "[ 118, 295, 47.199999999999996, 1178.82 ]\n[ 118, 295, 47.2, 1178.82 ]\n"
   }
  ],
+ "a77f099c4fe99dcbffeffc6f1307205ee608d591": [
+  {
+   "kind": "stdout",
+   "text": "threshold 0.97:  tpr 0.20  fpr 0.00\nthreshold 0.92:  tpr 0.40  fpr 0.00\nthreshold 0.85:  tpr 0.60  fpr 0.00\nthreshold 0.74:  tpr 0.60  fpr 0.20\nthreshold 0.66:  tpr 0.80  fpr 0.20\nthreshold 0.55:  tpr 0.80  fpr 0.40\nthreshold 0.41:  tpr 1.00  fpr 0.40\nthreshold 0.33:  tpr 1.00  fpr 0.60\nthreshold 0.2:  tpr 1.00  fpr 0.80\nthreshold 0.08:  tpr 1.00  fpr 1.00\n"
+  }
+ ],
  "a83ac8ef6351c1fd7fbcf80dea104a185c565b18": [
   {
    "kind": "stdout",
@@ -1503,6 +1521,12 @@
   {
    "kind": "stdout",
    "text": "baseline (average)   validation error 7719\nrate per sq ft       validation error 4347\n3 neighbours         validation error 4233\n5 neighbours         validation error 4100\n\nchosen: 5 neighbours\ntest error: 3410\n"
+  }
+ ],
+ "d39ac6edd158dfaf90059bd913dd8eef293f1a98": [
+  {
+   "kind": "stdout",
+   "text": "AUC = 0.88\n"
   }
  ],
  "d3c94d76a79dc54e0e4ec42eb840e3d5c042c512": [

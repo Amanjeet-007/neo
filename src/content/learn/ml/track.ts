@@ -346,6 +346,13 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "roc-and-auc",
+          title: "ROC and AUC",
+          summary: "Judge a model across every threshold at once.",
+          minutes: 25,
+          ready: true,
+        },
+        {
           slug: "cross-validation",
           title: "Cross-validation",
           summary: "A fairer test with limited data.",
