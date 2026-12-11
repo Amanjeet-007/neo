@@ -395,6 +395,12 @@
    "text": "step    1:  w = 2.160   b = 0.205   loss = 461.833\nstep   10:  w = 2.115   b = 0.218   loss = 0.565\nstep  100:  w = 2.099   b = 0.383   loss = 0.504\nstep 1000:  w = 2.005   b = 1.387   loss = 0.260\nstep 5000:  w = 1.947   b = 1.999   loss = 0.219\n"
   }
  ],
+ "36bb980a0f76a04db03ac625d307b573922be57c": [
+  {
+   "kind": "stdout",
+   "text": "[10]\n[0, 1, 2, 3]\n"
+  }
+ ],
  "3777f854b1de867c11948e0a933173534eeb9ed6": [
   {
    "kind": "stdout",
@@ -1211,6 +1217,12 @@
    "text": "90\n75\n"
   }
  ],
+ "ab633adbb331ea5a228560852338bb74bafb4c7a": [
+  {
+   "kind": "stdout",
+   "text": "[10]\n[0, 1, 2, 3]\n"
+  }
+ ],
  "ae59b424338ea720b625c20f18c54a84ece10d6b": [
   {
    "kind": "stdout",
@@ -1397,6 +1409,12 @@
    "text": "Raw numbers:\n  group 1: 11 shoppers,  7.1 visits, bill 326\n  group 2:  2 shoppers,  2.0 visits, bill 3250\n  group 3:  3 shoppers,  1.7 visits, bill 2733\nScaled to 0..1:\n  group 1:  6 shoppers, 11.5 visits, bill 330\n  group 2:  5 shoppers,  1.8 visits, bill 2940\n  group 3:  5 shoppers,  1.8 visits, bill 322\n"
   }
  ],
+ "cbd86f87e7a83a1f8dc6ef056701060cded2fff5": [
+  {
+   "kind": "stdout",
+   "text": "[ 10 ]\n[ 0, 1, 2, 3 ]\n"
+  }
+ ],
  "cda22ac426d78c105d534dcad5e95ab391b24e2e": [
   {
    "kind": "stdout",
@@ -1455,6 +1473,12 @@
   {
    "kind": "stdout",
    "text": "true\nfalse\ntrue\nfalse\n"
+  }
+ ],
+ "d7379f0b2254c09b6fcb8157e284e8b088de400e": [
+  {
+   "kind": "stdout",
+   "text": "[ 10 ]\n[ 0, 1, 2, 3 ]\n"
   }
  ],
  "d7491d1d9f16dec2d515b9f8d3fbfbe23e4fd230": [

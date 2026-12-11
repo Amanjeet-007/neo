@@ -340,9 +340,9 @@ export const dsaTrack: Track = {
         {
           slug: "string-matching",
           title: "Finding a pattern in text (KMP, Rabin-Karp)",
-          summary: "Search a long text for a pattern without rechecking what you already know. Coming soon.",
+          summary: "Search a long text for a pattern without rechecking what you already know.",
           minutes: 30,
-          ready: false,
+          ready: true,
         },
       ],
     },

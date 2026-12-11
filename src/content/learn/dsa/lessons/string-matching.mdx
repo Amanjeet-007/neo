@@ -1,0 +1,662 @@
+export const kmpSteps = (() => {
+  const text = "ababd";
+  const pattern = "abd";
+  const chars = text.split("");
+  const lps = (() => {
+    const lps = new Array(pattern.length).fill(0);
+    let length = 0, i = 1;
+    while (i < pattern.length) {
+      if (pattern[i] === pattern[length]) { length++; lps[i] = length; i++; }
+      else if (length !== 0) length = lps[length - 1];
+      else { lps[i] = 0; i++; }
+    }
+    return lps;
+  })();
+  const steps = [{ array: chars, vars: { pattern, j: "0", lps: lps.join(" ") }, note: `Searching for "${pattern}" in "${text}". j tracks how many pattern characters are matched so far.` }];
+  let i = 0, j = 0;
+  while (i < chars.length) {
+    if (chars[i] === pattern[j]) {
+      steps.push({ array: chars, active: [i], done: Array.from({ length: i }, (_, k) => k), vars: { pattern, j: String(j + 1), lps: lps.join(" ") }, note: `text[${i}] = '${chars[i]}' matches pattern[${j}]. j becomes ${j + 1}.` });
+      i++;
+      j++;
+      if (j === pattern.length) {
+        steps.push({ array: chars, found: Array.from({ length: j }, (_, k) => i - j + k), vars: { pattern, j: String(j), lps: lps.join(" ") }, note: `Full match! "${pattern}" found ending at index ${i - 1}.` });
+        j = lps[j - 1];
+      }
+    } else if (j !== 0) {
+      const oldJ = j;
+      j = lps[j - 1];
+      steps.push({ array: chars, active: [i], vars: { pattern, j: String(j), lps: lps.join(" ") }, note: `text[${i}] = '${chars[i]}' doesn't match pattern[${oldJ}]. Don't restart from scratch — fall back to j = lps[${oldJ - 1}] = ${j} and try again, still at text index ${i}.` });
+    } else {
+      steps.push({ array: chars, active: [i], vars: { pattern, j: "0", lps: lps.join(" ") }, note: `text[${i}] = '${chars[i]}' doesn't match pattern[0]. No partial match to fall back on: move to the next character.` });
+      i++;
+    }
+  }
+  return steps;
+})();
+
+The simplest way to search for a pattern inside a text is: try matching at index 0, then index 1, then index 2, and so on — restarting from the pattern's first character every time. On a text of length `n` and pattern of length `m`, that's up to `O(n * m)` work, because a near-miss can throw away almost all the progress you'd made.
+
+Both algorithms here do better, in two different ways: **KMP** never throws away what it already matched; **Rabin-Karp** uses a rolling hash to compare whole chunks in O(1) most of the time.
+
+<KeyTerms
+  terms={[
+    { term: "LPS array (KMP)", def: "For each prefix of the pattern, the length of its longest proper prefix that is also a suffix — tells you exactly how far to fall back on a mismatch." },
+    { term: "Rolling hash (Rabin-Karp)", def: "A hash of a sliding window of the text, updated in O(1) as the window moves, instead of rehashing the whole window." },
+    { term: "Proper prefix/suffix", def: "A prefix or suffix that is shorter than the whole string itself." },
+  ]}
+/>
+
+## KMP: never recheck what you already know matched
+
+The key idea: when a mismatch happens partway through a match, the **pattern itself** tells you how much of what you'd already matched can be reused, instead of sliding forward one character and starting over. That's what the **LPS array** (longest proper prefix that is also a suffix, for every prefix of the pattern) precomputes.
+
+<ArrayTrace title="Search for \"abd\" in \"ababd\"" steps={kmpSteps} />
+
+Notice `i` (the position in the **text**) never moves backward — only `j` (the position in the **pattern**) falls back, using the LPS array. That's exactly what keeps KMP at O(n + m) total.
+
+<Run title="Search with KMP">
+
+```python
+def build_lps(pattern):
+    lps = [0] * len(pattern)
+    length = 0  # length of the current matching prefix/suffix
+    i = 1
+    while i < len(pattern):
+        if pattern[i] == pattern[length]:
+            length += 1
+            lps[i] = length
+            i += 1
+        elif length != 0:
+            length = lps[length - 1]  # fall back, don't give up
+        else:
+            lps[i] = 0
+            i += 1
+    return lps
+
+def kmp_search(text, pattern):
+    if not pattern:
+        return [0]
+    lps = build_lps(pattern)
+    matches = []
+    i = j = 0
+    while i < len(text):
+        if text[i] == pattern[j]:
+            i += 1
+            j += 1
+            if j == len(pattern):
+                matches.append(i - j)  # found one — keep looking for more
+                j = lps[j - 1]
+        elif j != 0:
+            j = lps[j - 1]  # fall back using what we already know
+        else:
+            i += 1
+    return matches
+
+print(kmp_search("ababcabcabababd", "ababd"))  # [10]
+print(kmp_search("aaaaa", "aa"))                # [0, 1, 2, 3]: overlapping matches count
+```
+
+```js
+function buildLps(pattern) {
+  const lps = new Array(pattern.length).fill(0);
+  let length = 0; // length of the current matching prefix/suffix
+  let i = 1;
+  while (i < pattern.length) {
+    if (pattern[i] === pattern[length]) {
+      length++;
+      lps[i] = length;
+      i++;
+    } else if (length !== 0) {
+      length = lps[length - 1]; // fall back, don't give up
+    } else {
+      lps[i] = 0;
+      i++;
+    }
+  }
+  return lps;
+}
+
+function kmpSearch(text, pattern) {
+  if (pattern.length === 0) return [0];
+  const lps = buildLps(pattern);
+  const matches = [];
+  let i = 0;
+  let j = 0;
+  while (i < text.length) {
+    if (text[i] === pattern[j]) {
+      i++;
+      j++;
+      if (j === pattern.length) {
+        matches.push(i - j); // found one — keep looking for more
+        j = lps[j - 1];
+      }
+    } else if (j !== 0) {
+      j = lps[j - 1]; // fall back using what we already know
+    } else {
+      i++;
+    }
+  }
+  return matches;
+}
+
+console.log(kmpSearch("ababcabcabababd", "ababd")); // [10]
+console.log(kmpSearch("aaaaa", "aa"));                // [0, 1, 2, 3]: overlapping matches count
+```
+
+</Run>
+
+## Rabin-Karp: hash the window instead of comparing it character by character
+
+Instead of comparing characters, Rabin-Karp hashes the pattern once, then slides a same-size window over the text, updating its hash in O(1) per step (a **rolling hash**: subtract the leaving character's contribution, shift, add the entering character). Hashes only **matching** is a strong hint of a real match — then, and only then, do an actual character comparison to rule out a hash collision.
+
+<Run title="The rolling hash, step by step">
+
+```python
+def rabin_karp_search(text, pattern, base=256, mod=1_000_000_007):
+    n, m = len(text), len(pattern)
+    if m == 0:
+        return [0]
+    if m > n:
+        return []
+
+    pattern_hash = 0
+    text_hash = 0
+    high_power = 1  # base^(m - 1) mod, used to "remove" the leaving character
+    for _ in range(m - 1):
+        high_power = (high_power * base) % mod
+    for i in range(m):
+        pattern_hash = (pattern_hash * base + ord(pattern[i])) % mod
+        text_hash = (text_hash * base + ord(text[i])) % mod
+
+    matches = []
+    for i in range(n - m + 1):
+        if pattern_hash == text_hash and text[i:i + m] == pattern:  # verify: hashes can collide
+            matches.append(i)
+        if i < n - m:
+            text_hash = (text_hash - ord(text[i]) * high_power) * base + ord(text[i + m])
+            text_hash %= mod
+    return matches
+
+print(rabin_karp_search("ababcabcabababd", "ababd"))  # [10]
+print(rabin_karp_search("aaaaa", "aa"))                 # [0, 1, 2, 3]
+```
+
+```js
+function rabinKarpSearch(text, pattern, base = 256, mod = 1_000_000_007) {
+  const n = text.length;
+  const m = pattern.length;
+  if (m === 0) return [0];
+  if (m > n) return [];
+
+  let patternHash = 0;
+  let textHash = 0;
+  let highPower = 1; // base^(m - 1) mod, used to "remove" the leaving character
+  for (let i = 0; i < m - 1; i++) highPower = (highPower * base) % mod;
+  for (let i = 0; i < m; i++) {
+    patternHash = (patternHash * base + pattern.charCodeAt(i)) % mod;
+    textHash = (textHash * base + text.charCodeAt(i)) % mod;
+  }
+
+  const matches = [];
+  for (let i = 0; i <= n - m; i++) {
+    if (patternHash === textHash && text.slice(i, i + m) === pattern) matches.push(i); // verify: hashes can collide
+    if (i < n - m) {
+      textHash = (textHash - text.charCodeAt(i) * highPower) * base + text.charCodeAt(i + m);
+      textHash = ((textHash % mod) + mod) % mod; // keep it positive
+    }
+  }
+  return matches;
+}
+
+console.log(rabinKarpSearch("ababcabcabababd", "ababd")); // [10]
+console.log(rabinKarpSearch("aaaaa", "aa"));                 // [0, 1, 2, 3]
+```
+
+</Run>
+
+<Callout type="why" title="Why still double-check with a real character comparison">
+Two different substrings can occasionally hash to the same value (a collision). Rabin-Karp's speed comes from *mostly* avoiding character comparisons, not from skipping verification entirely — always confirm a hash match with `text[i:i+m] == pattern` before trusting it.
+</Callout>
+
+<Callout type="mistake" title="KMP's j falls back using the pattern, not the text">
+A common mistake is re-scanning the text from `i - j + 1` after a mismatch, the way the naive approach would. KMP never moves `i` backward — it only changes `j`, using the LPS array built from the **pattern alone**. That's the entire reason it avoids the naive algorithm's repeated work.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does lps[k] store, for a prefix of the pattern of length k + 1?",
+      options: [
+        "The number of times that prefix repeats in the pattern",
+        "The length of the longest proper prefix of that substring which is also its suffix",
+        "The position of the first mismatch",
+        "The total length of the pattern",
+      ],
+      answer: 1,
+      why: "That value tells KMP exactly how much of the match so far can be reused after a mismatch.",
+    },
+    {
+      q: "When KMP hits a mismatch, what happens to i (the text position)?",
+      options: ["It moves back to where the match started", "It never moves backward", "It resets to 0", "It skips ahead by the pattern length"],
+      answer: 1,
+      why: "Only j (the pattern position) falls back, via the LPS array — i always keeps moving forward.",
+    },
+    {
+      q: "Why does Rabin-Karp still compare characters directly after a hash match?",
+      options: [
+        "It doesn't need to",
+        "Two different substrings can hash to the same value — a collision — so the hash match alone isn't proof",
+        "To make the algorithm slower on purpose",
+        "Because hashes are always wrong",
+      ],
+      answer: 1,
+      why: "A matching hash is strong evidence, not certainty — a real comparison rules out the rare collision case.",
+    },
+    {
+      q: "What does a rolling hash let Rabin-Karp avoid?",
+      options: [
+        "Hashing the pattern at all",
+        "Recomputing the whole window's hash from scratch every time the window slides by one",
+        "Needing a pattern at all",
+        "Ever comparing characters",
+      ],
+      answer: 1,
+      why: "Rolling means the hash updates in O(1) by removing the old character's contribution and adding the new one.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Find the pattern" level="easy">
+
+Given `text` and a non-empty `pattern`, return the index of the **first** occurrence of `pattern` in `text`, or `-1` if it doesn't appear at all.
+
+<Py>Name it `first_match(text, pattern)`.</Py>
+<Js>Name it `firstMatch(text, pattern)`.</Js>
+
+<Starter>
+
+```python
+def first_match(text, pattern):
+    pass
+```
+
+```js
+function firstMatch(text, pattern) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, pattern, want in [
+    ("hello world", "world", 6),
+    ("hello", "xyz", -1),
+    ("aaaaa", "aa", 0),
+    ("abcabcabc", "cab", 2),
+    ("a", "a", 0),
+]:
+    got = first_match(text, pattern)
+    assert got == want, f"first_match({text!r}, {pattern!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [text, pattern, want] of [
+  ["hello world", "world", 6],
+  ["hello", "xyz", -1],
+  ["aaaaa", "aa", 0],
+  ["abcabcabc", "cab", 2],
+  ["a", "a", 0],
+]) {
+  const got = firstMatch(text, pattern);
+  assert(got === want, `firstMatch(${JSON.stringify(text)}, ${JSON.stringify(pattern)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Build the LPS array for `pattern`, then run the KMP scan and return the first match index found, or `-1` if the loop finishes without one.</Hint>
+
+<Solution>
+
+```python
+def build_lps(pattern):
+    lps = [0] * len(pattern)
+    length = 0
+    i = 1
+    while i < len(pattern):
+        if pattern[i] == pattern[length]:
+            length += 1
+            lps[i] = length
+            i += 1
+        elif length != 0:
+            length = lps[length - 1]
+        else:
+            lps[i] = 0
+            i += 1
+    return lps
+
+def first_match(text, pattern):
+    lps = build_lps(pattern)
+    i = j = 0
+    while i < len(text):
+        if text[i] == pattern[j]:
+            i += 1
+            j += 1
+            if j == len(pattern):
+                return i - j
+        elif j != 0:
+            j = lps[j - 1]
+        else:
+            i += 1
+    return -1
+```
+
+```js
+function buildLps(pattern) {
+  const lps = new Array(pattern.length).fill(0);
+  let length = 0;
+  let i = 1;
+  while (i < pattern.length) {
+    if (pattern[i] === pattern[length]) {
+      length++;
+      lps[i] = length;
+      i++;
+    } else if (length !== 0) {
+      length = lps[length - 1];
+    } else {
+      lps[i] = 0;
+      i++;
+    }
+  }
+  return lps;
+}
+
+function firstMatch(text, pattern) {
+  const lps = buildLps(pattern);
+  let i = 0;
+  let j = 0;
+  while (i < text.length) {
+    if (text[i] === pattern[j]) {
+      i++;
+      j++;
+      if (j === pattern.length) return i - j;
+    } else if (j !== 0) {
+      j = lps[j - 1];
+    } else {
+      i++;
+    }
+  }
+  return -1;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Count every occurrence" level="medium">
+
+Given `text` and a non-empty `pattern`, count how many times `pattern` occurs in `text`. Overlapping occurrences all count (so `"aaaa"` contains `"aa"` **3** times: at indices 0, 1 and 2).
+
+<Py>Name it `count_occurrences(text, pattern)`.</Py>
+<Js>Name it `countOccurrences(text, pattern)`.</Js>
+
+<Starter>
+
+```python
+def count_occurrences(text, pattern):
+    pass
+```
+
+```js
+function countOccurrences(text, pattern) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for text, pattern, want in [
+    ("aaaa", "aa", 3),
+    ("aaaaa", "aa", 4),
+    ("abcabcabc", "abc", 3),
+    ("hello", "xyz", 0),
+    ("a", "a", 1),
+]:
+    got = count_occurrences(text, pattern)
+    assert got == want, f"count_occurrences({text!r}, {pattern!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [text, pattern, want] of [
+  ["aaaa", "aa", 3],
+  ["aaaaa", "aa", 4],
+  ["abcabcabc", "abc", 3],
+  ["hello", "xyz", 0],
+  ["a", "a", 1],
+]) {
+  const got = countOccurrences(text, pattern);
+  assert(got === want, `countOccurrences(${JSON.stringify(text)}, ${JSON.stringify(pattern)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>After a full match in KMP, fall back `j` to `lps[j - 1]` and keep scanning instead of stopping — that's what lets overlapping matches, like `"aa"` in `"aaaa"`, all get counted.</Hint>
+
+<Solution>
+
+```python
+def build_lps(pattern):
+    lps = [0] * len(pattern)
+    length = 0
+    i = 1
+    while i < len(pattern):
+        if pattern[i] == pattern[length]:
+            length += 1
+            lps[i] = length
+            i += 1
+        elif length != 0:
+            length = lps[length - 1]
+        else:
+            lps[i] = 0
+            i += 1
+    return lps
+
+def count_occurrences(text, pattern):
+    lps = build_lps(pattern)
+    count = 0
+    i = j = 0
+    while i < len(text):
+        if text[i] == pattern[j]:
+            i += 1
+            j += 1
+            if j == len(pattern):
+                count += 1
+                j = lps[j - 1]
+        elif j != 0:
+            j = lps[j - 1]
+        else:
+            i += 1
+    return count
+```
+
+```js
+function buildLps(pattern) {
+  const lps = new Array(pattern.length).fill(0);
+  let length = 0;
+  let i = 1;
+  while (i < pattern.length) {
+    if (pattern[i] === pattern[length]) {
+      length++;
+      lps[i] = length;
+      i++;
+    } else if (length !== 0) {
+      length = lps[length - 1];
+    } else {
+      lps[i] = 0;
+      i++;
+    }
+  }
+  return lps;
+}
+
+function countOccurrences(text, pattern) {
+  const lps = buildLps(pattern);
+  let count = 0;
+  let i = 0;
+  let j = 0;
+  while (i < text.length) {
+    if (text[i] === pattern[j]) {
+      i++;
+      j++;
+      if (j === pattern.length) {
+        count++;
+        j = lps[j - 1];
+      }
+    } else if (j !== 0) {
+      j = lps[j - 1];
+    } else {
+      i++;
+    }
+  }
+  return count;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Is this just a repeated block?" level="hard">
+
+Given a non-empty string `s`, return <Py>`True`</Py><Js>`true`</Js> if `s` can be built by repeating some shorter substring two or more times (e.g. `"abab"` is `"ab"` twice), else <Py>`False`</Py><Js>`false`</Js>. Solve it using the LPS array — no substring slicing in a loop.
+
+<Py>Name it `repeated_substring_pattern(s)`.</Py>
+<Js>Name it `repeatedSubstringPattern(s)`.</Js>
+
+<Starter>
+
+```python
+def repeated_substring_pattern(s):
+    pass
+```
+
+```js
+function repeatedSubstringPattern(s) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for s, want in [
+    ("abab", True),
+    ("aba", False),
+    ("abcabcabcabc", True),
+    ("aaaa", True),
+    ("a", False),
+    ("abcd", False),
+]:
+    got = repeated_substring_pattern(s)
+    assert got is want, f"repeated_substring_pattern({s!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [s, want] of [
+  ["abab", true],
+  ["aba", false],
+  ["abcabcabcabc", true],
+  ["aaaa", true],
+  ["a", false],
+  ["abcd", false],
+]) {
+  const got = repeatedSubstringPattern(s);
+  assert(got === want, `repeatedSubstringPattern(${JSON.stringify(s)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Build the LPS array for `s` itself (match it against itself). The last entry, `lps[n - 1]`, is the length of the longest prefix of `s` that also appears as a suffix.</Hint>
+
+<Hint>If that length is positive and `n % (n - length) == 0`, then a block of size `n - length` repeats exactly `n / (n - length)` times to form the whole string.</Hint>
+
+<Solution>
+
+```python
+def build_lps(pattern):
+    lps = [0] * len(pattern)
+    length = 0
+    i = 1
+    while i < len(pattern):
+        if pattern[i] == pattern[length]:
+            length += 1
+            lps[i] = length
+            i += 1
+        elif length != 0:
+            length = lps[length - 1]
+        else:
+            lps[i] = 0
+            i += 1
+    return lps
+
+def repeated_substring_pattern(s):
+    lps = build_lps(s)
+    length = lps[-1]
+    n = len(s)
+    return length > 0 and n % (n - length) == 0
+```
+
+```js
+function buildLps(pattern) {
+  const lps = new Array(pattern.length).fill(0);
+  let length = 0;
+  let i = 1;
+  while (i < pattern.length) {
+    if (pattern[i] === pattern[length]) {
+      length++;
+      lps[i] = length;
+      i++;
+    } else if (length !== 0) {
+      length = lps[length - 1];
+    } else {
+      lps[i] = 0;
+      i++;
+    }
+  }
+  return lps;
+}
+
+function repeatedSubstringPattern(s) {
+  const lps = buildLps(s);
+  const length = lps[lps.length - 1];
+  const n = s.length;
+  return length > 0 && n % (n - length) === 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- The naive search restarts the pattern from scratch on every mismatch — up to `O(n * m)`.
+- **KMP** precomputes an **LPS array** from the pattern, so a mismatch falls back `j` instead of ever moving `i` backward: `O(n + m)`.
+- **Rabin-Karp** hashes a sliding window in O(1) per step, only falling back to a real character comparison when hashes match.
+- Both ideas — "reuse what you already proved" and "compare cheaply, verify rarely" — show up far beyond string matching.
+
+</Callout>
