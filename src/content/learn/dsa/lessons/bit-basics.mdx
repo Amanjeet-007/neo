@@ -1,0 +1,344 @@
+export const bitCountSteps = (() => {
+  let n = 11;
+  const bits = (x) => x.toString(2).padStart(8, "0").split("");
+  const steps = [{ array: bits(n), vars: { n, counted: "0" }, note: "n = 11 is 00001011 in binary. Repeatedly clear the lowest 1-bit (n & (n - 1)) and count how many times that takes." }];
+  let count = 0;
+  while (n) {
+    const lowestBit = n & -n;
+    const pos = 7 - Math.round(Math.log2(lowestBit));
+    const next = n & (n - 1);
+    count++;
+    steps.push({
+      array: bits(n),
+      active: [pos],
+      vars: { n, counted: String(count - 1) },
+      note: `Bit ${7 - pos} from the right is set. Clear it: n becomes ${next} (${bits(next).join("")}).`,
+    });
+    n = next;
+  }
+  steps.push({ array: bits(n), found: [], vars: { n, counted: String(count) }, note: `n is 0 — nothing left to clear. 11 has ${count} set bits.` });
+  return steps;
+})();
+
+Every number a computer stores is really a row of 0s and 1s — **bits**. Most of the time you can ignore that and just use `+`, `*`, and so on. But a handful of problems become much simpler, and run in O(1) extra space, once you work with those bits directly.
+
+<KeyTerms
+  terms={[
+    { term: "Bit", def: "A single binary digit: 0 or 1." },
+    { term: "AND (&)", def: "1 only where both numbers have a 1 in that position." },
+    { term: "OR (|)", def: "1 where either number has a 1 in that position." },
+    { term: "XOR (^)", def: "1 where the two numbers differ in that position — exactly one of them is 1." },
+    { term: "Shift (<<, >>)", def: "Slide every bit left or right, filling the gap with 0. Shifting left by k multiplies by 2^k; shifting right by k divides by 2^k (rounding down)." },
+  ]}
+/>
+
+## The four tools
+
+```
+  5 = 0101        5 = 0101        5 = 0101        1 << 2 = 0100
+& 3 = 0011      | 3 = 0011      ^ 3 = 0011
+  --------        --------        --------
+    0001            0111            0110
+   (= 1)           (= 7)           (= 6)
+```
+
+A few patterns come up again and again:
+
+- **`n & (n - 1)` clears the lowest set bit.** `n - 1` flips every bit up to and including the lowest 1 in `n`; ANDing with the original `n` turns that lowest 1 into 0 and leaves everything above it unchanged.
+- **`n & -n` isolates the lowest set bit**, instead of clearing it.
+- **`n & (n - 1) == 0`** (for a positive `n`) means `n` has exactly one set bit — a power of two.
+- **XOR cancels a value with itself**: `x ^ x == 0`, and `x ^ 0 == x`. That makes XOR a cheap way to find "the one thing that doesn't pair up."
+
+<ArrayTrace title="Count the set bits in 11, by repeatedly clearing the lowest one" steps={bitCountSteps} />
+
+<Run title="How many 1-bits does a number have?">
+
+```python
+def count_bits(n):
+    count = 0
+    while n:
+        n &= n - 1  # clear the lowest set bit
+        count += 1
+    return count
+
+print(count_bits(11))  # 1011 → 3
+print(count_bits(0))   # 0
+print(count_bits(255)) # 11111111 → 8
+```
+
+```js
+function countBits(n) {
+  let count = 0;
+  while (n) {
+    n &= n - 1; // clear the lowest set bit
+    count++;
+  }
+  return count;
+}
+
+console.log(countBits(11));  // 1011 → 3
+console.log(countBits(0));   // 0
+console.log(countBits(255)); // 11111111 → 8
+```
+
+</Run>
+
+<Callout type="why" title="Why this beats checking every bit one at a time">
+Checking all 32 bits one by one always takes 32 steps. `n & (n - 1)` only loops once **per set bit**, so a number like `1000 0000` (one set bit) finishes in a single step instead of 32.
+</Callout>
+
+<Callout type="mistake" title="XOR finds 'the odd one out', not 'the biggest' or 'the smallest'">
+`single_number([4, 1, 2, 1, 2])` XORs every value together. Since `1 ^ 1 == 0` and `2 ^ 2 == 0`, every pair cancels out and only `4` — the value that appears alone — survives. This only works when every other value appears in **pairs**; it says nothing about size or order.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does `n & (n - 1)` do?",
+      options: ["Sets every bit to 1", "Clears the lowest set bit of n", "Doubles n", "Checks if n is even"],
+      answer: 1,
+      why: "n - 1 flips the lowest set bit and everything below it; ANDing with n keeps the rest and zeroes that one bit.",
+    },
+    {
+      q: "Why does XOR-ing a list where every value appears twice, except one, leave just the one?",
+      options: ["XOR sorts the values", "x ^ x = 0, so every pair cancels, leaving only the unpaired value", "XOR only keeps even numbers", "It doesn't actually work"],
+      answer: 1,
+      why: "Order doesn't matter for XOR, so every matching pair reduces to 0 no matter where it appears in the list.",
+    },
+    {
+      q: "A positive number n is a power of two exactly when:",
+      options: ["n % 2 == 0", "n & (n - 1) == 0", "n has an odd number of bits set", "n >> 1 == 0"],
+      answer: 1,
+      why: "A power of two has exactly one set bit, so clearing its lowest (only) set bit leaves 0.",
+    },
+    {
+      q: "What does `n << 2` do to n?",
+      options: ["Divides n by 4", "Multiplies n by 4", "Clears the lowest 2 bits", "Reverses n's bits"],
+      answer: 1,
+      why: "Shifting left by k places is the same as multiplying by 2^k; shifting left by 2 multiplies by 4.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Is it a power of two?" level="easy">
+
+Given a positive integer `n`, return <Py>`True`</Py><Js>`true`</Js> if `n` is a power of two (1, 2, 4, 8, 16, ...), else <Py>`False`</Py><Js>`false`</Js>. Do it with a bit trick, not a loop of repeated division.
+
+<Py>Name it `is_power_of_two(n)`.</Py>
+<Js>Name it `isPowerOfTwo(n)`.</Js>
+
+<Starter>
+
+```python
+def is_power_of_two(n):
+    pass
+```
+
+```js
+function isPowerOfTwo(n) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for n, want in [(1, True), (2, True), (16, True), (3, False), (18, False), (1024, True), (0, False)]:
+    got = is_power_of_two(n)
+    assert got is want, f"is_power_of_two({n}) returned {got}, expected {want}"
+```
+
+```js
+for (const [n, want] of [[1, true], [2, true], [16, true], [3, false], [18, false], [1024, true], [0, false]]) {
+  const got = isPowerOfTwo(n);
+  assert(got === want, `isPowerOfTwo(${n}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>A power of two has exactly one set bit.</Hint>
+
+<Hint>Use `n & (n - 1)` — but watch out for `n = 0`, which isn't a power of two even though it has no set bits at all.</Hint>
+
+<Solution>
+
+```python
+def is_power_of_two(n):
+    return n > 0 and (n & (n - 1)) == 0
+```
+
+```js
+function isPowerOfTwo(n) {
+  return n > 0 && (n & (n - 1)) === 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The one that appears once" level="medium">
+
+Every number in the list `nums` appears **exactly twice**, except one number which appears exactly once. Find that number, using O(1) extra space.
+
+<Py>Name it `single_number(nums)`.</Py>
+<Js>Name it `singleNumber(nums)`.</Js>
+
+<Starter>
+
+```python
+def single_number(nums):
+    pass
+```
+
+```js
+function singleNumber(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, want in [
+    ([4, 1, 2, 1, 2], 4),
+    ([1], 1),
+    ([2, 2, 1], 1),
+    ([7, 3, 7, 3, 9], 9),
+]:
+    got = single_number(list(nums))
+    assert got == want, f"single_number({nums}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, want] of [
+  [[4, 1, 2, 1, 2], 4],
+  [[1], 1],
+  [[2, 2, 1], 1],
+  [[7, 3, 7, 3, 9], 9],
+]) {
+  const got = singleNumber([...nums]);
+  assert(got === want, `singleNumber(${JSON.stringify(nums)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>XOR every number in the list together, in one pass.</Hint>
+
+<Hint>`x ^ x == 0` for any `x`, and `x ^ 0 == x` — so every pair cancels, and the lone number is all that's left.</Hint>
+
+<Solution>
+
+```python
+def single_number(nums):
+    result = 0
+    for x in nums:
+        result ^= x
+    return result
+```
+
+```js
+function singleNumber(nums) {
+  let result = 0;
+  for (const x of nums) result ^= x;
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The missing number" level="hard">
+
+`nums` holds `n` distinct numbers chosen from `0` to `n` (inclusive) — so exactly one number in that range is missing. Find it, using O(1) extra space and a single pass (no sum formula allowed — use XOR).
+
+<Py>Name it `missing_number(nums, n)`, where `len(nums) == n`.</Py>
+<Js>Name it `missingNumber(nums, n)`, where `nums.length === n`.</Js>
+
+<Starter>
+
+```python
+def missing_number(nums, n):
+    pass
+```
+
+```js
+function missingNumber(nums, n) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, n, want in [
+    ([3, 0, 1], 3, 2),
+    ([0, 1], 2, 2),
+    ([1], 1, 0),
+    ([9, 6, 4, 2, 3, 5, 7, 0, 1], 9, 8),
+]:
+    got = missing_number(list(nums), n)
+    assert got == want, f"missing_number({nums}, {n}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, n, want] of [
+  [[3, 0, 1], 3, 2],
+  [[0, 1], 2, 2],
+  [[1], 1, 0],
+  [[9, 6, 4, 2, 3, 5, 7, 0, 1], 9, 8],
+]) {
+  const got = missingNumber([...nums], n);
+  assert(got === want, `missingNumber(${JSON.stringify(nums)}, ${n}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>If nothing were missing, XOR-ing every index `0..n-1` together with every value in `nums` would cancel completely, since each index would pair with the equal-valued element.</Hint>
+
+<Hint>Start a running result at `n` (the one extra number the index range `0..n-1` doesn't cover), then XOR in every index and every value from `nums`. Whatever doesn't find a pair is the answer.</Hint>
+
+<Solution>
+
+```python
+def missing_number(nums, n):
+    result = n
+    for i, x in enumerate(nums):
+        result ^= i ^ x
+    return result
+```
+
+```js
+function missingNumber(nums, n) {
+  let result = n;
+  for (let i = 0; i < nums.length; i++) {
+    result ^= i ^ nums[i];
+  }
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **AND, OR, XOR and shifts** work on the binary digits of a number directly.
+- **`n & (n - 1)`** clears the lowest set bit — useful for counting set bits or testing "power of two."
+- **XOR cancels matching pairs** (`x ^ x == 0`), which is exactly what you need to find an unpaired value in O(1) space.
+- These tricks trade a clever insight for real speed: no extra array, no sorting, one pass.
+
+</Callout>

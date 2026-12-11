@@ -102,9 +102,9 @@ export const dsaTrack: Track = {
         {
           slug: "bit-basics",
           title: "Bit basics",
-          summary: "AND, OR, XOR, shifts, and the tricks they unlock. Coming soon.",
+          summary: "AND, OR, XOR, shifts, and the tricks they unlock.",
           minutes: 20,
-          ready: false,
+          ready: true,
         },
       ],
     },

@@ -49,7 +49,7 @@ house price predictor, spam classifier, model comparison, customer segments, dig
 |---|---|---|
 | 1 | Foundations: Big-O, how to attack a new question, how to practice | ✅ written |
 | 2 | Arrays and hashing: arrays, hash maps and sets, two pointers, sliding window, prefix sums, maximum subarray (Kadane) | ✅ written |
-| 2b | Bit manipulation: bit basics | outline only |
+| 2b | Bit manipulation: bit basics | ✅ written |
 | 3 | Searching and sorting: binary search, simple sorts, merge sort | ✅ written |
 | 4 | Stacks and queues: stacks, queues, monotonic stack patterns | ✅ written |
 | 5 | Linked lists: nodes, insert and delete, reversing, slow and fast pointers | ✅ written |
@@ -94,7 +94,7 @@ Projects after the first are Premium (`premium: true` in `track.ts`), same as th
 | **2. Accounts** | Progress synced to the account when signed in (guest progress merged on sign-in), `/learn/me` dashboard, streaks, activity calendar | ✅ done |
 | **3. ML content** | Finish module 1 and its project, then modules 2–4. Matplotlib output in the Python runner | lessons done: modules 1–4 and their projects. Matplotlib output still to do |
 | **4. Retention** | Spaced review of key terms and missed questions, placement check, roadmap view, glossary with hover definitions | |
-| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | 29 lessons open across the original 12 modules; Bit manipulation, Tries, Topological sort, Dijkstra, MST, named DP patterns, Strings and Design problems added as "Soon" — see "DSA syllabus" |
+| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | Bit manipulation, Topological sort, Dijkstra and MST now written; Tries, named DP patterns, Strings and Design problems still "Soon" — see "DSA syllabus" |
 | **5b. SQL path** | `sql` variant, sql.js worker, checker that compares query results, 3 lessons of module 1 | module 1 started: see "SQL syllabus" |
 | **6. Extras** | Course channels in the community room, certificates, optional AI tutor (paid API, off by default) | course channels done: `@ml` / `@dsa` tags, a preview on each course page, lessons link there with their name filled in |
 
