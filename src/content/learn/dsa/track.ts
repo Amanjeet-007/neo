@@ -326,9 +326,9 @@ export const dsaTrack: Track = {
         {
           slug: "dp-patterns",
           title: "Named DP patterns",
-          summary: "Knapsack, longest increasing subsequence, longest common subsequence, edit distance, coin change. Coming soon.",
+          summary: "Knapsack, longest increasing subsequence, longest common subsequence, edit distance, coin change.",
           minutes: 40,
-          ready: false,
+          ready: true,
         },
       ],
     },

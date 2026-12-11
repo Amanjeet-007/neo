@@ -58,7 +58,7 @@ house price predictor, spam classifier, model comparison, customer segments, dig
 | 8 | Heaps: heaps and priority queues | ✅ written |
 | 9 | Graphs: graph basics, BFS and DFS, Union-Find, topological sort, Dijkstra, minimum spanning tree | ✅ written — all 6 lessons |
 | 10 | Greedy: greedy choices | ✅ written |
-| 11 | Dynamic programming: memoization, DP tables, named DP patterns (knapsack, LIS, LCS, edit distance, coin change) | named patterns: outline only, rest ✅ written |
+| 11 | Dynamic programming: memoization, DP tables, named DP patterns (knapsack, LIS, LCS, edit distance, coin change) | ✅ written — all 3 lessons |
 | 12 | Strings: pattern matching (KMP, Rabin-Karp) | ✅ written |
 | 13 | Design problems: LRU cache, min stack and friends | ✅ written |
 | 14 | Solving problems: which pattern is this, mixed practice | ✅ written |
@@ -94,7 +94,7 @@ Projects after the first are Premium (`premium: true` in `track.ts`), same as th
 | **2. Accounts** | Progress synced to the account when signed in (guest progress merged on sign-in), `/learn/me` dashboard, streaks, activity calendar | ✅ done |
 | **3. ML content** | Finish module 1 and its project, then modules 2–4. Matplotlib output in the Python runner | lessons done: modules 1–4 and their projects. Matplotlib output still to do |
 | **4. Retention** | Spaced review of key terms and missed questions, placement check, roadmap view, glossary with hover definitions | |
-| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | Bit manipulation, Topological sort, Dijkstra, MST, Tries, Strings and Design problems now written; only named DP patterns still "Soon" — see "DSA syllabus" |
+| **5. DSA path** | Step-by-step visualisers (`<ArrayTrace>`), auto-graded problems with speed tests | All lessons added to the original gap analysis are now written — see "DSA syllabus" |
 | **5b. SQL path** | `sql` variant, sql.js worker, checker that compares query results, 3 lessons of module 1 | module 1 started: see "SQL syllabus" |
 | **6. Extras** | Course channels in the community room, certificates, optional AI tutor (paid API, off by default) | course channels done: `@ml` / `@dsa` tags, a preview on each course page, lessons link there with their name filled in |
 

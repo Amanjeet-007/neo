@@ -1,0 +1,492 @@
+export const coinSteps = (() => {
+  const coins = [1, 2, 5];
+  const amount = 6;
+  const dp = new Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+  const show = () => dp.map((v) => (v === Infinity ? "∞" : v));
+  const steps = [{ array: show(), active: [0], vars: { coins: coins.join(", ") }, note: "dp[0] = 0: zero coins needed to make amount 0. Everything else starts at ∞ (not yet known)." }];
+  for (let a = 1; a <= amount; a++) {
+    let bestCoin = null;
+    for (const c of coins) {
+      if (c <= a && dp[a - c] + 1 < dp[a]) {
+        dp[a] = dp[a - c] + 1;
+        bestCoin = c;
+      }
+    }
+    steps.push({
+      array: show(),
+      active: [a],
+      done: Array.from({ length: a }, (_, i) => i),
+      vars: { coins: coins.join(", ") },
+      note: `dp[${a}] = ${dp[a]}: best is dp[${a - bestCoin}] + 1 (use a coin of ${bestCoin}).`,
+    });
+  }
+  return steps;
+})();
+
+You've already met dynamic programming twice: memoization (cache answers to sub-problems) and DP tables (build them up bottom-up). This lesson is about **recognising** a handful of DP shapes that show up again and again, so you don't have to rediscover the recurrence every time.
+
+<KeyTerms
+  terms={[
+    { term: "Recurrence", def: "A rule for computing dp[i] (or dp[i][j]) from smaller, already-computed dp values." },
+    { term: "0/1 knapsack", def: "Choose a subset of items, each used at most once, to maximize value under a weight limit." },
+    { term: "LIS", def: "Longest increasing subsequence: the longest run of elements, in order but not necessarily adjacent, that strictly increases." },
+    { term: "LCS", def: "Longest common subsequence: the longest sequence that appears, in order, in both of two strings or lists." },
+    { term: "Edit distance", def: "The fewest insert/delete/replace operations to turn one string into another." },
+  ]}
+/>
+
+## Pattern 1: coin change — the "fewest steps to a target" shape
+
+`dp[a]` = fewest coins to make amount `a`. For each amount, try every coin: if `coins[c] <= a`, then `dp[a]` could be `dp[a - coins[c]] + 1`. Take the best option across every coin.
+
+<ArrayTrace title="Fewest coins to make each amount, using coins [1, 2, 5]" steps={coinSteps} />
+
+<Run title="Fewest coins to reach an amount">
+
+```python
+def coin_change(coins, amount):
+    dp = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a and dp[a - c] + 1 < dp[a]:
+                dp[a] = dp[a - c] + 1
+    return dp[amount] if dp[amount] != float("inf") else -1
+
+print(coin_change([1, 2, 5], 11))  # 3: 5 + 5 + 1
+print(coin_change([2], 3))          # -1: no combination of 2s makes an odd number
+```
+
+```js
+function coinChange(coins, amount) {
+  const dp = new Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+  for (let a = 1; a <= amount; a++) {
+    for (const c of coins) {
+      if (c <= a && dp[a - c] + 1 < dp[a]) dp[a] = dp[a - c] + 1;
+    }
+  }
+  return dp[amount] === Infinity ? -1 : dp[amount];
+}
+
+console.log(coinChange([1, 2, 5], 11)); // 3: 5 + 5 + 1
+console.log(coinChange([2], 3));          // -1: no combination of 2s makes an odd number
+```
+
+</Run>
+
+## Pattern 2: 0/1 knapsack — the "take it or leave it" shape
+
+`dp[i][cap]` = the best value achievable using the first `i` items with capacity `cap`. For each item, you either skip it (`dp[i][cap] = dp[i-1][cap]`) or take it, if it fits (`dp[i-1][cap - weight] + value`) — and you take whichever is better.
+
+<Run title="Pack the most value into a weight limit">
+
+```python
+def knapsack(weights, values, capacity):
+    n = len(weights)
+    dp = [[0] * (capacity + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w, v = weights[i - 1], values[i - 1]
+        for cap in range(capacity + 1):
+            dp[i][cap] = dp[i - 1][cap]  # option 1: skip item i
+            if w <= cap:
+                dp[i][cap] = max(dp[i][cap], dp[i - 1][cap - w] + v)  # option 2: take it
+    return dp[n][capacity]
+
+print(knapsack([1, 3, 4, 5], [1, 4, 5, 7], 7))  # 9: items weighing 3 and 4, worth 4 + 5
+```
+
+```js
+function knapsack(weights, values, capacity) {
+  const n = weights.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(capacity + 1).fill(0));
+  for (let i = 1; i <= n; i++) {
+    const w = weights[i - 1];
+    const v = values[i - 1];
+    for (let cap = 0; cap <= capacity; cap++) {
+      dp[i][cap] = dp[i - 1][cap]; // option 1: skip item i
+      if (w <= cap) dp[i][cap] = Math.max(dp[i][cap], dp[i - 1][cap - w] + v); // option 2: take it
+    }
+  }
+  return dp[n][capacity];
+}
+
+console.log(knapsack([1, 3, 4, 5], [1, 4, 5, 7], 7)); // 9: items weighing 3 and 4, worth 4 + 5
+```
+
+</Run>
+
+<Callout type="why" title="Knapsack and coin change look similar but solve different questions">
+Both fill a 1D or 2D table by trying each choice and keeping the best. The difference is what's being optimized: coin change minimizes count toward an exact target; knapsack maximizes value under a limit, and — crucially — each item can only be used **once**, which is why its table needs a row *per item*, not just per amount.
+</Callout>
+
+## Pattern 3 & 4: LCS and edit distance — the "walk both strings together" shape
+
+Both compare two strings/sequences with a 2D table, `dp[i][j]` describing "using the first `i` characters of `a` and the first `j` characters of `b`."
+
+- **LCS**: if `a[i-1] == b[j-1]`, that character can be part of the shared subsequence: `dp[i][j] = dp[i-1][j-1] + 1`. Otherwise, take the best of skipping a character from either string: `max(dp[i-1][j], dp[i][j-1])`.
+- **Edit distance**: if the characters match, no operation needed: `dp[i][j] = dp[i-1][j-1]`. Otherwise, try all three edits (insert, delete, replace) and take the cheapest: `1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])`.
+
+<Run title="Compare two strings, character by character">
+
+```python
+def lcs(a, b):
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[n][m]
+
+print(lcs("abcde", "ace"))  # 3: "ace" appears in order in both
+```
+
+```js
+function lcs(a, b) {
+  const n = a.length;
+  const m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      if (a[i - 1] === b[j - 1]) dp[i][j] = dp[i - 1][j - 1] + 1;
+      else dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+  return dp[n][m];
+}
+
+console.log(lcs("abcde", "ace")); // 3: "ace" appears in order in both
+```
+
+</Run>
+
+<Callout type="mistake" title="LIS is not the same as 'longest contiguous run'">
+A **subsequence** doesn't need to be contiguous — `lis([10, 9, 2, 5, 3, 7, 101, 18])` is 4, from `2, 5, 7, 101` (or `2, 3, 7, 101`), even though those values are scattered through the list, not next to each other. Mixing this up with "longest increasing run of adjacent elements" is the most common LIS mistake.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "In coin change, what does dp[a] represent?",
+      options: ["The coin to use for amount a", "The fewest coins needed to make exactly amount a", "Whether amount a is reachable", "The largest coin ≤ a"],
+      answer: 1,
+      why: "Every recurrence tries each coin and keeps whichever gives the smallest dp[a].",
+    },
+    {
+      q: "Why does 0/1 knapsack need a row per item, while coin change only needs one array?",
+      options: [
+        "Knapsack is just slower code",
+        "Each knapsack item can be used at most once, so the table must track which items have been considered",
+        "Coin change doesn't use a table at all",
+        "There's no real difference",
+      ],
+      answer: 1,
+      why: "Coin change can reuse a coin any number of times, so there's no need to track 'have I used this coin yet.'",
+    },
+    {
+      q: "In LCS, what happens when a[i-1] and b[j-1] are different characters?",
+      options: ["dp[i][j] = 0", "dp[i][j] = max(dp[i-1][j], dp[i][j-1])", "dp[i][j] = dp[i-1][j-1]", "The algorithm stops"],
+      answer: 1,
+      why: "A mismatched pair can't both be used together, so the best option is to drop one character from either string and reuse the better of those two results.",
+    },
+    {
+      q: "Is the longest increasing subsequence required to use adjacent elements?",
+      options: ["Yes, always", "No — a subsequence can skip elements, as long as the order is preserved", "Only for sorted lists", "Only if there are duplicates"],
+      answer: 1,
+      why: "LIS picks any subset of elements, in their original order, that strictly increases — skipping elements is exactly what makes it interesting.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Fewest coins" level="easy">
+
+Given a list of coin `denominations` and a target `amount`, return the fewest coins needed to make exactly `amount`, or `-1` if it's impossible. You may use each denomination any number of times.
+
+<Py>Name it `coin_change(coins, amount)`.</Py>
+<Js>Name it `coinChange(coins, amount)`.</Js>
+
+<Starter>
+
+```python
+def coin_change(coins, amount):
+    pass
+```
+
+```js
+function coinChange(coins, amount) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for coins, amount, want in [
+    ([1, 2, 5], 11, 3),
+    ([2], 3, -1),
+    ([1], 0, 0),
+    ([1, 5, 10, 25], 30, 2),
+    ([3, 7], 5, -1),
+]:
+    got = coin_change(list(coins), amount)
+    assert got == want, f"coin_change({coins}, {amount}) returned {got}, expected {want}"
+```
+
+```js
+for (const [coins, amount, want] of [
+  [[1, 2, 5], 11, 3],
+  [[2], 3, -1],
+  [[1], 0, 0],
+  [[1, 5, 10, 25], 30, 2],
+  [[3, 7], 5, -1],
+]) {
+  const got = coinChange([...coins], amount);
+  assert(got === want, `coinChange(${JSON.stringify(coins)}, ${amount}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>`dp[a]` = fewest coins for amount `a`. `dp[0] = 0`; everything else starts "unreachable" (infinity).</Hint>
+
+<Hint>For each amount `a` from 1 up, try every coin `c <= a`: `dp[a] = min(dp[a], dp[a - c] + 1)`.</Hint>
+
+<Solution>
+
+```python
+def coin_change(coins, amount):
+    dp = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a and dp[a - c] + 1 < dp[a]:
+                dp[a] = dp[a - c] + 1
+    return dp[amount] if dp[amount] != float("inf") else -1
+```
+
+```js
+function coinChange(coins, amount) {
+  const dp = new Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+  for (let a = 1; a <= amount; a++) {
+    for (const c of coins) {
+      if (c <= a && dp[a - c] + 1 < dp[a]) dp[a] = dp[a - c] + 1;
+    }
+  }
+  return dp[amount] === Infinity ? -1 : dp[amount];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Longest increasing subsequence" level="medium">
+
+Given a list `nums`, return the length of the longest strictly increasing subsequence (elements stay in their original order, but don't need to be adjacent).
+
+<Py>Name it `longest_increasing_subsequence(nums)`.</Py>
+<Js>Name it `longestIncreasingSubsequence(nums)`.</Js>
+
+<Starter>
+
+```python
+def longest_increasing_subsequence(nums):
+    pass
+```
+
+```js
+function longestIncreasingSubsequence(nums) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for nums, want in [
+    ([10, 9, 2, 5, 3, 7, 101, 18], 4),
+    ([0, 1, 0, 3, 2, 3], 4),
+    ([7, 7, 7, 7], 1),
+    ([], 0),
+    ([1, 2, 3, 4], 4),
+]:
+    got = longest_increasing_subsequence(list(nums))
+    assert got == want, f"longest_increasing_subsequence({nums}) returned {got}, expected {want}"
+```
+
+```js
+for (const [nums, want] of [
+  [[10, 9, 2, 5, 3, 7, 101, 18], 4],
+  [[0, 1, 0, 3, 2, 3], 4],
+  [[7, 7, 7, 7], 1],
+  [[], 0],
+  [[1, 2, 3, 4], 4],
+]) {
+  const got = longestIncreasingSubsequence([...nums]);
+  assert(got === want, `longestIncreasingSubsequence(${JSON.stringify(nums)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>`dp[i]` = length of the longest increasing subsequence **ending exactly at** index `i`. Every single element is at least a subsequence of length 1 by itself.</Hint>
+
+<Hint>For each `i`, look at every earlier `j < i`: if `nums[j] < nums[i]`, then `dp[i]` could be `dp[j] + 1`. The answer is the largest value anywhere in `dp`.</Hint>
+
+<Solution>
+
+```python
+def longest_increasing_subsequence(nums):
+    if not nums:
+        return 0
+    dp = [1] * len(nums)
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] < nums[i]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp)
+```
+
+```js
+function longestIncreasingSubsequence(nums) {
+  if (nums.length === 0) return 0;
+  const dp = new Array(nums.length).fill(1);
+  for (let i = 0; i < nums.length; i++) {
+    for (let j = 0; j < i; j++) {
+      if (nums[j] < nums[i]) dp[i] = Math.max(dp[i], dp[j] + 1);
+    }
+  }
+  return Math.max(...dp);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Edit distance" level="hard">
+
+Given two strings `a` and `b`, return the minimum number of single-character insertions, deletions, or replacements needed to turn `a` into `b`.
+
+<Py>Name it `edit_distance(a, b)`.</Py>
+<Js>Name it `editDistance(a, b)`.</Js>
+
+<Starter>
+
+```python
+def edit_distance(a, b):
+    pass
+```
+
+```js
+function editDistance(a, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, b, want in [
+    ("horse", "ros", 3),
+    ("intention", "execution", 5),
+    ("", "abc", 3),
+    ("same", "same", 0),
+    ("abc", "", 3),
+]:
+    got = edit_distance(a, b)
+    assert got == want, f"edit_distance({a!r}, {b!r}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, b, want] of [
+  ["horse", "ros", 3],
+  ["intention", "execution", 5],
+  ["", "abc", 3],
+  ["same", "same", 0],
+  ["abc", "", 3],
+]) {
+  const got = editDistance(a, b);
+  assert(got === want, `editDistance(${JSON.stringify(a)}, ${JSON.stringify(b)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>`dp[i][j]` = edit distance between the first `i` characters of `a` and the first `j` characters of `b`. Turning an empty string into a `j`-length string takes `j` insertions, so `dp[0][j] = j` (and symmetrically `dp[i][0] = i`).</Hint>
+
+<Hint>If `a[i-1] == b[j-1]`, no edit is needed for that pair: `dp[i][j] = dp[i-1][j-1]`. Otherwise, try all three edits and take the cheapest: `1 + min(delete, insert, replace) = 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])`.</Hint>
+
+<Solution>
+
+```python
+def edit_distance(a, b):
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        dp[i][0] = i  # delete all of a's first i characters
+    for j in range(m + 1):
+        dp[0][j] = j  # insert all of b's first j characters
+
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(
+                    dp[i - 1][j],      # delete a[i-1]
+                    dp[i][j - 1],      # insert b[j-1]
+                    dp[i - 1][j - 1],  # replace a[i-1] with b[j-1]
+                )
+    return dp[n][m]
+```
+
+```js
+function editDistance(a, b) {
+  const n = a.length;
+  const m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 0; i <= n; i++) dp[i][0] = i; // delete all of a's first i characters
+  for (let j = 0; j <= m; j++) dp[0][j] = j; // insert all of b's first j characters
+
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1];
+      } else {
+        dp[i][j] = 1 + Math.min(
+          dp[i - 1][j],     // delete a[i-1]
+          dp[i][j - 1],     // insert b[j-1]
+          dp[i - 1][j - 1], // replace a[i-1] with b[j-1]
+        );
+      }
+    }
+  }
+  return dp[n][m];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Coin change**: 1D table, `dp[a] = min coins for amount a`, trying every coin.
+- **0/1 knapsack**: 2D table (item × capacity), choosing to take or skip each item once.
+- **LIS**: `dp[i] = ` longest increasing run **ending at** `i`, built by checking every earlier smaller element.
+- **LCS / edit distance**: 2D table over two strings, built from matching or mismatching character pairs.
+- Recognising which of these shapes a new problem resembles is most of the work — the recurrence itself is usually short.
+
+</Callout>
