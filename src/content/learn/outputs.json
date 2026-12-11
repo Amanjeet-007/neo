@@ -335,6 +335,12 @@
    "text": "2 hours  ->  4% chance of passing\n4 hours  ->  35% chance of passing\n5 hours  ->  65% chance of passing\n7 hours  ->  96% chance of passing\n50% point: 4.5 hours\n"
   }
  ],
+ "2fee91b7cbbd7f87daf613cbc840dd87c08570fe": [
+  {
+   "kind": "stdout",
+   "text": "3\n3\n"
+  }
+ ],
  "30d7bb29c86e7e457684a9ba20ceb36843353dbb": [
   {
    "kind": "stdout",
@@ -717,6 +723,12 @@
   {
    "kind": "stdout",
    "text": "P(spam)        = 4 / 10 = 0.4\nP(spam | free) = 3 / 5 = 0.6\nP(free | spam) = 3 / 4 = 0.75\n"
+  }
+ ],
+ "5ae817a4fe4d185aa760ea7e83f6a2577dcdd1c0": [
+  {
+   "kind": "stdout",
+   "text": "3\n3\n"
   }
  ],
  "5b3ef919ce7ae0f11ff5cbd5c32fa8d7327deb8a": [

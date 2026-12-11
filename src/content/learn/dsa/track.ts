@@ -354,9 +354,9 @@ export const dsaTrack: Track = {
         {
           slug: "classic-designs",
           title: "LRU cache, min stack, and friends",
-          summary: "Combine simple structures to meet a tricky time limit. Coming soon.",
+          summary: "Combine simple structures to meet a tricky time limit.",
           minutes: 35,
-          ready: false,
+          ready: true,
         },
       ],
     },

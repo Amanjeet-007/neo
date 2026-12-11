@@ -1,0 +1,616 @@
+Some problems don't ask for a single answer — they ask you to **design a data structure** that supports a few operations, usually with a tight time limit like "every operation must be O(1)." The trick is almost always the same: combine two or three structures you already know, each covering what the other is bad at.
+
+<KeyTerms
+  terms={[
+    { term: "Amortized O(1)", def: "Not every single call is O(1), but the average cost per call is, over many calls — like Python's list.append." },
+    { term: "Auxiliary structure", def: "An extra structure kept alongside the main one purely to answer a specific question fast." },
+    { term: "Doubly linked list", def: "A linked list where each node points to both its next and previous node, so a node can be removed in O(1) without scanning from the head." },
+  ]}
+/>
+
+## The pattern: one structure for the data, another for the question you need answered fast
+
+A plain stack already does push/pop/top in O(1). But "what's the minimum value currently in the stack?" would need an O(n) scan — unless you keep a **second piece of information alongside each element**: not just the value, but the minimum seen so far at that point in the stack. That running minimum shrinks back down automatically on pop, for free, because it was computed at push time.
+
+```
+push 5 → stack: [(5, min=5)]
+push 3 → stack: [(5, min=5), (3, min=3)]
+push 7 → stack: [(5, min=5), (3, min=3), (7, min=3)]
+pop    → stack: [(5, min=5), (3, min=3)]       ← minimum is back to 3, automatically
+```
+
+That one idea — store a little extra per element so a question you'll ask later is already answered — is most of what "design" problems are about.
+
+<Run title="A stack that also tracks its own minimum">
+
+```python
+class MinStack:
+    def __init__(self):
+        self.stack = []  # each entry: (value, minimum so far)
+
+    def push(self, val):
+        current_min = val if not self.stack else min(val, self.stack[-1][1])
+        self.stack.append((val, current_min))
+
+    def pop(self):
+        self.stack.pop()
+
+    def top(self):
+        return self.stack[-1][0]
+
+    def get_min(self):
+        return self.stack[-1][1]
+
+ms = MinStack()
+ms.push(5)
+ms.push(3)
+ms.push(7)
+print(ms.get_min())  # 3
+ms.pop()              # removes 7
+print(ms.get_min())  # still 3
+```
+
+```js
+class MinStack {
+  constructor() {
+    this.stack = []; // each entry: [value, minimum so far]
+  }
+  push(val) {
+    const currentMin = this.stack.length === 0 ? val : Math.min(val, this.stack[this.stack.length - 1][1]);
+    this.stack.push([val, currentMin]);
+  }
+  pop() {
+    this.stack.pop();
+  }
+  top() {
+    return this.stack[this.stack.length - 1][0];
+  }
+  getMin() {
+    return this.stack[this.stack.length - 1][1];
+  }
+}
+
+const ms = new MinStack();
+ms.push(5);
+ms.push(3);
+ms.push(7);
+console.log(ms.getMin()); // 3
+ms.pop();                  // removes 7
+console.log(ms.getMin()); // still 3
+```
+
+</Run>
+
+<Callout type="why" title="A hash map plus a doubly linked list: the classic LRU cache combo">
+An **LRU (least recently used) cache** needs `get` and `put` in O(1), **and** needs to always know which key was used longest ago, so it can be evicted when the cache is full. A hash map alone gives O(1) lookup but no sense of order. A linked list alone gives order but O(n) lookup. Together — a hash map from key to **node**, and a doubly linked list keeping nodes in recency order — every operation becomes: look up the node in O(1), then unlink and re-link it at the front of the list in O(1).
+</Callout>
+
+<Callout type="mistake" title="A plain array for the LRU cache looks fine until it isn't">
+You could track recency with a plain list and `list.remove(key)` on every access. It works — but `.remove()` has to scan the list, making it O(n) per operation, not O(1). The whole reason for the doubly linked list is that removing a node you already have a reference to costs O(1), with no scan at all.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Why does MinStack store the running minimum at every element, instead of just the values?",
+      options: [
+        "To save memory",
+        "So get_min() is O(1) instead of scanning the whole stack",
+        "Because stacks require it",
+        "To sort the stack",
+      ],
+      answer: 1,
+      why: "Precomputing the minimum at push time means popping never has to recompute anything — the new top already knows its own minimum.",
+    },
+    {
+      q: "Why does an LRU cache need a doubly linked list, specifically, rather than a plain array?",
+      options: [
+        "Arrays can't store key-value pairs",
+        "Removing a specific node from a doubly linked list is O(1); removing from the middle of an array is O(n)",
+        "Doubly linked lists use less memory",
+        "It doesn't — an array works identically",
+      ],
+      answer: 1,
+      why: "Being able to jump straight to a node (via the hash map) and unlink it in O(1), with no shifting, is exactly what an array can't do.",
+    },
+    {
+      q: "In a 'design' problem, what's the usual first question to ask?",
+      options: [
+        "Which sorting algorithm is fastest?",
+        "What question will I need to answer quickly, and what extra structure answers it in O(1)?",
+        "How much memory is available?",
+        "Should I use recursion?",
+      ],
+      answer: 1,
+      why: "Almost every design problem is solved by pairing the main structure with a second one chosen specifically to answer its weak point fast.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="A stack that knows its minimum" level="easy">
+
+Implement a stack with four operations, all O(1):
+
+- `push(val)`: push a value.
+- `pop()`: remove the top value. (You may assume the stack isn't empty when this is called.)
+- `top()`: return the top value, without removing it.
+- `get_min()`<Js>`getMin()`</Js>: return the current minimum value in the stack.
+
+<Py>Name the class `MinStack`.</Py>
+<Js>Name the class `MinStack`.</Js>
+
+<Starter>
+
+```python
+class MinStack:
+    def __init__(self):
+        pass
+
+    def push(self, val):
+        pass
+
+    def pop(self):
+        pass
+
+    def top(self):
+        pass
+
+    def get_min(self):
+        pass
+```
+
+```js
+class MinStack {
+  constructor() {
+
+  }
+  push(val) {
+
+  }
+  pop() {
+
+  }
+  top() {
+
+  }
+  getMin() {
+
+  }
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+ms = MinStack()
+ms.push(5)
+ms.push(3)
+ms.push(7)
+assert ms.get_min() == 3, f"expected min 3, got {ms.get_min()}"
+assert ms.top() == 7, f"expected top 7, got {ms.top()}"
+ms.pop()
+assert ms.get_min() == 3, f"expected min 3 after pop, got {ms.get_min()}"
+assert ms.top() == 3, f"expected top 3 after pop, got {ms.top()}"
+ms.push(1)
+assert ms.get_min() == 1, f"expected min 1, got {ms.get_min()}"
+ms.pop()
+assert ms.get_min() == 3, f"expected min 3 again, got {ms.get_min()}"
+```
+
+```js
+const ms = new MinStack();
+ms.push(5);
+ms.push(3);
+ms.push(7);
+assert(ms.getMin() === 3, `expected min 3, got ${ms.getMin()}`);
+assert(ms.top() === 7, `expected top 7, got ${ms.top()}`);
+ms.pop();
+assert(ms.getMin() === 3, `expected min 3 after pop, got ${ms.getMin()}`);
+assert(ms.top() === 3, `expected top 3 after pop, got ${ms.top()}`);
+ms.push(1);
+assert(ms.getMin() === 1, `expected min 1, got ${ms.getMin()}`);
+ms.pop();
+assert(ms.getMin() === 3, `expected min 3 again, got ${ms.getMin()}`);
+```
+
+</Tests>
+
+<Hint>Store pairs, not just values: `(value, minimum so far at this point in the stack)`.</Hint>
+
+<Hint>On `push`, the new minimum is `min(val, previous minimum)` — or just `val` if the stack was empty.</Hint>
+
+<Solution>
+
+```python
+class MinStack:
+    def __init__(self):
+        self.stack = []  # each entry: (value, minimum so far)
+
+    def push(self, val):
+        current_min = val if not self.stack else min(val, self.stack[-1][1])
+        self.stack.append((val, current_min))
+
+    def pop(self):
+        self.stack.pop()
+
+    def top(self):
+        return self.stack[-1][0]
+
+    def get_min(self):
+        return self.stack[-1][1]
+```
+
+```js
+class MinStack {
+  constructor() {
+    this.stack = []; // each entry: [value, minimum so far]
+  }
+  push(val) {
+    const currentMin = this.stack.length === 0 ? val : Math.min(val, this.stack[this.stack.length - 1][1]);
+    this.stack.push([val, currentMin]);
+  }
+  pop() {
+    this.stack.pop();
+  }
+  top() {
+    return this.stack[this.stack.length - 1][0];
+  }
+  getMin() {
+    return this.stack[this.stack.length - 1][1];
+  }
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Least-recently-used cache" level="medium">
+
+Implement an LRU cache with a fixed `capacity`:
+
+- `get(key)`: return the value for `key`, or `-1` if it isn't present. Using a key counts as "using" it.
+- `put(key, value)`: insert or update `key`. If the cache is full and `key` is new, evict the **least recently used** key first.
+
+Both operations must be O(1).
+
+<Py>Name the class `LRUCache`.</Py>
+<Js>Name the class `LRUCache`.</Js>
+
+<Starter>
+
+```python
+class LRUCache:
+    def __init__(self, capacity):
+        pass
+
+    def get(self, key):
+        pass
+
+    def put(self, key, value):
+        pass
+```
+
+```js
+class LRUCache {
+  constructor(capacity) {
+
+  }
+  get(key) {
+
+  }
+  put(key, value) {
+
+  }
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+cache = LRUCache(2)
+cache.put(1, 1)
+cache.put(2, 2)
+assert cache.get(1) == 1, "key 1 should still be 1"
+cache.put(3, 3)  # cache full: evicts key 2 (least recently used)
+assert cache.get(2) == -1, "key 2 should have been evicted"
+cache.put(4, 4)  # evicts key 1 (key 3 and the re-touched key 1... check order)
+assert cache.get(3) == 3, "key 3 should still be present"
+assert cache.get(4) == 4, "key 4 should be present"
+
+cache2 = LRUCache(1)
+cache2.put(1, 10)
+assert cache2.get(1) == 10
+cache2.put(2, 20)  # only room for 1: evicts key 1
+assert cache2.get(1) == -1
+assert cache2.get(2) == 20
+```
+
+```js
+const cache = new LRUCache(2);
+cache.put(1, 1);
+cache.put(2, 2);
+assert(cache.get(1) === 1, "key 1 should still be 1");
+cache.put(3, 3); // cache full: evicts key 2 (least recently used)
+assert(cache.get(2) === -1, "key 2 should have been evicted");
+cache.put(4, 4); // evicts key 1
+assert(cache.get(3) === 3, "key 3 should still be present");
+assert(cache.get(4) === 4, "key 4 should be present");
+
+const cache2 = new LRUCache(1);
+cache2.put(1, 10);
+assert(cache2.get(1) === 10);
+cache2.put(2, 20); // only room for 1: evicts key 1
+assert(cache2.get(1) === -1);
+assert(cache2.get(2) === 20);
+```
+
+</Tests>
+
+<Hint>Keep a hash map from key to a **node**, and a doubly linked list of those nodes in recency order (most recently used at the front).</Hint>
+
+<Hint>Every `get` or `put` on an existing key should unlink that node and re-insert it at the front. When `put` adds a new key over capacity, remove the node just before the tail (the least recently used one).</Hint>
+
+<Solution>
+
+```python
+class Node:
+    def __init__(self, key=None, value=None):
+        self.key = key
+        self.value = value
+        self.prev = None
+        self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.map = {}
+        self.head = Node()  # most-recently-used side
+        self.tail = Node()  # least-recently-used side
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def _remove(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def _add_front(self, node):
+        node.next = self.head.next
+        node.prev = self.head
+        self.head.next.prev = node
+        self.head.next = node
+
+    def get(self, key):
+        if key not in self.map:
+            return -1
+        node = self.map[key]
+        self._remove(node)
+        self._add_front(node)
+        return node.value
+
+    def put(self, key, value):
+        if key in self.map:
+            node = self.map[key]
+            node.value = value
+            self._remove(node)
+            self._add_front(node)
+            return
+        if len(self.map) >= self.capacity:
+            lru = self.tail.prev
+            self._remove(lru)
+            del self.map[lru.key]
+        node = Node(key, value)
+        self.map[key] = node
+        self._add_front(node)
+```
+
+```js
+class Node {
+  constructor(key = null, value = null) {
+    this.key = key;
+    this.value = value;
+    this.prev = null;
+    this.next = null;
+  }
+}
+
+class LRUCache {
+  constructor(capacity) {
+    this.capacity = capacity;
+    this.map = new Map();
+    this.head = new Node();  // most-recently-used side
+    this.tail = new Node();  // least-recently-used side
+    this.head.next = this.tail;
+    this.tail.prev = this.head;
+  }
+  _remove(node) {
+    node.prev.next = node.next;
+    node.next.prev = node.prev;
+  }
+  _addFront(node) {
+    node.next = this.head.next;
+    node.prev = this.head;
+    this.head.next.prev = node;
+    this.head.next = node;
+  }
+  get(key) {
+    if (!this.map.has(key)) return -1;
+    const node = this.map.get(key);
+    this._remove(node);
+    this._addFront(node);
+    return node.value;
+  }
+  put(key, value) {
+    if (this.map.has(key)) {
+      const node = this.map.get(key);
+      node.value = value;
+      this._remove(node);
+      this._addFront(node);
+      return;
+    }
+    if (this.map.size >= this.capacity) {
+      const lru = this.tail.prev;
+      this._remove(lru);
+      this.map.delete(lru.key);
+    }
+    const node = new Node(key, value);
+    this.map.set(key, node);
+    this._addFront(node);
+  }
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Insert, remove, and get a random element — all O(1)" level="hard">
+
+Implement a set-like structure with:
+
+- `insert(val)`: add `val` if it isn't already present. Return <Py>`True`</Py><Js>`true`</Js> if it was added, <Py>`False`</Py><Js>`false`</Js> if it was already there.
+- `remove(val)`: remove `val` if present. Return <Py>`True`</Py><Js>`true`</Js> if it was removed, <Py>`False`</Py><Js>`false`</Js> if it wasn't there.
+
+All in O(1). (The full version of this problem also asks for a third method, `get_random()`, returning a uniformly random current element — skipped here since it's hard to unit test deterministically, but the structure below supports it in O(1) for free.)
+
+<Py>Name the class `RandomizedSet`.</Py>
+<Js>Name the class `RandomizedSet`.</Js>
+
+<Starter>
+
+```python
+class RandomizedSet:
+    def __init__(self):
+        pass
+
+    def insert(self, val):
+        pass
+
+    def remove(self, val):
+        pass
+```
+
+```js
+class RandomizedSet {
+  constructor() {
+
+  }
+  insert(val) {
+
+  }
+  remove(val) {
+
+  }
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+rs = RandomizedSet()
+assert rs.insert(1) is True
+assert rs.insert(1) is False, "1 is already present"
+assert rs.insert(2) is True
+assert rs.remove(1) is True
+assert rs.insert(1) is True, "1 was removed, so it can be inserted again"
+assert rs.remove(5) is False, "5 was never present"
+assert rs.remove(2) is True
+assert rs.remove(2) is False, "2 was just removed"
+assert rs.remove(1) is True
+assert rs.insert(1) is True
+assert rs.insert(2) is True
+```
+
+```js
+const rs = new RandomizedSet();
+assert(rs.insert(1) === true);
+assert(rs.insert(1) === false, "1 is already present");
+assert(rs.insert(2) === true);
+assert(rs.remove(1) === true);
+assert(rs.insert(1) === true, "1 was removed, so it can be inserted again");
+assert(rs.remove(5) === false, "5 was never present");
+assert(rs.remove(2) === true);
+assert(rs.remove(2) === false, "2 was just removed");
+assert(rs.remove(1) === true);
+assert(rs.insert(1) === true);
+assert(rs.insert(2) === true);
+```
+
+</Tests>
+
+<Hint>Keep the values in a plain array (so a random **index** gives O(1) random access), plus a hash map from value to its current index in that array.</Hint>
+
+<Hint>Removing from the middle of an array is normally O(n) — unless you swap the value you're removing with the **last** element first, then pop the last element off. That makes removal O(1), as long as you also update the swapped element's index in the map.</Hint>
+
+<Solution>
+
+```python
+class RandomizedSet:
+    def __init__(self):
+        self.values = []
+        self.index = {}  # value -> its position in self.values
+
+    def insert(self, val):
+        if val in self.index:
+            return False
+        self.index[val] = len(self.values)
+        self.values.append(val)
+        return True
+
+    def remove(self, val):
+        if val not in self.index:
+            return False
+        idx = self.index[val]
+        last_val = self.values[-1]
+        self.values[idx] = last_val       # move the last value into val's old slot
+        self.index[last_val] = idx
+        self.values.pop()                 # the real removal: O(1) off the end
+        del self.index[val]
+        return True
+```
+
+```js
+class RandomizedSet {
+  constructor() {
+    this.values = [];
+    this.index = new Map(); // value -> its position in this.values
+  }
+  insert(val) {
+    if (this.index.has(val)) return false;
+    this.index.set(val, this.values.length);
+    this.values.push(val);
+    return true;
+  }
+  remove(val) {
+    if (!this.index.has(val)) return false;
+    const idx = this.index.get(val);
+    const lastVal = this.values[this.values.length - 1];
+    this.values[idx] = lastVal; // move the last value into val's old slot
+    this.index.set(lastVal, idx);
+    this.values.pop();           // the real removal: O(1) off the end
+    this.index.delete(val);
+    return true;
+  }
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- "Design" problems are solved by **combining** structures, each covering the other's weak point.
+- **MinStack**: store the running minimum alongside each value, so it never needs recomputing.
+- **LRU cache**: a hash map (O(1) lookup) plus a doubly linked list (O(1) reordering and removal).
+- **RandomizedSet**: an array (O(1) random access) plus a hash map of value → index, using the "swap with the last element" trick to make removal O(1) too.
+
+</Callout>
