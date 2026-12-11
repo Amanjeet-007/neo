@@ -1,0 +1,619 @@
+export const trieSteps = (() => {
+  const target = "card";
+  const labels = ["root", "c", "ca", "car", "card"];
+  const isWordAt = { car: true, card: true };
+  const steps = [{ array: labels, active: [0], vars: { path: "(root)" }, note: "The trie below holds \"cat\", \"car\" and \"card\". Start at the root and walk \"card\" one character at a time." }];
+  let path = "";
+  for (let i = 0; i < target.length; i++) {
+    path += target[i];
+    const idx = labels.indexOf(path);
+    steps.push({
+      array: labels,
+      active: [idx],
+      done: labels.slice(1, idx).map((_, j) => j + 1),
+      vars: { path },
+      note: `Read '${target[i]}': follow the child edge for "${path}". ${isWordAt[path] ? "This node is marked as a complete word." : "Only a prefix so far, not a complete word."}`,
+    });
+  }
+  steps.push({ array: labels, found: [labels.indexOf(target)], vars: { path: target }, note: `Reached the end of "${target}" on a node marked as a word: the search succeeds.` });
+  return steps;
+})();
+
+A **trie** (say "try", from re**trie**val) is a tree built for one job: storing a set of words so you can check "is this word in the set?" or "is anything in the set spelled like this?" extremely fast — by walking one character at a time instead of comparing whole strings.
+
+<KeyTerms
+  terms={[
+    { term: "Trie / prefix tree", def: "A tree where each edge is one character, and each node represents the prefix spelled out by the path from the root to it." },
+    { term: "End-of-word marker", def: "A flag on a node saying 'a complete word ends here', not just a prefix." },
+    { term: "Prefix", def: "The start of a string — 'car' is a prefix of 'card' and 'cart'." },
+  ]}
+/>
+
+## One character per edge
+
+Insert "cat", "car" and "card" into a trie, and the shared prefix "ca" is stored **once**, not three times:
+
+```
+        root
+         |
+         c
+         |
+         a
+        / \
+       t   r *
+           |
+           d *
+```
+
+(`*` marks a node where a complete word ends — "car" is itself a word, and so is "card", even though "card" is also a path that extends through "car".)
+
+<ArrayTrace title="Search the trie for \"card\"" steps={trieSteps} />
+
+If you ever fall off the tree — the next character has no matching child — the word (or prefix) isn't there at all.
+
+<Run title="Build a trie, then search it">
+
+```python
+class TrieNode:
+    def __init__(self):
+        self.children = {}   # character -> TrieNode
+        self.is_word = False # True if a word ends exactly here
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.is_word = True
+
+    def search(self, word):
+        node = self._walk(word)
+        return node is not None and node.is_word
+
+    def starts_with(self, prefix):
+        return self._walk(prefix) is not None
+
+    def _walk(self, s):
+        node = self.root
+        for ch in s:
+            if ch not in node.children:
+                return None
+            node = node.children[ch]
+        return node
+
+t = Trie()
+for w in ["cat", "car", "card"]:
+    t.insert(w)
+
+print(t.search("car"))         # True: "car" was inserted as a complete word
+print(t.search("ca"))          # False: "ca" is only a prefix, not an inserted word
+print(t.starts_with("ca"))     # True: something in the trie starts with "ca"
+print(t.starts_with("dog"))    # False: no path for 'd' from the root
+```
+
+```js
+class TrieNode {
+  constructor() {
+    this.children = {};  // character -> TrieNode
+    this.isWord = false; // true if a word ends exactly here
+  }
+}
+
+class Trie {
+  constructor() {
+    this.root = new TrieNode();
+  }
+  insert(word) {
+    let node = this.root;
+    for (const ch of word) {
+      if (!node.children[ch]) node.children[ch] = new TrieNode();
+      node = node.children[ch];
+    }
+    node.isWord = true;
+  }
+  search(word) {
+    const node = this._walk(word);
+    return node !== null && node.isWord;
+  }
+  startsWith(prefix) {
+    return this._walk(prefix) !== null;
+  }
+  _walk(s) {
+    let node = this.root;
+    for (const ch of s) {
+      if (!node.children[ch]) return null;
+      node = node.children[ch];
+    }
+    return node;
+  }
+}
+
+const t = new Trie();
+for (const w of ["cat", "car", "card"]) t.insert(w);
+
+console.log(t.search("car"));      // true: "car" was inserted as a complete word
+console.log(t.search("ca"));       // false: "ca" is only a prefix, not an inserted word
+console.log(t.startsWith("ca"));   // true: something in the trie starts with "ca"
+console.log(t.startsWith("dog"));  // false: no path for 'd' from the root
+```
+
+</Run>
+
+<Callout type="why" title="Why a trie beats checking every word with .startswith()">
+Checking `any(w.startswith(prefix) for w in words)` costs time proportional to the **total length of every word**. A trie walk costs time proportional only to the **length of the prefix itself** — the words themselves were already organised by shared prefix when they were inserted.
+</Callout>
+
+<Callout type="mistake" title="search() and starts_with() are not the same check">
+`search("car")` asks "is 'car' itself a stored word?" `starts_with("car")` asks "does *anything* in the trie begin with 'car'?" — true even if "car" alone was never inserted, as long as something like "carton" was. Mixing these up is the most common trie bug.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does each edge in a trie represent?",
+      options: ["A whole word", "One character", "A prefix of any length", "A pointer to the root"],
+      answer: 1,
+      why: "Walking one edge consumes exactly one character; the node you land on represents everything read so far.",
+    },
+    {
+      q: "Why is the is_word flag necessary, and not just 'reachable node = word exists'?",
+      options: [
+        "It isn't necessary",
+        "A node can be a valid prefix of a longer word without being a complete word itself",
+        "It speeds up insertion",
+        "It marks the root node",
+      ],
+      answer: 1,
+      why: "\"car\" being a path to a real node doesn't mean \"car\" was ever inserted as its own word — \"card\" alone could have created that path.",
+    },
+    {
+      q: "What does starts_with('ca') check that search('ca') does not?",
+      options: [
+        "Nothing, they're identical",
+        "Whether any stored word begins with 'ca', even if 'ca' itself was never inserted as a word",
+        "Whether 'ca' is the longest word",
+        "Whether 'ca' is a palindrome",
+      ],
+      answer: 1,
+      why: "starts_with only needs the path to exist; search also needs is_word to be true at the end of that path.",
+    },
+    {
+      q: "Why is a trie faster than scanning every word for a given prefix?",
+      options: [
+        "It sorts the words first",
+        "Shared prefixes are stored once, so the walk only costs the prefix's length, not every word's length",
+        "It uses less memory than a list",
+        "It only works for short words",
+      ],
+      answer: 1,
+      why: "The whole point of a trie is merging common prefixes into one shared path.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Does this word exist?" level="easy">
+
+Given a list `words` and a list of `queries`, return, for each query, whether it appears **exactly** in `words`.
+
+<Py>Name it `word_exists(words, queries)`, returning a list of `True`/`False`.</Py>
+<Js>Name it `wordExists(words, queries)`, returning an array of `true`/`false`.</Js>
+
+<Starter>
+
+```python
+def word_exists(words, queries):
+    pass
+```
+
+```js
+function wordExists(words, queries) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+words = ["cat", "car", "card", "care", "dog"]
+for queries, want in [
+    (["car", "ca", "card", "dog", "do"], [True, False, True, True, False]),
+    (["cat"], [True]),
+    ([], []),
+]:
+    got = word_exists(list(words), list(queries))
+    assert got == want, f"word_exists(words, {queries}) returned {got}, expected {want}"
+```
+
+```js
+const words = ["cat", "car", "card", "care", "dog"];
+for (const [queries, want] of [
+  [["car", "ca", "card", "dog", "do"], [true, false, true, true, false]],
+  [["cat"], [true]],
+  [[], []],
+]) {
+  const got = wordExists([...words], [...queries]);
+  assert(JSON.stringify(got) === JSON.stringify(want), `wordExists(words, ${JSON.stringify(queries)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Build one trie from `words`, insert every one of them, then call `search()` for each query.</Hint>
+
+<Solution>
+
+```python
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.is_word = False
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.is_word = True
+
+    def search(self, word):
+        node = self._walk(word)
+        return node is not None and node.is_word
+
+    def _walk(self, s):
+        node = self.root
+        for ch in s:
+            if ch not in node.children:
+                return None
+            node = node.children[ch]
+        return node
+
+def word_exists(words, queries):
+    trie = Trie()
+    for w in words:
+        trie.insert(w)
+    return [trie.search(q) for q in queries]
+```
+
+```js
+class TrieNode {
+  constructor() {
+    this.children = {};
+    this.isWord = false;
+  }
+}
+
+class Trie {
+  constructor() {
+    this.root = new TrieNode();
+  }
+  insert(word) {
+    let node = this.root;
+    for (const ch of word) {
+      if (!node.children[ch]) node.children[ch] = new TrieNode();
+      node = node.children[ch];
+    }
+    node.isWord = true;
+  }
+  search(word) {
+    const node = this._walk(word);
+    return node !== null && node.isWord;
+  }
+  _walk(s) {
+    let node = this.root;
+    for (const ch of s) {
+      if (!node.children[ch]) return null;
+      node = node.children[ch];
+    }
+    return node;
+  }
+}
+
+function wordExists(words, queries) {
+  const trie = new Trie();
+  for (const w of words) trie.insert(w);
+  return queries.map((q) => trie.search(q));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="How many words share this prefix?" level="medium">
+
+Given `words` and a `prefix`, count how many words in `words` start with `prefix`.
+
+<Py>Name it `count_words_with_prefix(words, prefix)`.</Py>
+<Js>Name it `countWordsWithPrefix(words, prefix)`.</Js>
+
+<Starter>
+
+```python
+def count_words_with_prefix(words, prefix):
+    pass
+```
+
+```js
+function countWordsWithPrefix(words, prefix) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+words = ["cat", "car", "card", "care", "dog"]
+for prefix, want in [("car", 3), ("ca", 4), ("z", 0), ("", 5), ("dog", 1)]:
+    got = count_words_with_prefix(list(words), prefix)
+    assert got == want, f"count_words_with_prefix(words, {prefix!r}) returned {got}, expected {want}"
+```
+
+```js
+const words = ["cat", "car", "card", "care", "dog"];
+for (const [prefix, want] of [["car", 3], ["ca", 4], ["z", 0], ["", 5], ["dog", 1]]) {
+  const got = countWordsWithPrefix([...words], prefix);
+  assert(got === want, `countWordsWithPrefix(words, ${JSON.stringify(prefix)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Walk to the node for `prefix`. If that walk falls off the trie, the answer is 0.</Hint>
+
+<Hint>Otherwise, count every `is_word` node in the subtree rooted at that node — a small stack-based traversal works well, since you don't need the words themselves, just how many there are.</Hint>
+
+<Solution>
+
+```python
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.is_word = False
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.is_word = True
+
+    def walk(self, s):
+        node = self.root
+        for ch in s:
+            if ch not in node.children:
+                return None
+            node = node.children[ch]
+        return node
+
+def count_words_with_prefix(words, prefix):
+    trie = Trie()
+    for w in words:
+        trie.insert(w)
+
+    node = trie.walk(prefix)
+    if node is None:
+        return 0
+
+    count = 0
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        if current.is_word:
+            count += 1
+        stack.extend(current.children.values())
+    return count
+```
+
+```js
+class TrieNode {
+  constructor() {
+    this.children = {};
+    this.isWord = false;
+  }
+}
+
+class Trie {
+  constructor() {
+    this.root = new TrieNode();
+  }
+  insert(word) {
+    let node = this.root;
+    for (const ch of word) {
+      if (!node.children[ch]) node.children[ch] = new TrieNode();
+      node = node.children[ch];
+    }
+    node.isWord = true;
+  }
+  walk(s) {
+    let node = this.root;
+    for (const ch of s) {
+      if (!node.children[ch]) return null;
+      node = node.children[ch];
+    }
+    return node;
+  }
+}
+
+function countWordsWithPrefix(words, prefix) {
+  const trie = new Trie();
+  for (const w of words) trie.insert(w);
+
+  const node = trie.walk(prefix);
+  if (node === null) return 0;
+
+  let count = 0;
+  const stack = [node];
+  while (stack.length) {
+    const current = stack.pop();
+    if (current.isWord) count++;
+    stack.push(...Object.values(current.children));
+  }
+  return count;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="The longest shared start" level="hard">
+
+Given a non-empty list `words`, return the longest string that is a prefix of **every** word in the list. Return `""` if they share no common prefix at all.
+
+<Py>Name it `longest_common_prefix(words)`.</Py>
+<Js>Name it `longestCommonPrefix(words)`.</Js>
+
+<Starter>
+
+```python
+def longest_common_prefix(words):
+    pass
+```
+
+```js
+function longestCommonPrefix(words) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for words, want in [
+    (["flower", "flow", "flight"], "fl"),
+    (["dog", "racecar", "car"], ""),
+    (["interview", "internet", "internal"], "inter"),
+    (["same", "same"], "same"),
+    (["solo"], "solo"),
+]:
+    got = longest_common_prefix(list(words))
+    assert got == want, f"longest_common_prefix({words}) returned {got!r}, expected {want!r}"
+```
+
+```js
+for (const [words, want] of [
+  [["flower", "flow", "flight"], "fl"],
+  [["dog", "racecar", "car"], ""],
+  [["interview", "internet", "internal"], "inter"],
+  [["same", "same"], "same"],
+  [["solo"], "solo"],
+]) {
+  const got = longestCommonPrefix([...words]);
+  assert(got === want, `longestCommonPrefix(${JSON.stringify(words)}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>Insert every word into a trie. Starting at the root, keep following the single child edge as long as there is **exactly one** child and this node isn't itself a complete word.</Hint>
+
+<Hint>Stop the moment a node has 0 or 2+ children, or is itself a word — the paths genuinely diverge there (or one of the words ends there), so the shared prefix can't extend any further.</Hint>
+
+<Solution>
+
+```python
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.is_word = False
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.is_word = True
+
+def longest_common_prefix(words):
+    trie = Trie()
+    for w in words:
+        trie.insert(w)
+
+    node = trie.root
+    prefix = []
+    while len(node.children) == 1 and not node.is_word:
+        ch = next(iter(node.children))
+        prefix.append(ch)
+        node = node.children[ch]
+    return "".join(prefix)
+```
+
+```js
+class TrieNode {
+  constructor() {
+    this.children = {};
+    this.isWord = false;
+  }
+}
+
+class Trie {
+  constructor() {
+    this.root = new TrieNode();
+  }
+  insert(word) {
+    let node = this.root;
+    for (const ch of word) {
+      if (!node.children[ch]) node.children[ch] = new TrieNode();
+      node = node.children[ch];
+    }
+    node.isWord = true;
+  }
+}
+
+function longestCommonPrefix(words) {
+  const trie = new Trie();
+  for (const w of words) trie.insert(w);
+
+  let node = trie.root;
+  let prefix = "";
+  let keys = Object.keys(node.children);
+  while (keys.length === 1 && !node.isWord) {
+    const ch = keys[0];
+    prefix += ch;
+    node = node.children[ch];
+    keys = Object.keys(node.children);
+  }
+  return prefix;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **trie** stores words character by character, sharing prefixes between words that start the same way.
+- Each node needs an **end-of-word flag** — reaching a node doesn't mean a word ends there.
+- `search()` (exact word) and `starts_with()` (any word with this prefix) are different checks over the same walk.
+- A trie wins exactly when many words share prefixes: autocomplete, spell-check, IP routing, dictionary lookups.
+
+</Callout>

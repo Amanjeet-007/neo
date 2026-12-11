@@ -53,6 +53,12 @@
    "text": "table: [0, 1, 2, 1, 1, 2, 2, 2, 2, 3, 3]\nfewest coins for 10 = 3\n"
   }
  ],
+ "08ad15361c3bd78a0665c8d834f8021429190b27": [
+  {
+   "kind": "stdout",
+   "text": "True\nFalse\nTrue\nFalse\n"
+  }
+ ],
  "08d7da846f45b7e5d5b2cdd76b9c256b6fc76e5f": [
   {
    "kind": "stdout",
@@ -1443,6 +1449,12 @@
   {
    "kind": "stdout",
    "text": "'bank' in 'the river bank'\n  attention: the 5%, river 77%, bank 19%\n  new meaning: water 3.26, money 0.19\n'bank' in 'the loan bank'\n  attention: the 5%, loan 77%, bank 19%\n  new meaning: water 0.19, money 3.26\n"
+  }
+ ],
+ "d72d8cd89e7b6646cf01ae8257634524a1c68762": [
+  {
+   "kind": "stdout",
+   "text": "true\nfalse\ntrue\nfalse\n"
   }
  ],
  "d7491d1d9f16dec2d515b9f8d3fbfbe23e4fd230": [

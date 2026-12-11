@@ -221,9 +221,9 @@ export const dsaTrack: Track = {
         {
           slug: "tries",
           title: "Tries (prefix trees)",
-          summary: "A tree shaped by shared prefixes: fast autocomplete and dictionary lookups. Coming soon.",
+          summary: "A tree shaped by shared prefixes: fast autocomplete and dictionary lookups.",
           minutes: 25,
-          ready: false,
+          ready: true,
         },
       ],
     },
