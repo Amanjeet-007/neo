@@ -22,29 +22,45 @@ The simplest activation is a **step**: output 1 if the sum is above 0, otherwise
 <Run title="Should I cycle to work?">
 
 ```python
+# A neuron is the smallest building block of a neural network.
+# It multiplies each input by a weight, adds a bias, and makes a yes/no decision.
 def neuron(inputs, weights, bias):
+    # total = (input 1 * weight 1) + (input 2 * weight 2) + ... + bias.
     total = sum(x * w for x, w in zip(inputs, weights)) + bias
+    # Output: the total, and 1 (fire) if the total is above 0, else 0.
     return total, 1 if total > 0 else 0
 
+# The inputs are 1 or 0: is it sunny?  is it raining?  is the office far?
 # inputs: is it sunny?  is it raining?  is the office far?
+# One weight per input. Positive = pushes towards cycling, negative = pushes away. Bigger = matters more.
 weights = [2, -4, -1]
+# The bias is a built-in lean. Here the neuron likes cycling a little even with no other reason.
 bias = 0.5
 
+# Try four different days and see what the neuron decides.
 for name, day in [("sunny, near", [1, 0, 0]), ("rainy, near", [0, 1, 0]), ("sunny, far", [1, 0, 1]), ("dull, far", [0, 0, 1])]:
     total, answer = neuron(day, weights, bias)
     print(f"{name:<12} sum {total:+.1f} -> {'cycle' if answer else 'take the bus'}")
 ```
 
 ```js
+// A neuron is the smallest building block of a neural network.
+// It multiplies each input by a weight, adds a bias, and makes a yes/no decision.
 function neuron(inputs, weights, bias) {
+  // total = (input 1 * weight 1) + (input 2 * weight 2) + ... + bias.
   const total = inputs.reduce((s, x, i) => s + x * weights[i], bias);
+  // Output: the total, and 1 (fire) if the total is above 0, else 0.
   return [total, total > 0 ? 1 : 0];
 }
 
+// The inputs are 1 or 0: is it sunny?  is it raining?  is the office far?
 // inputs: is it sunny?  is it raining?  is the office far?
+// One weight per input. Positive = pushes towards cycling, negative = pushes away. Bigger = matters more.
 const weights = [2, -4, -1];
+// The bias is a built-in lean. Here the neuron likes cycling a little even with no other reason.
 const bias = 0.5;
 
+// Try four different days and see what the neuron decides.
 for (const [name, day] of [["sunny, near", [1, 0, 0]], ["rainy, near", [0, 1, 0]], ["sunny, far", [1, 0, 1]], ["dull, far", [0, 0, 1]]]) {
   const [total, answer] = neuron(day, weights, bias);
   const sign = total >= 0 ? "+" : "";
@@ -65,30 +81,40 @@ A neuron draws **one straight line** between yes and no. Let's try many weights 
 <Run title="Search for weights">
 
 ```python
+# The four possible input pairs (x1, x2) of a logic gate.
 inputs = [(0, 0), (0, 1), (1, 0), (1, 1)]
+# The answers we want for each pair: AND needs both inputs on, OR needs at least one, XOR needs exactly one.
 puzzles = {"AND": [0, 0, 0, 1], "OR": [0, 1, 1, 1], "XOR": [0, 1, 1, 0]}
+# Candidate values for the weights and bias: -2, -1.5, ..., 2.
 choices = [v / 2 for v in range(-4, 5)]  # -2, -1.5, ... 2
 
+# For each puzzle, brute-force every combination of w1, w2 and b (a neuron with 2 inputs).
 for name, wanted in puzzles.items():
     best = 0
     for w1 in choices:
         for w2 in choices:
             for b in choices:
+                # Count how many of the 4 cases this neuron gets right. Keep the best count found.
                 right = sum((x1 * w1 + x2 * w2 + b > 0) == bool(t) for (x1, x2), t in zip(inputs, wanted))
                 best = max(best, right)
     print(f"{name:<4} best neuron gets {best} of 4")
 ```
 
 ```js
+// The four possible input pairs [x1, x2] of a logic gate.
 const inputs = [[0, 0], [0, 1], [1, 0], [1, 1]];
+// The answers we want for each pair: AND needs both inputs on, OR needs at least one, XOR needs exactly one.
 const puzzles = { AND: [0, 0, 0, 1], OR: [0, 1, 1, 1], XOR: [0, 1, 1, 0] };
+// Candidate values for the weights and bias: -2, -1.5, ..., 2.
 const choices = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((v) => v / 2);
 
+// For each puzzle, brute-force every combination of w1, w2 and b (a neuron with 2 inputs).
 for (const [name, wanted] of Object.entries(puzzles)) {
   let best = 0;
   for (const w1 of choices) {
     for (const w2 of choices) {
       for (const b of choices) {
+        // Count how many of the 4 cases this neuron gets right. Keep the best count found.
         const right = inputs.filter(([x1, x2], i) => (x1 * w1 + x2 * w2 + b > 0) === Boolean(wanted[i])).length;
         best = Math.max(best, right);
       }

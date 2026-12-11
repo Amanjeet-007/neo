@@ -51,28 +51,38 @@ No straight line goes through all six points. The goal is the line with the **sm
 <Run title="Try two different lines">
 
 ```python
+# The examples: sizes[i] and rents[i] belong to the same flat.
 sizes = [5, 7, 8, 10, 12, 15]     # hundreds of sq ft
 rents = [12, 15, 18, 21, 26, 31]  # thousands of rupees
 
+# A line is a model: prediction = w * x + b.
+# w (the slope) = how much the rent rises for each extra unit of size. b = the rent when size is 0.
 def predict(x, w, b):
     return w * x + b
 
+# Try two different lines (w, b) and see how far each guess is from the real rent.
 for w, b in [(2, 2), (1.5, 6)]:
     print(f"line: rent = {w} * size + {b}")
     for x, actual in zip(sizes, rents):
+        # guess = the line's prediction. The miss printed below = actual - guess (+ means we guessed too low).
         guess = predict(x, w, b)
         print(f"  size {x:>2}: guess {guess:>4.1f}, actual {actual}, miss {actual - guess:+.1f}")
 ```
 
 ```js
+// The examples: sizes[i] and rents[i] belong to the same flat.
 const sizes = [5, 7, 8, 10, 12, 15]; // hundreds of sq ft
 const rents = [12, 15, 18, 21, 26, 31]; // thousands of rupees
 
+// A line is a model: prediction = w * x + b.
+// w (the slope) = how much the rent rises for each extra unit of size. b = the rent when size is 0.
 const predict = (x, w, b) => w * x + b;
 
+// Try two different lines (w, b) and see how far each guess is from the real rent.
 for (const [w, b] of [[2, 2], [1.5, 6]]) {
   console.log(`line: rent = ${w} * size + ${b}`);
   sizes.forEach((x, i) => {
+    // guess = the line's prediction. miss = actual - guess (+ means we guessed too low).
     const guess = predict(x, w, b);
     const miss = rents[i] - guess;
     console.log(`  size ${x}: guess ${guess.toFixed(1)}, actual ${rents[i]}, miss ${miss >= 0 ? "+" : ""}${miss.toFixed(1)}`);

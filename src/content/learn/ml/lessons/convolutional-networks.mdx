@@ -44,12 +44,19 @@ Images are grids, so the filter is a small grid too. This one responds to **vert
 <Run title="Run an edge filter over a picture">
 
 ```python
+# A tiny 6x6 "image" as rows of pixel brightness. The left half is dark (0) and the right half is bright (9),
+# so there is a vertical edge in the middle. The last 2 rows are all dark.
 image = [[0, 0, 0, 9, 9, 9]] * 4 + [[0, 0, 0, 0, 0, 0]] * 2
+# The kernel (filter): a small 3x3 grid of weights that slides over the image.
+# This one is -1 on the left and +1 on the right, so it responds to dark-to-bright edges.
 kernel = [[-1, 0, 1],
           [-1, 0, 1],
           [-1, 0, 1]]
 
+# convolve(): slide the kernel over every position of the image.
+# At each position: multiply the kernel with the pixels beneath it, and add everything up.
 def convolve(image, kernel):
+    # size = the kernel's width (3). The result is a smaller grid, because the kernel must fit inside the image.
     size = len(kernel)
     result = []
     for r in range(len(image) - size + 1):
@@ -59,17 +66,25 @@ def convolve(image, kernel):
         result.append(row)
     return result
 
+# Print the result. Big numbers mark where the filter found its pattern (the edge).
 for row in convolve(image, kernel):
     print(" ".join(f"{v:3}" for v in row))
 ```
 
 ```js
+// A tiny 6x6 "image" as rows of pixel brightness. The left half is dark (0) and the right half is bright (9),
+// so there is a vertical edge in the middle. The last 2 rows are all dark.
 const image = [...Array(4).fill([0, 0, 0, 9, 9, 9]), ...Array(2).fill([0, 0, 0, 0, 0, 0])];
+// The kernel (filter): a small 3x3 grid of weights that slides over the image.
+// This one is -1 on the left and +1 on the right, so it responds to dark-to-bright edges.
 const kernel = [[-1, 0, 1],
                 [-1, 0, 1],
                 [-1, 0, 1]];
 
+// convolve(): slide the kernel over every position of the image.
+// At each position: multiply the kernel with the pixels beneath it, and add everything up.
 function convolve(image, kernel) {
+  // size = the kernel's width (3). The result is a smaller grid, because the kernel must fit inside the image.
   const size = kernel.length;
   const result = [];
   for (let r = 0; r + size <= image.length; r++) {
@@ -86,6 +101,7 @@ function convolve(image, kernel) {
   return result;
 }
 
+// Print the result. Big numbers mark where the filter found its pattern (the edge).
 for (const row of convolve(image, kernel)) {
   console.log(row.map((v) => String(v).padStart(3)).join(" "));
 }

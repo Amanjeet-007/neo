@@ -9,9 +9,11 @@ Press **Run** to compare the two kinds of search.
 <Run title="Word search against meaning search">
 
 ```python
+# This example compares two ways of searching: by exact WORD and by MEANING.
 import math
 import re
 
+# Our "notes app": eight short notes to search.
 notes = [
     "Recipe: rice with dal for dinner",
     "Pay the electricity bill before Friday",
@@ -23,6 +25,8 @@ notes = [
     "Morning walk and drink more water",
 ]
 
+# meaning: a tiny hand-made dictionary giving each word a vector of 4 numbers:
+# [food, money, travel, health]. Real embeddings are learned by a model, with hundreds of numbers.
 meaning = {}  # word -> [food, money, travel, health]
 for words, vector in [
     ("recipe rice dal dinner milk bread eggs eat cook hungry", [1, 0, 0, 0]),
@@ -32,24 +36,32 @@ for words, vector in [
     ("water drink", [0.5, 0, 0, 0.5]),
     ("buy", [0.3, 0.7, 0, 0]),
 ]:
+    # Give every word in the group the same vector.
     for word in words.split():
         meaning[word] = vector
 
+# common = words that carry no meaning for the search, so we skip them.
 common = {"a", "the", "for", "and", "to", "on", "i", "my", "what", "should", "with"}
 
+# tokens(): the meaningful words of a text, lower-case.
 def tokens(text):
     return [w for w in re.findall(r"[a-z]+", text.lower()) if w not in common]
 
+# embed(): the vector for a whole text = the average of the vectors of the words we know.
 def embed(text):
     known = [meaning[w] for w in tokens(text) if w in meaning]
     return [sum(v[i] for v in known) / len(known) if known else 0 for i in range(4)]
 
+# cosine(): how similar two vectors are (1 = same direction).
 def cosine(a, b):
     size = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
     return sum(x * y for x, y in zip(a, b)) / size if size else 0
 
+# For each search query, compare keyword search with meaning search.
 for query in ["what should I eat?", "holiday", "rent", "my leg hurts"]:
+    # by_word: notes that share at least one exact word with the query.
     by_word = [n for n in notes if set(tokens(query)) & set(tokens(n))]
+    # by_meaning: score every note by cosine similarity to the query, keep the best 2 above 0.5.
     scored = [(cosine(embed(query), embed(n)), n) for n in notes]
     by_meaning = [n for score, n in sorted(scored, key=lambda item: -item[0]) if score > 0.5][:2]
     print(f"search: {query}")
@@ -58,6 +70,7 @@ for query in ["what should I eat?", "holiday", "rent", "my leg hurts"]:
 ```
 
 ```js
+// Our "notes app": eight short notes to search.
 const notes = [
   "Recipe: rice with dal for dinner",
   "Pay the electricity bill before Friday",
@@ -69,6 +82,9 @@ const notes = [
   "Morning walk and drink more water",
 ];
 
+// This example compares two ways of searching: by exact WORD and by MEANING.
+// meaning: a tiny hand-made dictionary giving each word a vector of 4 numbers:
+// [food, money, travel, health]. Real embeddings are learned by a model, with hundreds of numbers.
 const meaning = new Map(); // word -> [food, money, travel, health]
 for (const [words, vector] of [
   ["recipe rice dal dinner milk bread eggs eat cook hungry", [1, 0, 0, 0]],
@@ -78,25 +94,33 @@ for (const [words, vector] of [
   ["water drink", [0.5, 0, 0, 0.5]],
   ["buy", [0.3, 0.7, 0, 0]],
 ]) {
+  // Give every word in the group the same vector.
   for (const word of words.split(" ")) meaning.set(word, vector);
 }
 
+// common = words that carry no meaning for the search, so we skip them.
 const common = new Set(["a", "the", "for", "and", "to", "on", "i", "my", "what", "should", "with"]);
+// tokens(): the meaningful words of a text, lower-case.
 const tokens = (text) => (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => !common.has(w));
 
+// embed(): the vector for a whole text = the average of the vectors of the words we know.
 function embed(text) {
   const known = tokens(text).filter((w) => meaning.has(w)).map((w) => meaning.get(w));
   return [0, 1, 2, 3].map((i) => (known.length ? known.reduce((s, v) => s + v[i], 0) / known.length : 0));
 }
 
+// cosine(): how similar two vectors are (1 = same direction).
 function cosine(a, b) {
   const size = Math.hypot(...a) * Math.hypot(...b);
   return size ? a.reduce((s, x, i) => s + x * b[i], 0) / size : 0;
 }
 
+// For each search query, compare keyword search with meaning search.
 for (const query of ["what should I eat?", "holiday", "rent", "my leg hurts"]) {
   const asked = tokens(query);
+  // byWord: notes that share at least one exact word with the query.
   const byWord = notes.filter((n) => tokens(n).some((w) => asked.includes(w)));
+  // byMeaning: score every note by cosine similarity to the query, keep the best 2 above 0.5.
   const byMeaning = notes
     .map((n) => [cosine(embed(query), embed(n)), n])
     .sort((a, b) => b[0] - a[0])

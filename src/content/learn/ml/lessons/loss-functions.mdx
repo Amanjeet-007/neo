@@ -23,30 +23,44 @@ Misses of `+5` and `−5` add to **0**, which looks perfect and is badly wrong. 
 <Run title="Which line is better?">
 
 ```python
+# The same flat data as before.
 sizes = [5, 7, 8, 10, 12, 15]
 rents = [12, 15, 18, 21, 26, 31]
 
+# losses(): for a line (w, b), measure how wrong it is in two different ways.
 def losses(w, b):
+    # misses = actual rent minus the line's guess, for every flat.
     misses = [y - (w * x + b) for x, y in zip(sizes, rents)]
+    # MAE: the average size of the misses.
     mae = sum(abs(m) for m in misses) / len(misses)
+    # MSE: the average of the squared misses. Squaring punishes big misses much more.
     mse = sum(m ** 2 for m in misses) / len(misses)
     return mae, mse
 
+# Compare three lines. A smaller loss means a better fit.
+# RMSE = the square root of MSE, which puts the error back in rent units.
 for w, b in [(2, 2), (1.5, 6), (0, 20.5)]:
     mae, mse = losses(w, b)
     print(f"w={w}, b={b}:  MAE {mae:.2f}   MSE {mse:.2f}   RMSE {mse ** 0.5:.2f}")
 ```
 
 ```js
+// The same flat data as before.
 const sizes = [5, 7, 8, 10, 12, 15];
 const rents = [12, 15, 18, 21, 26, 31];
+// mean(): the average of a list of numbers.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 
+// losses(): for a line (w, b), measure how wrong it is in two different ways.
 function losses(w, b) {
+  // misses = actual rent minus the line's guess, for every flat.
   const misses = sizes.map((x, i) => rents[i] - (w * x + b));
+  // Return [MAE, MSE]. MAE = average size of the misses. MSE = average of squared misses (punishes big misses more).
   return [mean(misses.map(Math.abs)), mean(misses.map((m) => m ** 2))];
 }
 
+// Compare three lines. A smaller loss means a better fit.
+// RMSE = the square root of MSE, which puts the error back in rent units.
 for (const [w, b] of [[2, 2], [1.5, 6], [0, 20.5]]) {
   const [mae, mse] = losses(w, b);
   console.log(`w=${w}, b=${b}:  MAE ${mae.toFixed(2)}   MSE ${mse.toFixed(2)}   RMSE ${Math.sqrt(mse).toFixed(2)}`);
@@ -62,9 +76,11 @@ The last line has weight 0: it ignores size and always guesses the average. It i
 <Run title="One big miss">
 
 ```python
+# Two sets of misses with the same total (10): five small misses vs one big miss.
 small_misses = [2, 2, 2, 2, 2]
 one_big_miss = [0, 0, 0, 0, 10]
 
+# MAE treats both sets the same. MSE punishes the one big miss much harder.
 for name, misses in [("five small", small_misses), ("one big", one_big_miss)]:
     mae = sum(abs(m) for m in misses) / len(misses)
     mse = sum(m ** 2 for m in misses) / len(misses)
@@ -72,10 +88,12 @@ for name, misses in [("five small", small_misses), ("one big", one_big_miss)]:
 ```
 
 ```js
+// Two sets of misses with the same total (10): five small misses vs one big miss.
 const smallMisses = [2, 2, 2, 2, 2];
 const oneBigMiss = [0, 0, 0, 0, 10];
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 
+// MAE treats both sets the same. MSE punishes the one big miss much harder.
 for (const [name, misses] of [["five small", smallMisses], ["one big", oneBigMiss]]) {
   const mae = mean(misses.map(Math.abs));
   const mse = mean(misses.map((m) => m ** 2));

@@ -17,9 +17,12 @@ Press **Run**. Then edit the drawing, where `#` is ink and `.` is blank, and run
 <Run title="Draw a digit">
 
 ```python
+# load_digits: a built-in dataset of 1,797 small handwritten digit images (8x8 pixels).
+# MLPClassifier: a small neural network (a multi-layer perceptron).
 from sklearn.datasets import load_digits
 from sklearn.neural_network import MLPClassifier
 
+# Your drawing: an 8x8 grid where # is ink and . is empty. This one looks like a 4.
 drawing = [
     ".....#..",
     "....##..",
@@ -31,23 +34,33 @@ drawing = [
     ".....#..",
 ]
 
+# digits.data = each image as 64 numbers (one per pixel). digits.target = the digit each image shows.
 digits = load_digits()
+# X = pixels scaled from 0..16 down to 0..1 (small inputs train better). y = the correct digit.
 X, y = digits.data / 16, digits.target  # 64 pixels per digit, each 0 to 1
+# Split: every 5th image is for testing. The rest train the network.
 train = [i for i in range(len(y)) if i % 5 != 0]
 test = [i for i in range(len(y)) if i % 5 == 0]
 
+# The network: 64 inputs -> a hidden layer of 32 neurons -> 10 outputs (one per digit 0-9).
 model = MLPClassifier(hidden_layer_sizes=(32,), learning_rate_init=0.01, tol=0.001, random_state=0)
+# fit() = train the network on the training images and their correct digits.
 model.fit(X[train], y[train])
+# Accuracy on images the network never saw during training.
 print(f"accuracy on unseen digits: {model.score(X[test], y[test]):.1%}")
 
+# Turn the drawing into 64 numbers: 1.0 for ink, 0.0 for empty.
 pixels = [[1.0 if mark == "#" else 0.0 for row in drawing for mark in row]]
+# predict_proba: the network's confidence (a probability) for each digit 0-9.
 probs = model.predict_proba(pixels)[0]
 print("your drawing looks like:")
+# Show the 3 digits the network thinks are most likely.
 for digit in sorted(range(10), key=lambda d: -probs[d])[:3]:
     print(f"  {digit}  {probs[digit]:.0%}")
 ```
 
 ```js
+// Your drawing: a 5x7 grid where # is ink and . is empty. This one looks like a 4.
 const drawing = [
   "...#.",
   "..##.",
@@ -58,6 +71,8 @@ const drawing = [
   "...#.",
 ];
 
+// The training patterns: one 5x7 picture for each digit 0-9 (5 columns, 7 rows, rows separated by spaces).
+// We turn every # into 1 and every . into 0, so each picture becomes 35 numbers.
 const patterns = [
   ".###. #...# #...# #...# #...# #...# .###.", // 0
   "..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.", // 1
@@ -71,9 +86,12 @@ const patterns = [
   ".###. #...# #...# .#### ....# ....# .###.", // 9
 ].map((text) => [...text.replaceAll(" ", "")].map((mark) => (mark === "#" ? 1 : 0)));
 
+// seed + random(): a tiny repeatable random number generator (the same numbers every run).
 let seed = 7; // a repeatable "random" number generator
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
+// smudged(copies): make training data by copying each pattern `copies` times and randomly flipping 8% of the pixels.
+// This imitates messy handwriting. Returns [pixels, digit] for every copy.
 function smudged(copies) {
   const x = [];
   const y = [];
@@ -86,24 +104,36 @@ function smudged(copies) {
   return [x, y];
 }
 
+// Make 400 training examples (40 copies of each digit) and 100 test examples (10 copies of each).
 const [trainX, trainY] = smudged(40);
 const [testX, testY] = smudged(10);
 
+// start(): a seeded weight initialiser, so training starts the same way each run.
 const start = (seed) => tf.initializers.glorotUniform({ seed });
+// The network: 35 inputs (pixels) -> a hidden layer of 32 relu neurons -> 10 outputs (one per digit).
 const model = tf.sequential();
 model.add(tf.layers.dense({ units: 32, activation: "relu", inputShape: [35], kernelInitializer: start(1) }));
+// softmax makes the 10 outputs add up to 1, like a probability for each digit.
 model.add(tf.layers.dense({ units: 10, activation: "softmax", kernelInitializer: start(2) }));
+// adam = a smarter gradient descent. categoricalCrossentropy = the loss for picking one of many classes.
 model.compile({ optimizer: tf.train.adam(0.02), loss: "categoricalCrossentropy" });
 
+// targets: for each training example, a list of ten 0s with a 1 at the correct digit (one-hot encoding).
 const targets = tf.tensor2d(trainY.map((digit) => patterns.map((_, d) => (d === digit ? 1 : 0))));
+// Train for 15 passes (epochs) over the data.
 await model.fit(tf.tensor2d(trainX), targets, { epochs: 15, batchSize: 50, verbose: 0, shuffle: false });
 
+// predict(): give the network some pixel rows and get back 10 probabilities for each.
 const predict = (rows) => model.predict(tf.tensor2d(rows)).arraySync();
+// For each test example, the guess is the digit with the highest probability. Count how many are right.
 const right = predict(testX).filter((p, i) => p.indexOf(Math.max(...p)) === testY[i]).length;
 console.log(`accuracy on unseen smudged digits: ${((right / testY.length) * 100).toFixed(1)}%`);
 
+// Turn your drawing into 35 numbers: 1 for ink, 0 for empty.
 const pixels = drawing.flatMap((row) => [...row].map((mark) => (mark === "#" ? 1 : 0)));
+// probs = the network's probability for each digit 0-9.
 const probs = predict([pixels])[0];
+// Show the 3 digits the network thinks are most likely.
 console.log("your drawing looks like:");
 [...probs.keys()]
   .sort((a, b) => probs[b] - probs[a])

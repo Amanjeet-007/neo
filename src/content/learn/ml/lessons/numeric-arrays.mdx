@@ -27,20 +27,30 @@ Add 18% GST to every price:
 <Run title="Every element at once">
 
 ```python
+# NumPy is a library for working with many numbers at once. "np" is its short name.
 import numpy as np
 
+# np.array() turns a list into a NumPy array: a list built for fast maths.
 prices = np.array([100, 250, 40, 999])
+
+# One operation applies to EVERY element. No loop needed.
+# This adds 18% GST to each price (multiplying by 1.18).
 with_gst = prices * 1.18
 
 print(with_gst)
-print(with_gst.round(2))
+print(with_gst.round(2))   # round every number to 2 decimal places
 ```
 
 ```js
+// Plain JavaScript has no built-in maths on whole arrays, so we use map().
 const prices = [100, 250, 40, 999];
+
+// map() runs the small function (p) => p * 1.18 on EVERY element and collects the results.
+// This adds 18% GST to each price (multiplying by 1.18).
 const withGst = prices.map((p) => p * 1.18);
 
 console.log(withGst);
+// toFixed(2) gives text, so Number() turns it back into a number.
 console.log(withGst.map((p) => Number(p.toFixed(2))));
 ```
 
@@ -64,17 +74,22 @@ Each student's total is their theory mark plus their practical mark. The first t
 ```python
 import numpy as np
 
-theory    = np.array([60, 45, 72])
-practical = np.array([25, 30, 20])
+# Two arrays of equal length: one entry per student, in the same order.
+theory    = np.array([60, 45, 72])   # theory marks
+practical = np.array([25, 30, 20])   # practical marks
 
+# Adding two arrays adds them position by position: 60+25, 45+30, 72+20.
 total = theory + practical
 print(total)
 ```
 
 ```js
-const theory    = [60, 45, 72];
-const practical = [25, 30, 20];
+// Two arrays of equal length: one entry per student, in the same order.
+const theory    = [60, 45, 72];   // theory marks
+const practical = [25, 30, 20];   // practical marks
 
+// Add position by position: t is the theory mark, i is the position,
+// so practical[i] is the matching practical mark.
 const total = theory.map((t, i) => t + practical[i]);
 console.log(total);
 ```
@@ -102,18 +117,24 @@ Which marks are passing (40 or more)?
 ```python
 import numpy as np
 
+# Marks of 6 students.
 marks = np.array([35, 82, 40, 19, 67, 90])
 
+# marks >= 40 asks "is each mark at least 40?" and gives True/False for every mark.
+# Putting that inside marks[...] keeps only the marks where the answer is True.
 passed = marks[marks >= 40]
 print("Passing marks:", passed)
-print("Is each mark passing?", marks >= 40)
+print("Is each mark passing?", marks >= 40)   # the True/False list itself
 ```
 
 ```js
+// Marks of 6 students.
 const marks = [35, 82, 40, 19, 67, 90];
 
+// filter() keeps only the items for which the small function returns true.
 const passed = marks.filter((m) => m >= 40);
 console.log("Passing marks:", passed);
+// map() here turns each mark into true/false: "is it at least 40?"
 console.log("Is each mark passing?", marks.map((m) => m >= 40));
 ```
 
@@ -129,21 +150,27 @@ console.log("Is each mark passing?", marks.map((m) => m >= 40));
 ```python
 import numpy as np
 
+# Marks of 6 students.
 marks = np.array([35, 82, 40, 19, 67, 90])
 
-print("Sum:    ", marks.sum())
-print("Mean:   ", marks.mean())
-print("Highest:", marks.max())
-print("Position of the highest:", marks.argmax())
+# An "aggregate" squashes many numbers into one summary number.
+print("Sum:    ", marks.sum())      # add everything
+print("Mean:   ", marks.mean())     # the average
+print("Highest:", marks.max())      # the biggest mark
+print("Position of the highest:", marks.argmax())   # its index (where it is in the array)
 ```
 
 ```js
+// Marks of 6 students.
 const marks = [35, 82, 40, 19, 67, 90];
 
+// An "aggregate" squashes many numbers into one summary number.
+// reduce() keeps a running total (starting at 0) and adds each mark m to it.
 const sum = marks.reduce((total, m) => total + m, 0);
 console.log("Sum:    ", sum);
-console.log("Mean:   ", sum / marks.length);
-console.log("Highest:", Math.max(...marks));
+console.log("Mean:   ", sum / marks.length);              // total divided by the count
+console.log("Highest:", Math.max(...marks));              // the biggest mark
+// indexOf() finds where a value sits: the index of the biggest mark.
 console.log("Position of the highest:", marks.indexOf(Math.max(...marks)));
 ```
 
@@ -158,28 +185,35 @@ ML models take their input as a **table**: one row per data point, one column pe
 ```python
 import numpy as np
 
+# A 2D array is a table: each row is one house, each column is one fact about it.
+# Column 0 is the size, column 1 is the number of rooms.
 X = np.array([
     [120, 3],
     [65,  2],
     [200, 4],
 ])
 
-print("Shape:", X.shape)          # (rows, columns)
-print("Size column:", X[:, 0])    # every row, column 0
-print("Second house:", X[1])      # row 1
+print("Shape:", X.shape)          # (rows, columns) = (3, 2)
+print("Size column:", X[:, 0])    # ":" means every row, then column 0
+print("Second house:", X[1])      # row 1 (counting starts at 0)
+# axis=0 means "go down the rows", so we get one average per column.
 print("Column averages:", X.mean(axis=0))
 ```
 
 ```js
+// A 2D array is a table: each row is one house, each column is one fact about it.
+// Column 0 is the size, column 1 is the number of rooms.
 const X = [
   [120, 3],
   [65,  2],
   [200, 4],
 ];
 
+// Rows = X.length. Columns = how long the first row is.
 console.log("Shape:", [X.length, X[0].length]); // [rows, columns]
+// map() takes item 0 (the size) out of every row.
 console.log("Size column:", X.map((row) => row[0]));
-console.log("Second house:", X[1]);
+console.log("Second house:", X[1]);             // row 1 (counting starts at 0)
 ```
 
 </Run>

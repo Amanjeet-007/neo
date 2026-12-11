@@ -31,36 +31,56 @@ Read the first formula: if the model guesses too high (positive error) for posit
 <Run title="Train a line from zero">
 
 ```python
+# The same flat data as before.
 sizes = [5, 7, 8, 10, 12, 15]
 rents = [12, 15, 18, 21, 26, 31]
 
+# Start with a flat line at zero: slope w and intercept b are both 0. The model knows nothing yet.
 w, b = 0.0, 0.0
+# rate = learning rate: how big each adjustment is.
 rate = 0.005
+# n = number of examples, used to take averages.
 n = len(sizes)
 
+# The training loop: each step nudges w and b a little to reduce the loss.
 for step in range(1, 5001):
+    # error = prediction minus real rent, for every flat.
     errors = [w * x + b - y for x, y in zip(sizes, rents)]
+    # Update w: move it AGAINST the slope of the loss (that slope is 2 * the average of error * size).
     w -= rate * 2 * sum(e * x for e, x in zip(errors, sizes)) / n
+    # Update b the same way (its slope is 2 * the average error).
     b -= rate * 2 * sum(errors) / n
+    # Print only at a few steps, so we can watch the learning without a wall of output.
     if step in (1, 10, 100, 1000, 5000):
+        # loss = mean squared error at this step. It should keep going down.
         loss = sum(e ** 2 for e in errors) / n
         print(f"step {step:>4}:  w = {w:.3f}   b = {b:.3f}   loss = {loss:.3f}")
 ```
 
 ```js
+// The same flat data as before.
 const sizes = [5, 7, 8, 10, 12, 15];
 const rents = [12, 15, 18, 21, 26, 31];
 
+// Start with a flat line at zero: slope w and intercept b are both 0. The model knows nothing yet.
 let w = 0;
 let b = 0;
+// rate = learning rate: how big each adjustment is.
 const rate = 0.005;
+// n = number of examples, used to take averages.
 const n = sizes.length;
 
+// The training loop: each step nudges w and b a little to reduce the loss.
 for (let step = 1; step <= 5000; step++) {
+  // error = prediction minus real rent, for every flat.
   const errors = sizes.map((x, i) => w * x + b - rents[i]);
+  // Update w: move it AGAINST the slope of the loss (that slope is 2 * the average of error * size).
   w -= (rate * 2 * errors.reduce((s, e, i) => s + e * sizes[i], 0)) / n;
+  // Update b the same way (its slope is 2 * the average error).
   b -= (rate * 2 * errors.reduce((s, e) => s + e, 0)) / n;
+  // Print only at a few steps, so we can watch the learning without a wall of output.
   if ([1, 10, 100, 1000, 5000].includes(step)) {
+    // loss = mean squared error at this step. It should keep going down.
     const loss = errors.reduce((s, e) => s + e ** 2, 0) / n;
     console.log(`step ${String(step).padStart(4)}:  w = ${w.toFixed(3)}   b = ${b.toFixed(3)}   loss = ${loss.toFixed(3)}`);
   }
@@ -82,37 +102,47 @@ The sizes are all far from 0, which makes `w` and `b` fight each other. Subtract
 <Run title="Same data, centred">
 
 ```python
+# Same data, but now we CENTRE the sizes: subtract the mean so they sit around 0.
+# This makes training faster and steadier.
 sizes = [5, 7, 8, 10, 12, 15]
 rents = [12, 15, 18, 21, 26, 31]
 mean = sum(sizes) / len(sizes)
 xs = [x - mean for x in sizes]
 
+# Start from zero again.
 w, b = 0.0, 0.0
 n = len(xs)
+# 100 steps are now enough, and we can use a bigger learning rate (0.05).
 for step in range(100):
     errors = [w * x + b - y for x, y in zip(xs, rents)]
     w -= 0.05 * 2 * sum(e * x for e, x in zip(errors, xs)) / n
     b -= 0.05 * 2 * sum(errors) / n
 
+# The line fits the centred sizes. To convert back: rent = w * (size - mean) + b = w * size + (b - w * mean).
 print(f"after 100 steps: w = {w:.3f}, b = {b:.3f}")
 print(f"in original sizes: rent = {w:.3f} * size + {b - w * mean:.3f}")
 ```
 
 ```js
+// Same data, but now we CENTRE the sizes: subtract the mean so they sit around 0.
+// This makes training faster and steadier.
 const sizes = [5, 7, 8, 10, 12, 15];
 const rents = [12, 15, 18, 21, 26, 31];
 const mean = sizes.reduce((s, x) => s + x, 0) / sizes.length;
 const xs = sizes.map((x) => x - mean);
 
+// Start from zero again.
 let w = 0;
 let b = 0;
 const n = xs.length;
+// 100 steps are now enough, and we can use a bigger learning rate (0.05).
 for (let step = 0; step < 100; step++) {
   const errors = xs.map((x, i) => w * x + b - rents[i]);
   w -= (0.05 * 2 * errors.reduce((s, e, i) => s + e * xs[i], 0)) / n;
   b -= (0.05 * 2 * errors.reduce((s, e) => s + e, 0)) / n;
 }
 
+// The line fits the centred sizes. To convert back: rent = w * (size - mean) + b = w * size + (b - w * mean).
 console.log(`after 100 steps: w = ${w.toFixed(3)}, b = ${b.toFixed(3)}`);
 console.log(`in original sizes: rent = ${w.toFixed(3)} * size + ${(b - w * mean).toFixed(3)}`);
 ```

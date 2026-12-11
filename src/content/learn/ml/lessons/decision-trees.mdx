@@ -59,35 +59,47 @@ To score a split, take the gini of both groups, **weighted by their sizes**. The
 <Run title="Find the best question">
 
 ```python
+# Past students again: hours studied, and whether they passed (1) or not (0).
 hours  = [1, 2, 3, 4, 5, 6, 7, 8]
 passed = [0, 0, 0, 1, 0, 1, 1, 1]
 
+# gini(): how mixed a group is. 0 = all the same answer (pure). Higher = more mixed (0.5 = half and half).
 def gini(labels):
     if not labels:
         return 0
+    # share = the fraction of the group that passed.
     share = sum(labels) / len(labels)
     return 1 - share ** 2 - (1 - share) ** 2
 
+# Try each possible question "hours <= limit?" and score how well it splits the students.
 for limit in [1.5, 2.5, 3.5, 4.5, 5.5, 6.5]:
+    # left = results of students who answer yes, right = results of students who answer no.
     left = [y for x, y in zip(hours, passed) if x <= limit]
     right = [y for x, y in zip(hours, passed) if x > limit]
+    # score = the average impurity of the two groups, weighted by their size. Lower = a better question.
     score = (len(left) * gini(left) + len(right) * gini(right)) / len(passed)
     print(f"hours <= {limit}?  score {score:.3f}")
 ```
 
 ```js
+// Past students again: hours studied, and whether they passed (1) or not (0).
 const hours = [1, 2, 3, 4, 5, 6, 7, 8];
 const passed = [0, 0, 0, 1, 0, 1, 1, 1];
 
+// gini(): how mixed a group is. 0 = all the same answer (pure). Higher = more mixed (0.5 = half and half).
 function gini(labels) {
   if (!labels.length) return 0;
+  // share = the fraction of the group that passed.
   const share = labels.reduce((s, y) => s + y, 0) / labels.length;
   return 1 - share ** 2 - (1 - share) ** 2;
 }
 
+// Try each possible question "hours <= limit?" and score how well it splits the students.
 for (const limit of [1.5, 2.5, 3.5, 4.5, 5.5, 6.5]) {
+  // left = results of students who answer yes, right = results of students who answer no.
   const left = passed.filter((_, i) => hours[i] <= limit);
   const right = passed.filter((_, i) => hours[i] > limit);
+  // score = the average impurity of the two groups, weighted by their size. Lower = a better question.
   const score = (left.length * gini(left) + right.length * gini(right)) / passed.length;
   console.log(`hours <= ${limit}?  score ${score.toFixed(3)}`);
 }
@@ -104,65 +116,85 @@ After the first split, each group is split again with its own best question, unt
 <Run title="Grow a whole tree">
 
 ```python
+# data = a list of (hours, passed) pairs, one per student.
 data = list(zip([1, 2, 3, 4, 5, 6, 7, 8], [0, 0, 0, 1, 0, 1, 1, 1]))
 
+# gini(): how mixed a group is (0 = all the same answer).
 def gini(rows):
     share = sum(y for _, y in rows) / len(rows)
     return 1 - share ** 2 - (1 - share) ** 2
 
+# grow(): build the tree by asking the best question, then repeating on each half.
+# depth = how many questions deep we are. Each level is indented in the output.
 def grow(rows, depth):
+    # Stop when the group is pure (gini 0) or the tree is 3 questions deep. Then the leaf gives a majority answer.
     if gini(rows) == 0 or depth == 3:
         yes = sum(y for _, y in rows)
         print("  " * depth + f"-> {'pass' if yes * 2 > len(rows) else 'fail'}  ({len(rows)} students)")
         return
+    # Candidate questions: halfway between each pair of neighbouring hour values.
     xs = sorted(x for x, _ in rows)
+    # best remembers the best question found so far.
     best = None
     for a, b in zip(xs, xs[1:]):
         limit = (a + b) / 2
+        # Split the rows by this question, then score the split (a lower score is better).
         left = [r for r in rows if r[0] <= limit]
         right = [r for r in rows if r[0] > limit]
         score = (len(left) * gini(left) + len(right) * gini(right)) / len(rows)
         # "- 1e-9": equal scores can differ in the last decimal, so keep the first
         if best is None or score < best[0] - 1e-9:
             best = (score, limit, left, right)
+    # Use the best question: print it, then grow a smaller tree on each side.
     _, limit, left, right = best
     print("  " * depth + f"hours <= {limit}?")
     grow(left, depth + 1)
     grow(right, depth + 1)
 
+# Start growing from all the students, at depth 0.
 grow(data, 0)
 ```
 
 ```js
+// data = an array of [hours, passed] pairs, one per student.
 const data = [1, 2, 3, 4, 5, 6, 7, 8].map((x, i) => [x, [0, 0, 0, 1, 0, 1, 1, 1][i]]);
 
+// gini(): how mixed a group is (0 = all the same answer).
 function gini(rows) {
   const share = rows.reduce((s, r) => s + r[1], 0) / rows.length;
   return 1 - share ** 2 - (1 - share) ** 2;
 }
 
+// grow(): build the tree by asking the best question, then repeating on each half.
+// depth = how many questions deep we are. Each level is indented in the output.
 function grow(rows, depth) {
   const pad = "  ".repeat(depth);
+  // Stop when the group is pure (gini 0) or the tree is 3 questions deep. Then the leaf gives a majority answer.
   if (gini(rows) === 0 || depth === 3) {
     const yes = rows.reduce((s, r) => s + r[1], 0);
     console.log(`${pad}-> ${yes * 2 > rows.length ? "pass" : "fail"}  (${rows.length} students)`);
     return;
   }
+  // Candidate questions: halfway between each pair of neighbouring hour values.
   const xs = rows.map((r) => r[0]).sort((a, b) => a - b);
+  // best remembers the best question found so far.
   let best = null;
   for (let i = 0; i + 1 < xs.length; i++) {
     const limit = (xs[i] + xs[i + 1]) / 2;
+    // Split the rows by this question, then score the split (a lower score is better).
     const left = rows.filter((r) => r[0] <= limit);
     const right = rows.filter((r) => r[0] > limit);
     const score = (left.length * gini(left) + right.length * gini(right)) / rows.length;
     // "- 1e-9": equal scores can differ in the last decimal, so keep the first
     if (best === null || score < best.score - 1e-9) best = { score, limit, left, right };
   }
+  // Use the best question: print it, then grow a smaller tree on each side.
   console.log(`${pad}hours <= ${best.limit}?`);
   grow(best.left, depth + 1);
   grow(best.right, depth + 1);
 }
 
+// Start growing from all the students, at depth 0.
 grow(data, 0);
 ```
 

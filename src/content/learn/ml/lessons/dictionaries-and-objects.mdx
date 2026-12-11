@@ -19,6 +19,8 @@ Think of a dictionary like a form: each box has a label (the **key**) and someth
 <Run title="One house">
 
 ```python
+# A dictionary describes ONE thing using "key": value pairs.
+# Here the keys are the facts we know about a house.
 house = {
     "size": 120,       # square metres
     "rooms": 3,
@@ -26,15 +28,18 @@ house = {
     "price": 85,       # lakh
 }
 
+# Look a value up by its key, in square brackets.
 print(house["size"])
 print(house["city"])
 
-house["price"] = 90          # change a value
-house["has_garden"] = True   # add a new key
+house["price"] = 90          # change a value: write to an existing key
+house["has_garden"] = True   # add a new fact: write to a key that did not exist
 print(house)
 ```
 
 ```js
+// An object describes ONE thing using key: value pairs.
+// Here the keys are the facts we know about a house.
 const house = {
   size: 120,       // square metres
   rooms: 3,
@@ -42,11 +47,12 @@ const house = {
   price: 85,       // lakh
 };
 
+// Look a value up by its key: with a dot, or with square brackets.
 console.log(house.size);
 console.log(house["city"]); // same as house.city
 
-house.price = 90;          // change a value
-house.hasGarden = true;    // add a new key
+house.price = 90;          // change a value: write to an existing key
+house.hasGarden = true;    // add a new fact: write to a key that did not exist
 console.log(house);
 ```
 
@@ -83,33 +89,39 @@ Each **row** is one dictionary. Each **column** is one key.
 <Run title="A tiny dataset">
 
 ```python
+# A list of dictionaries is a tiny dataset: each dictionary is one row (one house).
 houses = [
     {"size": 120, "rooms": 3, "city": "Pune",   "price": 85},
     {"size": 65,  "rooms": 2, "city": "Nagpur", "price": 40},
     {"size": 200, "rooms": 4, "city": "Pune",   "price": 150},
 ]
 
+# Loop over the rows. On each round, house is one dictionary.
 for house in houses:
     print(house["city"], "→", house["price"], "lakh")
 
-total = 0
+# Average price: add all prices into a running total, then divide by the number of rows.
+total = 0                      # the running total starts at 0
 for house in houses:
     total = total + house["price"]
 print("Average price:", total / len(houses))
 ```
 
 ```js
+// An array of objects is a tiny dataset: each object is one row (one house).
 const houses = [
   { size: 120, rooms: 3, city: "Pune",   price: 85 },
   { size: 65,  rooms: 2, city: "Nagpur", price: 40 },
   { size: 200, rooms: 4, city: "Pune",   price: 150 },
 ];
 
+// Loop over the rows. On each round, house is one object.
 for (const house of houses) {
   console.log(house.city, "→", house.price, "lakh");
 }
 
-let total = 0;
+// Average price: add all prices into a running total, then divide by the number of rows.
+let total = 0;                 // the running total starts at 0
 for (const house of houses) {
   total = total + house.price;
 }
@@ -130,28 +142,34 @@ Most ML code starts by pulling the columns out of the rows:
 <Run title="Pull out columns">
 
 ```python
+# The same kind of dataset: one dictionary per house.
 houses = [
     {"size": 120, "rooms": 3, "price": 85},
     {"size": 65,  "rooms": 2, "price": 40},
     {"size": 200, "rooms": 4, "price": 150},
 ]
 
-sizes  = [h["size"] for h in houses]
-prices = [h["price"] for h in houses]
+# A "column" is one fact taken from every row.
+# [... for h in houses] builds a new list by going through every house h.
+sizes  = [h["size"] for h in houses]    # the facts we use to predict (the feature)
+prices = [h["price"] for h in houses]   # the answer we want to predict (the label)
 
 print("Feature (size):", sizes)
 print("Label (price): ", prices)
 ```
 
 ```js
+// The same kind of dataset: one object per house.
 const houses = [
   { size: 120, rooms: 3, price: 85 },
   { size: 65,  rooms: 2, price: 40 },
   { size: 200, rooms: 4, price: 150 },
 ];
 
-const sizes  = houses.map((h) => h.size);
-const prices = houses.map((h) => h.price);
+// A "column" is one fact taken from every row.
+// map() builds a new array by running the small function (h) => h.size on every house h.
+const sizes  = houses.map((h) => h.size);    // the facts we use to predict (the feature)
+const prices = houses.map((h) => h.price);   // the answer we want to predict (the label)
 
 console.log("Feature (size):", sizes);
 console.log("Label (price): ", prices);
@@ -169,15 +187,20 @@ Sometimes you want every key and value of a row, for example to print it nicely:
 <Run title="Every key and value">
 
 ```python
+# One student described as key: value pairs.
 student = {"name": "Asha", "maths": 91, "science": 84}
 
+# .items() gives every key together with its value, so we can loop over both.
 for key, value in student.items():
     print(key, "=", value)
 ```
 
 ```js
+// One student described as key: value pairs.
 const student = { name: "Asha", maths: 91, science: 84 };
 
+// Object.entries() gives every key together with its value, so we can loop over both.
+// The [key, value] part unpacks each pair into two variables.
 for (const [key, value] of Object.entries(student)) {
   console.log(key, "=", value);
 }

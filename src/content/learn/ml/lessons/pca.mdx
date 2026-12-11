@@ -18,35 +18,49 @@ First **centre** the data: subtract the average, so the cloud of points sits aro
 ```python
 import math
 
+# 8 people: height and arm span in cm. The two columns are strongly related.
 heights = [150, 155, 160, 165, 170, 175, 181, 185]
 spans = [148, 157, 158, 167, 169, 178, 179, 188]
 
+# Centre both columns: subtract the average, so the cloud of points sits around (0, 0).
 xs = [h - sum(heights) / len(heights) for h in heights]  # centred
 ys = [s - sum(spans) / len(spans) for s in spans]
 
+# spread(degrees): pick a direction (an angle) and project every point onto it.
+# The spread is how much the points vary along that direction. PCA wants the direction with the MOST spread.
 def spread(degrees):
+    # (dx, dy) = a unit arrow pointing in that direction.
     dx, dy = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    # x * dx + y * dy = the position of a point along the arrow. Square, then average.
     return sum((x * dx + y * dy) ** 2 for x, y in zip(xs, ys)) / len(xs)
 
+# Try directions from 0 to 165 degrees. The bar shows the spread in each direction.
 for degrees in range(0, 180, 15):
     value = spread(degrees)
     print(f"{degrees:>3}°  {value:6.1f}  {'#' * int(value / 10)}")
 ```
 
 ```js
+// 8 people: height and arm span in cm. The two columns are strongly related.
 const heights = [150, 155, 160, 165, 170, 175, 181, 185];
 const spans = [148, 157, 158, 167, 169, 178, 179, 188];
+// mean(): the average of an array.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 
+// Centre both columns: subtract the average, so the cloud of points sits around (0, 0).
 const xs = heights.map((h) => h - mean(heights)); // centred
 const ys = spans.map((s) => s - mean(spans));
 
+// spread(degrees): pick a direction (an angle) and project every point onto it.
+// The spread is how much the points vary along that direction. PCA wants the direction with the MOST spread.
 function spread(degrees) {
   const angle = (degrees * Math.PI) / 180;
+  // [dx, dy] = a unit arrow pointing in that direction. x * dx + y * dy = a point's position along it.
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
   return mean(xs.map((x, i) => (x * dx + ys[i] * dy) ** 2));
 }
 
+// Try directions from 0 to 165 degrees. The bar shows the spread in each direction.
 for (let degrees = 0; degrees < 180; degrees += 15) {
   const value = spread(degrees);
   console.log(`${String(degrees).padStart(3)}°  ${value.toFixed(1).padStart(6)}  ${"#".repeat(Math.floor(value / 10))}`);
@@ -66,53 +80,71 @@ Now keep only each point's position **along the best direction**. To see what wa
 ```python
 import math
 
+# The same 8 people (height and arm span, in cm).
 heights = [150, 155, 160, 165, 170, 175, 181, 185]
 spans = [148, 157, 158, 167, 169, 178, 179, 188]
+# Centre the data: subtract the mean of each column.
 mean_h, mean_s = sum(heights) / 8, sum(spans) / 8
 points = [(h - mean_h, s - mean_s) for h, s in zip(heights, spans)]
 
+# spread(): how much the points vary along a direction (an angle in degrees).
 def spread(degrees):
     dx, dy = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
     return sum((x * dx + y * dy) ** 2 for x, y in points) / len(points)
 
+# best = the angle with the largest spread. This is the first principal component.
 best = max(range(180), key=spread)
+# (dx, dy) = the arrow for that best direction.
 dx, dy = math.cos(math.radians(best)), math.sin(math.radians(best))
 
 print(f"best direction: {best}°")
+# For 4 people: project onto the arrow. score = one number that replaces two (height and span).
+# Then rebuild a 2D point from that one number to see how little is lost.
 for (x, y), h, s in list(zip(points, heights, spans))[:4]:
     score = x * dx + y * dy  # the one number we keep
     print(f"({h}, {s}) -> {score:6.1f} -> ({mean_h + score * dx:.1f}, {mean_s + score * dy:.1f})")
 
+# What share of the total spread does the one number keep?
 total = sum(x * x + y * y for x, y in points) / len(points)
 print(f"spread kept: {spread(best) / total:.1%}")
 ```
 
 ```js
+// The same 8 people (height and arm span, in cm).
 const heights = [150, 155, 160, 165, 170, 175, 181, 185];
 const spans = [148, 157, 158, 167, 169, 178, 179, 188];
+// mean(): the average of an array.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+// Centre the data: subtract the mean of each column.
 const [meanH, meanS] = [mean(heights), mean(spans)];
 const points = heights.map((h, i) => [h - meanH, spans[i] - meanS]);
 
+// direction(): the unit arrow (dx, dy) for an angle in degrees.
 const direction = (degrees) => {
   const angle = (degrees * Math.PI) / 180;
   return [Math.cos(angle), Math.sin(angle)];
 };
+// spread(): how much the points vary along a direction (an angle in degrees).
 const spread = (degrees) => {
   const [dx, dy] = direction(degrees);
   return mean(points.map(([x, y]) => (x * dx + y * dy) ** 2));
 };
 
+// best = the angle with the largest spread. This is the first principal component.
 let best = 0;
 for (let degrees = 1; degrees < 180; degrees++) if (spread(degrees) > spread(best)) best = degrees;
+// (dx, dy) = the arrow for that best direction.
 const [dx, dy] = direction(best);
 
 console.log(`best direction: ${best}°`);
+// For 4 people: project onto the arrow. score = one number that replaces two (height and span).
+// Then rebuild a 2D point from that one number to see how little is lost.
 points.slice(0, 4).forEach(([x, y], i) => {
   const score = x * dx + y * dy; // the one number we keep
   console.log(`(${heights[i]}, ${spans[i]}) -> ${score.toFixed(1).padStart(6)} -> (${(meanH + score * dx).toFixed(1)}, ${(meanS + score * dy).toFixed(1)})`);
 });
 
+// What share of the total spread does the one number keep?
 const total = mean(points.map(([x, y]) => x * x + y * y));
 console.log(`spread kept: ${((spread(best) / total) * 100).toFixed(1)}%`);
 ```

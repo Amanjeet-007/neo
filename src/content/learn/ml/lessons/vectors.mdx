@@ -63,23 +63,33 @@ Adding two vectors is element-wise addition, which you already know. Multiplying
 <Run title="Add and scale">
 
 ```python
-a = [2, 6]
-b = [6, 3]
+# A vector is a list of numbers describing one thing.
+# Each student is [hours studied, hours slept].
+a = [2, 6]    # Asha
+b = [6, 3]    # Ben
 
+# Adding vectors: add the matching positions (first + first, second + second).
 added  = [a[0] + b[0], a[1] + b[1]]
+# Scaling a vector: multiply every item by the same number (here 2).
 double = [2 * x for x in a]
 print("a + b =", added)
 print("2 × a =", double)
 
+# NumPy does the same thing in one short line, and works for any length.
 import numpy as np
 print("with NumPy:", np.array(a) + np.array(b), 2 * np.array(a))
 ```
 
 ```js
-const a = [2, 6];
-const b = [6, 3];
+// A vector is an array of numbers describing one thing.
+// Each student is [hours studied, hours slept].
+const a = [2, 6];    // Asha
+const b = [6, 3];    // Ben
 
+// Adding vectors: add the matching positions. x comes from a, i is the position,
+// and b[i] is the item at the same position in b.
 const added  = a.map((x, i) => x + b[i]);
+// Scaling a vector: multiply every item by the same number (here 2).
 const double = a.map((x) => 2 * x);
 console.log("a + b =", added);
 console.log("2 × a =", double);
@@ -98,6 +108,8 @@ For any number of components it is the same recipe: **square each component, add
 ```python
 import math
 
+# The length of a vector: square each item, add them up, then take the square root.
+# (This is Pythagoras: the arrow [3, 4] is the long side of a 3-4-5 triangle.)
 v = [3, 4]
 length = math.sqrt(sum(x * x for x in v))
 print("length of", v, "=", length)
@@ -107,6 +119,9 @@ print("length of", w, "=", math.sqrt(sum(x * x for x in w)))
 ```
 
 ```js
+// The length of a vector: square each item, add them up, then take the square root.
+// (This is Pythagoras: the arrow [3, 4] is the long side of a 3-4-5 triangle.)
+// reduce() keeps a running total s, and adds x * x for each item x.
 const v = [3, 4];
 const length = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
 console.log("length of", v, "=", length);
@@ -126,24 +141,33 @@ The distance between two points is the length of the gap between them: **subtrac
 ```python
 import math
 
+# distance() measures how far apart two points are.
+# For each position: subtract, square it. Add them up, then take the square root.
+# zip(p, q) pairs up the matching items of the two points.
 def distance(p, q):
     return math.sqrt(sum((a - b) ** 2 for a, b in zip(p, q)))
 
+# Each student is [hours studied, hours slept].
 students = {"Asha": [2, 6], "Ben": [6, 3], "Chitra": [3, 7]}
-new_student = [3, 6]
+new_student = [3, 6]    # the new person we want to compare with everyone
 
+# A smaller distance means the two students are more similar.
 for name, point in students.items():
     print(name, "is", round(distance(new_student, point), 2), "away")
 ```
 
 ```js
+// distance() measures how far apart two points are.
+// For each position i: subtract, square it. Add them up (reduce), then take the square root.
 function distance(p, q) {
   return Math.sqrt(p.reduce((s, a, i) => s + (a - q[i]) ** 2, 0));
 }
 
+// Each student is [hours studied, hours slept].
 const students = { Asha: [2, 6], Ben: [6, 3], Chitra: [3, 7] };
-const newStudent = [3, 6];
+const newStudent = [3, 6];    // the new person we want to compare with everyone
 
+// A smaller distance means the two students are more similar.
 for (const [name, point] of Object.entries(students)) {
   console.log(name, "is", Number(distance(newStudent, point).toFixed(2)), "away");
 }

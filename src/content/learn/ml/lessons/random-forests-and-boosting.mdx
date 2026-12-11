@@ -30,21 +30,26 @@ The randomness makes the trees **different**. A hundred copies of the same tree 
 
 ```python
 # (hours studied, hours slept, practice tests, passed)
+# 8 students: each row is (hours studied, hours slept, practice tests, passed 1/0).
 students = [(2, 8, 3, 1), (6, 4, 3, 1), (7, 7, 0, 1), (1, 5, 1, 0),
             (5, 8, 4, 1), (2, 4, 0, 0), (6, 8, 1, 1), (3, 5, 1, 0)]
 
+# Three weak rules. Each one looks at a single feature and says 1 (pass) or 0 (fail).
 rules = {
     "studied 4+": lambda s: int(s[0] >= 4),
     "slept 7+":   lambda s: int(s[1] >= 7),
     "2+ tests":   lambda s: int(s[2] >= 2),
 }
 
+# vote(): a committee of the three rules. If at least 2 of 3 say pass, the answer is pass.
 def vote(s):
     return int(sum(rule(s) for rule in rules.values()) >= 2)
 
+# accuracy(): the fraction of students the model gets right (s[3] is the real result).
 def accuracy(model):
     return sum(model(s) == s[3] for s in students) / len(students)
 
+# Compare each single rule with the committee vote.
 for name, rule in rules.items():
     print(f"{name:11} {accuracy(rule):.0%}")
 print(f"{'vote':11} {accuracy(vote):.0%}")
@@ -52,19 +57,25 @@ print(f"{'vote':11} {accuracy(vote):.0%}")
 
 ```js
 // [hours studied, hours slept, practice tests, passed]
+// 8 students: each row is [hours studied, hours slept, practice tests, passed 1/0].
 const students = [[2, 8, 3, 1], [6, 4, 3, 1], [7, 7, 0, 1], [1, 5, 1, 0],
                   [5, 8, 4, 1], [2, 4, 0, 0], [6, 8, 1, 1], [3, 5, 1, 0]];
 
+// Three weak rules. Each one looks at a single feature and says 1 (pass) or 0 (fail).
 const rules = {
   "studied 4+": (s) => Number(s[0] >= 4),
   "slept 7+": (s) => Number(s[1] >= 7),
   "2+ tests": (s) => Number(s[2] >= 2),
 };
 
+// vote(): a committee of the three rules. If at least 2 of 3 say pass, the answer is pass.
 const vote = (s) => Number(Object.values(rules).reduce((sum, rule) => sum + rule(s), 0) >= 2);
+// accuracy(): the fraction of students the model gets right (s[3] is the real result).
 const accuracy = (model) => students.filter((s) => model(s) === s[3]).length / students.length;
+// percent(): show a fraction like 0.75 as 75%.
 const percent = (v) => `${Math.round(v * 100)}%`;
 
+// Compare each single rule with the committee vote.
 for (const [name, rule] of Object.entries(rules)) console.log(name.padEnd(11), percent(accuracy(rule)));
 console.log("vote".padEnd(11), percent(accuracy(vote)));
 ```
@@ -86,12 +97,17 @@ Boosting builds models **in a line**, not side by side:
 <Run title="Watch the error shrink">
 
 ```python
+# Boosting: build many tiny trees, each one fixing the mistakes of the ones before.
+# xs = the input, ys = the value we want to predict.
 xs = [1, 2, 3, 4, 5, 6, 7, 8]
 ys = [3, 4, 8, 9, 15, 16, 22, 24]
 
+# mean(): the average of a list.
 def mean(v):
     return sum(v) / len(v)
 
+# fit_stump(): the simplest possible tree: ONE question (x <= cut?) with one answer for each side.
+# It tries every cut and keeps the one with the smallest squared error.
 def fit_stump(xs, targets):
     best = None
     for cut in xs[:-1]:
@@ -103,21 +119,32 @@ def fit_stump(xs, targets):
     _, cut, left, right = best
     return lambda x: left if x <= cut else right
 
+# Start with a very simple model: predict the average of ys for everyone.
 prediction = [mean(ys)] * len(ys)
+# Each round adds one more stump.
 for round_number in range(1, 31):
+    # residuals = what is still wrong: the real value minus the current prediction.
     residuals = [y - p for y, p in zip(ys, prediction)]
+    # Fit a stump to those leftovers (the mistakes).
     stump = fit_stump(xs, residuals)
+    # Add a small part (0.5) of the stump's correction to the prediction. 0.5 acts like a learning rate.
     prediction = [p + 0.5 * stump(x) for p, x in zip(prediction, xs)]
+    # Print the average error after a few chosen rounds, to watch it shrink.
     if round_number in (1, 2, 5, 10, 30):
         error = mean([abs(y - p) for y, p in zip(ys, prediction)])
         print(f"after {round_number:2} trees: average error {error:.2f}")
 ```
 
 ```js
+// Boosting: build many tiny trees, each one fixing the mistakes of the ones before.
+// xs = the input, ys = the value we want to predict.
 const xs = [1, 2, 3, 4, 5, 6, 7, 8];
 const ys = [3, 4, 8, 9, 15, 16, 22, 24];
+// mean(): the average of an array.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 
+// fitStump(): the simplest possible tree: ONE question (x <= cut?) with one answer for each side.
+// It tries every cut and keeps the one with the smallest squared error.
 function fitStump(xs, targets) {
   let best = null;
   for (const cut of xs.slice(0, -1)) {
@@ -129,11 +156,17 @@ function fitStump(xs, targets) {
   return (x) => (x <= best.cut ? best.left : best.right);
 }
 
+// Start with a very simple model: predict the average of ys for everyone.
 let prediction = ys.map(() => mean(ys));
+// Each round adds one more stump.
 for (let round = 1; round <= 30; round++) {
+  // residuals = what is still wrong: the real value minus the current prediction.
   const residuals = ys.map((y, i) => y - prediction[i]);
+  // Fit a stump to those leftovers (the mistakes).
   const stump = fitStump(xs, residuals);
+  // Add a small part (0.5) of the stump's correction to the prediction. 0.5 acts like a learning rate.
   prediction = prediction.map((p, i) => p + 0.5 * stump(xs[i]));
+  // Print the average error after a few chosen rounds, to watch it shrink.
   if ([1, 2, 5, 10, 30].includes(round)) {
     const error = mean(ys.map((y, i) => Math.abs(y - prediction[i])));
     console.log(`after ${String(round).padStart(2)} trees: average error ${error.toFixed(2)}`);
@@ -154,19 +187,25 @@ Use the library. Here are a single tree, a forest and boosting on the same data:
 <Run title="Tree, forest and boosting with scikit-learn">
 
 ```python
+# scikit-learn gives us all three models ready to use.
 from sklearn.datasets import make_moons
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 
+# make_moons creates a noisy 2-class dataset (two interlocking half-moons). X = features, y = classes.
 X, y = make_moons(n_samples=400, noise=0.35, random_state=8)
+# Hold out part of the data for testing (train_test_split).
 X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=8)
 
+# Three models to compare. random_state fixes the randomness so the result is repeatable.
+# one tree = a single decision tree. forest = 100 trees voting. boosting = 50 trees that fix each other's mistakes.
 models = {
     "one tree": DecisionTreeClassifier(random_state=0),
     "forest": RandomForestClassifier(n_estimators=100, random_state=0),
     "boosting": GradientBoostingClassifier(n_estimators=50, random_state=0),
 }
+# Train each model, then compare its accuracy on the training data and on the unseen test data.
 for name, model in models.items():
     model.fit(X_train, y_train)
     print(f"{name:9} train {model.score(X_train, y_train):.0%}   test {model.score(X_test, y_test):.0%}")

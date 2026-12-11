@@ -11,8 +11,11 @@ Press **Run** to see the finished analysis. By the end of the page you'll have w
 <Run title="The finished analysis">
 
 ```python
+# This is the whole analysis in one place. Read the steps in order:
+# 1) data  2) small helper tools  3) ask questions  4) print the answers.
 import math
 
+# 1) The data: 20 rental listings as CSV text (first line = column names).
 text = """area,size_sqft,bedrooms,furnished,rent
 Lakeview,1200,2,yes,30000
 Old Town,650,1,no,13000
@@ -35,6 +38,9 @@ Old Town,700,1,yes,15000
 Hillside,950,2,no,19000
 Station Road,650,1,yes,12000"""
 
+# 2) Helper tools.
+# load(): turn the CSV text into a list of dictionaries, one per listing.
+# The number columns are converted from text to numbers (int).
 def load(text):
     lines = [line for line in text.split("\n") if line.strip()]
     header = [h.strip() for h in lines[0].split(",")]
@@ -46,20 +52,25 @@ def load(text):
         rows.append(row)
     return rows
 
+# mean(): the average of a list of numbers.
 def mean(values):
     return sum(values) / len(values)
 
+# median(): the middle value of a sorted list (a "typical" value that big outliers cannot distort).
 def median(values):
     s = sorted(values)
     mid = len(s) // 2
     return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
 
+# correlation(): how strongly two columns move together (-1 to +1).
 def correlation(xs, ys):
     mx, my = mean(xs), mean(ys)
     dx, dy = [x - mx for x in xs], [y - my for y in ys]
     bottom = math.sqrt(sum(a * a for a in dx)) * math.sqrt(sum(b * b for b in dy))
     return 0 if bottom == 0 else sum(a * b for a, b in zip(dx, dy)) / bottom
 
+# area_summary(): group the listings by area and work out each area's average rent.
+# The result is sorted so the most expensive area comes first.
 def area_summary(listings):
     groups = {}
     for row in listings:
@@ -67,14 +78,20 @@ def area_summary(listings):
     summary = [{"area": a, "count": len(r), "mean_rent": mean(r)} for a, r in groups.items()]
     return sorted(summary, key=lambda s: s["mean_rent"], reverse=True)
 
+# 3) Ask the questions of the data.
 listings = load(text)
+# rents = just the rent column (used for the median and the correlation).
 rents = [row["rent"] for row in listings]
 areas = area_summary(listings)
+# Average rent of furnished flats vs unfurnished flats.
 furnished = mean([r["rent"] for r in listings if r["furnished"] == "yes"])
 unfurnished = mean([r["rent"] for r in listings if r["furnished"] == "no"])
+# Best value = the flat with the lowest rent per square foot.
 best = min(listings, key=lambda r: r["rent"] / r["size_sqft"])
+# How strongly does a bigger size go with a higher rent?
 corr = correlation([r["size_sqft"] for r in listings], rents)
 
+# 4) Print the five answers.
 print(f"1. {len(listings)} listings. Typical (median) rent: ₹{median(rents):,.0f}")
 print(f"2. Most expensive area: {areas[0]['area']} (mean ₹{areas[0]['mean_rent']:,.0f})")
 print(f"3. Furnished flats cost ₹{furnished - unfurnished:,.0f} more on average")
@@ -83,6 +100,9 @@ print(f"5. Size vs rent correlation: {corr:.2f}")
 ```
 
 ```js
+// This is the whole analysis in one place. Read the steps in order:
+// 1) data  2) small helper tools  3) ask questions  4) print the answers.
+// 1) The data: 20 rental listings as CSV text (first line = column names).
 const text = `area,size_sqft,bedrooms,furnished,rent
 Lakeview,1200,2,yes,30000
 Old Town,650,1,no,13000
@@ -105,6 +125,9 @@ Old Town,700,1,yes,15000
 Hillside,950,2,no,19000
 Station Road,650,1,yes,12000`;
 
+// 2) Helper tools.
+// load(): turn the CSV text into an array of objects, one per listing.
+// The number columns are converted from text to numbers (Number).
 function load(text) {
   const lines = text.split("\n").filter((line) => line.trim() !== "");
   const header = lines[0].split(",").map((h) => h.trim());
@@ -116,14 +139,17 @@ function load(text) {
   });
 }
 
+// mean(): the average of an array of numbers.
 const mean = (values) => values.reduce((s, x) => s + x, 0) / values.length;
 
+// median(): the middle value of a sorted array (a "typical" value that big outliers cannot distort).
 function median(values) {
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
+// correlation(): how strongly two columns move together (-1 to +1).
 function correlation(xs, ys) {
   const mx = mean(xs);
   const my = mean(ys);
@@ -133,6 +159,8 @@ function correlation(xs, ys) {
   return bottom === 0 ? 0 : dx.reduce((s, a, i) => s + a * dy[i], 0) / bottom;
 }
 
+// areaSummary(): group the listings by area and work out each area's average rent.
+// The result is sorted so the most expensive area comes first.
 function areaSummary(listings) {
   const groups = {};
   for (const row of listings) (groups[row.area] ??= []).push(row.rent);
@@ -141,15 +169,22 @@ function areaSummary(listings) {
     .sort((a, b) => b.meanRent - a.meanRent);
 }
 
+// 3) Ask the questions of the data.
 const listings = load(text);
+// rents = just the rent column (used for the median and the correlation).
 const rents = listings.map((r) => r.rent);
 const areas = areaSummary(listings);
+// Average rent of furnished flats vs unfurnished flats.
 const furnished = mean(listings.filter((r) => r.furnished === "yes").map((r) => r.rent));
 const unfurnished = mean(listings.filter((r) => r.furnished === "no").map((r) => r.rent));
+// Best value = the flat with the lowest rent per square foot.
 const best = listings.reduce((b, r) => (r.rent / r.size_sqft < b.rent / b.size_sqft ? r : b));
+// How strongly does a bigger size go with a higher rent?
 const corr = correlation(listings.map((r) => r.size_sqft), rents);
+// rupees(): format a number as rupees, e.g. 1234 -> ₹1,234.
 const rupees = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
 
+// 4) Print the five answers.
 console.log(`1. ${listings.length} listings. Typical (median) rent: ${rupees(median(rents))}`);
 console.log(`2. Most expensive area: ${areas[0].area} (mean ${rupees(areas[0].meanRent)})`);
 console.log(`3. Furnished flats cost ${rupees(furnished - unfurnished)} more on average`);

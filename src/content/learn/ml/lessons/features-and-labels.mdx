@@ -19,40 +19,50 @@ You could write a rent predictor by hand: "rent is 20 times the size". But why 2
 <Run title="A hand-written rule and a learned one">
 
 ```python
+# The examples we learn from: past flats as (size in sq ft, rent) pairs.
 flats = [  # (size in sq ft, rent)
     (1065, 29800), (1390, 38500), (640, 22500), (1905, 40200),
     (1915, 36000), (1710, 37300), (1400, 34500), (1895, 39500),
 ]
 
+# Way 1: a person writes the rule. They guessed Rs 20 per sq ft.
 def rule(size):
     return 20 * size          # a person guessed 20
 
+# Way 2: let the data decide. Total rent divided by total size = average rent per sq ft.
 total_rent = sum(rent for size, rent in flats)
 total_size = sum(size for size, rent in flats)
 rate = total_rent / total_size   # the data decides
 
+# The learned model: predicted rent = rate * size.
 def learned(size):
     return rate * size
 
+# Compare both predictions for a 1200 sq ft flat.
 print("learned rate per sq ft:", round(rate, 2))
 print("1200 sq ft by rule:   ", rule(1200))
 print("1200 sq ft by learning:", round(learned(1200)))
 ```
 
 ```js
+// The examples we learn from: past flats as [size in sq ft, rent] pairs.
 const flats = [ // [size in sq ft, rent]
   [1065, 29800], [1390, 38500], [640, 22500], [1905, 40200],
   [1915, 36000], [1710, 37300], [1400, 34500], [1895, 39500],
 ];
 
+// Way 1: a person writes the rule. They guessed Rs 20 per sq ft.
 const rule = (size) => 20 * size; // a person guessed 20
 
+// Way 2: let the data decide. Total rent divided by total size = average rent per sq ft.
 const totalRent = flats.reduce((s, [, rent]) => s + rent, 0);
 const totalSize = flats.reduce((s, [size]) => s + size, 0);
 const rate = totalRent / totalSize; // the data decides
 
+// The learned model: predicted rent = rate * size.
 const learned = (size) => rate * size;
 
+// Compare both predictions for a 1200 sq ft flat.
 console.log("learned rate per sq ft:", Number(rate.toFixed(2)));
 console.log("1200 sq ft by rule:    ", rule(1200));
 console.log("1200 sq ft by learning:", Math.round(learned(1200)));
@@ -79,13 +89,17 @@ In a table of data, every column you give the model is a **feature**, and the on
 <Run title="Split a table into X and y">
 
 ```python
+# Each flat is one row (a dictionary). The 'rent' is what we want to predict.
 rows = [
     {"area": "Riverside", "size_sqft": 1065, "bedrooms": 2, "rent": 29800},
     {"area": "Lakeview",  "size_sqft": 1390, "bedrooms": 3, "rent": 38500},
     {"area": "Hillside",  "size_sqft": 1905, "bedrooms": 4, "rent": 40200},
 ]
 
+# FEATURES = the columns we predict from. We leave out 'area' because it is text.
 features = ["size_sqft", "bedrooms"]
+# X = the feature table: one list of numbers per flat.
+# y = the label: the answer we want to predict (the rent).
 X = [[row[name] for name in features] for row in rows]
 y = [row["rent"] for row in rows]
 
@@ -94,13 +108,17 @@ print("y =", y)
 ```
 
 ```js
+// Each flat is one row (an object). The 'rent' is what we want to predict.
 const rows = [
   { area: "Riverside", size_sqft: 1065, bedrooms: 2, rent: 29800 },
   { area: "Lakeview",  size_sqft: 1390, bedrooms: 3, rent: 38500 },
   { area: "Hillside",  size_sqft: 1905, bedrooms: 4, rent: 40200 },
 ];
 
+// FEATURES = the columns we predict from. We leave out 'area' because it is text.
 const features = ["size_sqft", "bedrooms"];
+// X = the feature table: one array of numbers per flat.
+// y = the label: the answer we want to predict (the rent).
 const X = rows.map((row) => features.map((name) => row[name]));
 const y = rows.map((row) => row.rent);
 
@@ -139,21 +157,27 @@ A model calculates, so `"yes"` and `"Lakeview"` must be turned into numbers.
 <Run title="Encoding">
 
 ```python
+# A yes/no column becomes 1 (yes) or 0 (no), because models need numbers.
 furnished = ["yes", "no", "yes"]
 print([1 if v == "yes" else 0 for v in furnished])
 
+# A column with several categories becomes one 0/1 column per category (one-hot encoding).
 areas = ["Riverside", "Lakeview", "Hillside", "Lakeview"]
 names = ["Riverside", "Lakeview", "Hillside"]
+# For each flat, put a 1 in the column of its own area and 0 in the others.
 for area in areas:
     print(f"{area:<10}", [1 if area == name else 0 for name in names])
 ```
 
 ```js
+// A yes/no column becomes 1 (yes) or 0 (no), because models need numbers.
 const furnished = ["yes", "no", "yes"];
 console.log(furnished.map((v) => (v === "yes" ? 1 : 0)));
 
+// A column with several categories becomes one 0/1 column per category (one-hot encoding).
 const areas = ["Riverside", "Lakeview", "Hillside", "Lakeview"];
 const names = ["Riverside", "Lakeview", "Hillside"];
+// For each flat, put a 1 in the column of its own area and 0 in the others.
 for (const area of areas) {
   console.log(area.padEnd(10), names.map((name) => (area === name ? 1 : 0)));
 }

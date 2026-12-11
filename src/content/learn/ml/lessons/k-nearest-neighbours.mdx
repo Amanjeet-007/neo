@@ -20,38 +20,51 @@ Here each fruit has two features: weight (scaled 0 to 10) and how red it is (0 t
 import math
 from collections import Counter
 
+# Training data: each fruit is (weight, redness, name). The two numbers are the features; the name is the label.
 fruit = [  # weight, redness, name
     (2, 9, "cherry"), (1, 8, "cherry"), (2, 7, "cherry"),
     (7, 8, "apple"), (6, 9, "apple"), (7, 7, "apple"),
     (6, 2, "orange"), (7, 3, "orange"), (8, 2, "orange"),
 ]
 
+# classify(): find the k fruits closest to the new one and let them vote.
 def classify(weight, redness, k):
+    # Sort the fruits by distance to the new one (math.dist = straight-line distance). Keep the k closest.
     nearest = sorted(fruit, key=lambda f: math.dist((f[0], f[1]), (weight, redness)))[:k]
+    # Count how many of the neighbours have each fruit name.
     votes = Counter(name for _, _, name in nearest)
+    # Return the winner (most votes) and the full vote count.
     return votes.most_common(1)[0][0], dict(votes)
 
+# Classify a fruit with weight 6 and redness 6, using 1, 3 and 5 neighbours. The answer can change with k.
 for k in [1, 3, 5]:
     answer, votes = classify(6, 6, k)
     print(f"k={k}: {answer:<6} votes {votes}")
 ```
 
 ```js
+// Training data: each fruit is [weight, redness, name]. The two numbers are the features; the name is the label.
 const fruit = [ // weight, redness, name
   [2, 9, "cherry"], [1, 8, "cherry"], [2, 7, "cherry"],
   [7, 8, "apple"], [6, 9, "apple"], [7, 7, "apple"],
   [6, 2, "orange"], [7, 3, "orange"], [8, 2, "orange"],
 ];
 
+// classify(): find the k fruits closest to the new one and let them vote.
 function classify(weight, redness, k) {
+  // distance(): straight-line distance from fruit f to the new fruit.
   const distance = (f) => Math.hypot(f[0] - weight, f[1] - redness);
+  // Sort the fruits by distance to the new one. Keep the k closest.
   const nearest = [...fruit].sort((a, b) => distance(a) - distance(b)).slice(0, k);
+  // votes counts how many of the neighbours have each fruit name.
   const votes = {};
   for (const [, , name] of nearest) votes[name] = (votes[name] ?? 0) + 1;
+  // The winner is the name with the most votes.
   const answer = Object.keys(votes).reduce((best, name) => (votes[name] > votes[best] ? name : best));
   return [answer, votes];
 }
 
+// Classify a fruit with weight 6 and redness 6, using 1, 3 and 5 neighbours. The answer can change with k.
 for (const k of [1, 3, 5]) {
   const [answer, votes] = classify(6, 6, k);
   console.log(`k=${k}: ${answer.padEnd(6)} votes`, votes);
@@ -70,13 +83,17 @@ for (const k of [1, 3, 5]) {
 
 ```python
 # one feature: temperature. 1 = people bought ice cream
+# train = (temperature, bought ice cream 1/0) pairs the model learns from.
 train = [(12, 0), (14, 0), (16, 0), (18, 0), (19, 1), (21, 0), (24, 1), (26, 1), (28, 1), (31, 1), (33, 1)]
+# test = new pairs, used to check the model.
 test = [(13, 0), (17, 0), (19.4, 0), (20.6, 0), (25, 1), (29, 1)]
 
+# predict(): look at the k closest temperatures and take a majority vote (1 if more than half bought).
 def predict(x, k):
     nearest = sorted(train, key=lambda item: abs(item[0] - x))[:k]
     return 1 if sum(label for _, label in nearest) > k / 2 else 0
 
+# Try several values of k and count how many test days we get right.
 for k in [1, 3, 5, 11]:
     right = sum(predict(x, k) == label for x, label in test)
     print(f"k={k:>2}: {right} of {len(test)} correct")
@@ -84,14 +101,18 @@ for k in [1, 3, 5, 11]:
 
 ```js
 // one feature: temperature. 1 = people bought ice cream
+// train = [temperature, bought ice cream 1/0] pairs the model learns from.
 const train = [[12, 0], [14, 0], [16, 0], [18, 0], [19, 1], [21, 0], [24, 1], [26, 1], [28, 1], [31, 1], [33, 1]];
+// test = new pairs, used to check the model.
 const test = [[13, 0], [17, 0], [19.4, 0], [20.6, 0], [25, 1], [29, 1]];
 
+// predict(): look at the k closest temperatures and take a majority vote (1 if more than half bought).
 function predict(x, k) {
   const nearest = [...train].sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x)).slice(0, k);
   return nearest.reduce((s, [, label]) => s + label, 0) > k / 2 ? 1 : 0;
 }
 
+// Try several values of k and count how many test days we get right.
 for (const k of [1, 3, 5, 11]) {
   const right = test.filter(([x, label]) => predict(x, k) === label).length;
   console.log(`k=${String(k).padStart(2)}: ${right} of ${test.length} correct`);

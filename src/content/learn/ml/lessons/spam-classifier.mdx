@@ -8,47 +8,61 @@ Press **Run** to see the finished project. Then build it in three steps.
 import math
 import re
 
+# Training messages. spam = unwanted messages.
 spam = [
     "win a free prize now", "free entry claim your cash", "claim your free reward now",
     "urgent you won cash call now", "cheap loan apply now", "win cash prize today",
     "you have won a free phone", "exclusive offer claim now", "urgent offer free cash",
 ]
+# ham = normal messages. The model learns the difference between spam and ham.
 ham = [  # "ham" means a normal message
     "lunch at one today", "are you coming home", "meeting moved to monday",
     "can you send the notes", "happy birthday see you tonight", "the report is ready for review",
     "see you at the station", "did you finish the homework", "mum asked you to call",
 ]
+# Test messages the model has never seen, each with the right answer (1 = spam, 0 = ham).
 test = [  # message, 1 = spam
     ("claim your free cash prize", 1), ("you won a cheap phone", 1), ("limited deal click here", 1),
     ("see you at lunch", 0), ("send me the report today", 0), ("call me when you are free", 0),
 ]
 
+# words(): lower-case a message and pull out its words (letters only).
 def words(text):
     return re.findall(r"[a-z]+", text.lower())
 
+# train = every message with its label: 1 for spam, 0 for ham.
 train = [(m, 1) for m in spam] + [(m, 0) for m in ham]
+# every = all the words from all messages (each word once per message).
 every = [w for m, _ in train for w in set(words(m))]
+# vocab = the words used by at least 2 messages. These are the features.
 vocab = sorted({w for w in every if every.count(w) >= 2})
 
+# features(): turn a message into a list of 0/1 values, one per vocabulary word (1 = the word is present).
 def features(text):
     present = set(words(text))
     return [int(w in present) for w in vocab]
 
+# probability(): the chance a message is spam. A weighted sum of its features, squashed by the sigmoid.
 def probability(row, w, b):
     return 1 / (1 + math.exp(-(sum(x * wj for x, wj in zip(row, w)) + b)))
 
+# X = the features of every training message. y = its label.
 X = [features(m) for m, _ in train]
 y = [label for _, label in train]
+# One weight per word, all starting at zero. A positive weight means the word points to spam.
 w, b, n = [0.0] * len(vocab), 0.0, len(X)
+# Train with gradient descent for 500 steps (like logistic regression before).
 for step in range(500):
     errors = [probability(row, w, b) - t for row, t in zip(X, y)]
     w = [wj - 0.5 * sum(e * row[j] for e, row in zip(errors, X)) / n for j, wj in enumerate(w)]
     b -= 0.5 * sum(errors) / n
 
+# Rank the words by weight, to see which ones the model thinks are spammy.
 ranked = sorted(zip(vocab, w), key=lambda item: item[1])
 print("vocabulary:", len(vocab), "words")
 print("most spammy:", ", ".join(word for word, _ in ranked[::-1][:4]))
 print()
+# Test the model: print the spam chance for each test message and mark whether the guess is right.
 for message, label in test:
     p = probability(features(message), w, b)
     mark = "ok   " if int(p >= 0.5) == label else "WRONG"
@@ -56,48 +70,62 @@ for message, label in test:
 ```
 
 ```js
+// Training messages. spam = unwanted messages.
 const spam = [
   "win a free prize now", "free entry claim your cash", "claim your free reward now",
   "urgent you won cash call now", "cheap loan apply now", "win cash prize today",
   "you have won a free phone", "exclusive offer claim now", "urgent offer free cash",
 ];
+// ham = normal messages. The model learns the difference between spam and ham.
 const ham = [ // "ham" means a normal message
   "lunch at one today", "are you coming home", "meeting moved to monday",
   "can you send the notes", "happy birthday see you tonight", "the report is ready for review",
   "see you at the station", "did you finish the homework", "mum asked you to call",
 ];
+// Test messages the model has never seen, each with the right answer (1 = spam, 0 = ham).
 const test = [ // message, 1 = spam
   ["claim your free cash prize", 1], ["you won a cheap phone", 1], ["limited deal click here", 1],
   ["see you at lunch", 0], ["send me the report today", 0], ["call me when you are free", 0],
 ];
 
+// words(): lower-case a message and pull out its words (letters only).
 const words = (text) => text.toLowerCase().match(/[a-z]+/g) ?? [];
 
+// train = every message with its label: 1 for spam, 0 for ham.
 const train = [...spam.map((m) => [m, 1]), ...ham.map((m) => [m, 0])];
+// every = all the words from all messages (each word once per message).
 const every = train.flatMap(([m]) => [...new Set(words(m))]);
+// vocab = the words used by at least 2 messages. These are the features.
 const vocab = [...new Set(every.filter((w) => every.indexOf(w) !== every.lastIndexOf(w)))].sort();
 
+// features(): turn a message into an array of 0/1 values, one per vocabulary word (1 = the word is present).
 const features = (text) => {
   const present = new Set(words(text));
   return vocab.map((w) => Number(present.has(w)));
 };
+// probability(): the chance a message is spam. A weighted sum of its features, squashed by the sigmoid.
 const probability = (row, w, b) => 1 / (1 + Math.exp(-row.reduce((s, x, j) => s + x * w[j], b)));
 
+// X = the features of every training message. y = its label.
 const X = train.map(([m]) => features(m));
 const y = train.map(([, label]) => label);
+// One weight per word, all starting at zero. A positive weight means the word points to spam.
 let w = vocab.map(() => 0);
 let b = 0;
 const n = X.length;
+// Train with gradient descent for 500 steps (like logistic regression before).
 for (let step = 0; step < 500; step++) {
   const errors = X.map((row, i) => probability(row, w, b) - y[i]);
   w = w.map((wj, j) => wj - (0.5 * errors.reduce((s, e, i) => s + e * X[i][j], 0)) / n);
   b -= (0.5 * errors.reduce((s, e) => s + e, 0)) / n;
 }
 
+// Rank the words by weight, to see which ones the model thinks are spammy.
 const ranked = vocab.map((word, j) => [word, w[j]]).sort((a, c) => c[1] - a[1]);
 console.log("vocabulary:", vocab.length, "words");
 console.log("most spammy:", ranked.slice(0, 4).map(([word]) => word).join(", "));
 console.log("");
+// Test the model: print the spam chance for each test message and mark whether the guess is right.
 for (const [message, label] of test) {
   const p = probability(features(message), w, b);
   const mark = Number(p >= 0.5) === label ? "ok   " : "WRONG";

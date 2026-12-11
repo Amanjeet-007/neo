@@ -27,19 +27,24 @@ The simplest search counts shared words, ignoring very common ones.
 <Run title="Search a shop's rules">
 
 ```python
+# RAG step 1: RETRIEVE. Before asking a model, search your own documents for the relevant passages.
 import re
 
+# The knowledge base: a few passages from a shop's rules.
 documents = [
     "Returns are accepted within 7 days with a receipt.",
     "Delivery is free for orders above 500 rupees.",
     "The shop opens at 9 am and closes at 9 pm.",
     "Gift cards are valid for one year and cannot be returned.",
 ]
+# common = very common words that tell us nothing about the topic. We ignore them when matching.
 common = {"a", "an", "the", "is", "are", "for", "at", "and", "with", "i", "can", "of", "to"}
 
+# words(): the set of meaningful words in a text (lower-case, no common words).
 def words(text):
     return set(re.findall(r"[a-z0-9]+", text.lower())) - common
 
+# For each question, count the words it shares with each passage. More shared words = a more relevant passage.
 for question in ["Is delivery free for small orders?", "Can I return a gift card?"]:
     print(question)
     for number, document in enumerate(documents, 1):
@@ -49,15 +54,20 @@ for question in ["Is delivery free for small orders?", "Can I return a gift card
 ```
 
 ```js
+// RAG step 1: RETRIEVE. Before asking a model, search your own documents for the relevant passages.
 const documents = [
+  // (documents = the knowledge base: a few passages from a shop's rules.)
   "Returns are accepted within 7 days with a receipt.",
   "Delivery is free for orders above 500 rupees.",
   "The shop opens at 9 am and closes at 9 pm.",
   "Gift cards are valid for one year and cannot be returned.",
 ];
+// common = very common words that tell us nothing about the topic. We ignore them when matching.
 const common = new Set(["a", "an", "the", "is", "are", "for", "at", "and", "with", "i", "can", "of", "to"]);
+// words(): the set of meaningful words in a text (lower-case, no common words).
 const words = (text) => new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => !common.has(w)));
 
+// For each question, count the words it shares with each passage. More shared words = a more relevant passage.
 for (const question of ["Is delivery free for small orders?", "Can I return a gift card?"]) {
   console.log(question);
   documents.forEach((document, i) => {
@@ -77,13 +87,18 @@ The first question works well. In the second, *return* did not match *returned* 
 <Run title="Ground the answer">
 
 ```python
+# RAG step 2: AUGMENT. Put the retrieved passages into the prompt, so the model answers from them.
 question = "Can I return a gift card?"
+# found = the passages the search step returned, best match first.
 found = [  # what the search step returned
     "Gift cards are valid for one year and cannot be returned.",
     "Returns are accepted within 7 days with a receipt.",
 ]
 
+# Number each passage, so the model can cite a source: [1], [2], ...
 sources = "\n".join(f"[{n}] {text}" for n, text in enumerate(found, 1))
+# The prompt: the rules for the model, then the sources, then the question.
+# "Answer using only the sources" and "say I don't know" help stop made-up answers.
 prompt = f"""Answer using only the sources below, and give the source number.
 If the sources do not contain the answer, say "I don't know".
 
@@ -92,17 +107,23 @@ Sources:
 
 Question: {question}"""
 
+# This is the text we would send to a language model.
 print(prompt)
 ```
 
 ```js
+// RAG step 2: AUGMENT. Put the retrieved passages into the prompt, so the model answers from them.
 const question = "Can I return a gift card?";
+// found = the passages the search step returned, best match first.
 const found = [ // what the search step returned
   "Gift cards are valid for one year and cannot be returned.",
   "Returns are accepted within 7 days with a receipt.",
 ];
 
+// Number each passage, so the model can cite a source: [1], [2], ...
 const sources = found.map((text, i) => `[${i + 1}] ${text}`).join("\n");
+// The prompt: the rules for the model, then the sources, then the question.
+// "Answer using only the sources" and "say I don't know" help stop made-up answers.
 const prompt = `Answer using only the sources below, and give the source number.
 If the sources do not contain the answer, say "I don't know".
 
@@ -111,6 +132,7 @@ ${sources}
 
 Question: ${question}`;
 
+// This is the text we would send to a language model.
 console.log(prompt);
 ```
 

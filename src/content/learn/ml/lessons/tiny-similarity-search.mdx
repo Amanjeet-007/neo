@@ -7,6 +7,8 @@ Press **Run** to see the finished recommender. By the end of this page you'll ha
 ```python
 import math
 
+# The data: each film is described by a vector of 4 scores (0 to 5):
+# [action, comedy, romance, sci-fi]. This is how a computer "sees" a film.
 films = [
     {"name": "Star Raid",    "vector": [5, 1, 0, 5]},
     {"name": "Laugh Lines",  "vector": [0, 5, 2, 0]},
@@ -17,25 +19,80 @@ films = [
     {"name": "Iron Storm",   "vector": [5, 0, 1, 3]},
 ]
 
+# Tool 1: cosine similarity. 1 = same direction (very similar), 0 = nothing in common.
 def cosine(a, b):
-    dot = sum(x * y for x, y in zip(a, b))
+    dot = sum(x * y for x, y in zip(a, b))                  # multiply pairs, then add
     lengths = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
-    return 0 if lengths == 0 else dot / lengths
+    return 0 if lengths == 0 else dot / lengths             # avoid dividing by zero
 
+# Tool 2: the average of several vectors, one position at a time.
+# zip(*vectors) groups the first items together, then the second items, and so on.
 def average_vector(vectors):
     return [sum(column) / len(vectors) for column in zip(*vectors)]
 
+# Tool 3: sort the films from most to least similar to the query. Return just the names.
+# key= tells sorted() what to sort by; reverse=True puts the biggest score first.
 def rank(query, films):
     ordered = sorted(films, key=lambda f: cosine(query, f["vector"]), reverse=True)
     return [f["name"] for f in ordered]
 
+# Tool 4: recommend k films. Your "taste" is the average of the films you liked.
+# Then we rank only the films you have NOT seen yet and keep the top k.
 def recommend(liked, films, k):
     taste = average_vector([f["vector"] for f in films if f["name"] in liked])
     others = [f for f in films if f["name"] not in liked]
     return rank(taste, others)[:k]
 
+# Search: describe what you want as a vector and find the closest films.
 print("Search 'lots of action, some sci-fi':", rank([5, 0, 0, 4], films)[:3])
 print("You liked Star Raid and Robot Hearts, try:", recommend(["Star Raid", "Robot Hearts"], films, 3))
+```
+
+```js
+// The data: each film is described by a vector of 4 scores (0 to 5):
+// [action, comedy, romance, sci-fi]. This is how a computer "sees" a film.
+const films = [
+  { name: "Star Raid",    vector: [5, 1, 0, 5] },
+  { name: "Laugh Lines",  vector: [0, 5, 2, 0] },
+  { name: "Robot Hearts", vector: [2, 1, 4, 4] },
+  { name: "Speed Chase",  vector: [5, 2, 1, 1] },
+  { name: "Paris Spring", vector: [0, 2, 5, 0] },
+  { name: "Galaxy Kids",  vector: [2, 4, 1, 4] },
+  { name: "Iron Storm",   vector: [5, 0, 1, 3] },
+];
+
+// Tool 1: cosine similarity. 1 = same direction (very similar), 0 = nothing in common.
+function cosine(a, b) {
+  const dot = a.reduce((s, x, i) => s + x * b[i], 0);       // multiply pairs, then add
+  const lengths = Math.hypot(...a) * Math.hypot(...b);      // each vector's length
+  return lengths === 0 ? 0 : dot / lengths;                 // avoid dividing by zero
+}
+
+// Tool 2: the average of several vectors, one position at a time.
+// For each position i, add up item i of every vector and divide by how many vectors.
+function averageVector(vectors) {
+  return vectors[0].map((_, i) => vectors.reduce((s, v) => s + v[i], 0) / vectors.length);
+}
+
+// Tool 3: sort the films from most to least similar to the query. Return just the names.
+// [...films] makes a copy first, so sort() does not change the original list.
+function rank(query, films) {
+  return [...films]
+    .sort((a, b) => cosine(query, b.vector) - cosine(query, a.vector))
+    .map((f) => f.name);
+}
+
+// Tool 4: recommend k films. Your "taste" is the average of the films you liked.
+// Then we rank only the films you have NOT seen yet and keep the top k.
+function recommend(liked, films, k) {
+  const taste = averageVector(films.filter((f) => liked.includes(f.name)).map((f) => f.vector));
+  const others = films.filter((f) => !liked.includes(f.name));
+  return rank(taste, others).slice(0, k);
+}
+
+// Search: describe what you want as a vector and find the closest films.
+console.log("Search 'lots of action, some sci-fi':", rank([5, 0, 0, 4], films).slice(0, 3));
+console.log("You liked Star Raid and Robot Hearts, try:", recommend(["Star Raid", "Robot Hearts"], films, 3));
 ```
 
 ```js

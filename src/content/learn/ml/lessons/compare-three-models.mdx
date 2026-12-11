@@ -7,6 +7,7 @@ Press **Run** to see the finished comparison. Then build the tools yourself in t
 ```python
 import math
 
+# 24 machines: (temperature, vibration, failed). failed = 1 means the machine broke down.
 machines = [  # temperature, vibration, failed (1 = yes)
     (60, 3, 0), (78, 7, 1), (65, 2, 0), (58, 4, 0), (72, 3, 0), (63, 3, 0),
     (82, 8, 1), (69, 4, 0), (55, 2, 0), (78, 3, 0), (61, 5, 0), (66, 8, 1),
@@ -14,21 +15,28 @@ machines = [  # temperature, vibration, failed (1 = yes)
     (57, 3, 0), (73, 2, 0), (62, 2, 0), (76, 7, 0), (74, 9, 1), (56, 4, 0),
 ]
 
+# Three candidate models. Each takes the training rows and one machine, and returns 1 (will fail) or 0.
+# Model 1: a baseline that always says the machine will not fail.
 def never_fails(train, temp, vib):
     return 0
 
+# Model 2: a hand-written rule. A machine hotter than 70 will fail.
 def hot_rule(train, temp, vib):
     return int(temp > 70)
 
+# Model 3: nearest neighbours. Look at the 3 most similar training machines and take a majority vote.
 def neighbours(train, temp, vib):
     def distance(m):
         return math.hypot((m[0] - temp) / 30, (m[1] - vib) / 7)  # scale both features
     votes = sum(m[2] for m in sorted(train, key=distance)[:3])
     return int(votes >= 2)
 
+# Evaluate each model fairly with 4-fold cross-validation.
+# tp / fp / fn / tn count true positives, false positives, false negatives and true negatives.
 for name, model in [("never fails", never_fails), ("hot rule", hot_rule), ("3 neighbours", neighbours)]:
     tp = fp = fn = tn = 0
     for fold in range(4):  # 4-fold cross-validation
+        # train = the other folds. The machines in this fold are the test rows.
         train = [m for i, m in enumerate(machines) if i % 4 != fold]
         for temp, vib, failed in [m for i, m in enumerate(machines) if i % 4 == fold]:
             said = model(train, temp, vib)
@@ -36,12 +44,14 @@ for name, model in [("never fails", never_fails), ("hot rule", hot_rule), ("3 ne
             fp += said and not failed
             fn += not said and failed
             tn += not said and not failed
+    # Precision: of the machines we flagged, how many really failed? Recall: of the real failures, how many did we catch?
     precision = tp / (tp + fp) if tp + fp else 0
     recall = tp / (tp + fn)
     print(f"{name:<13} accuracy {(tp + tn) / len(machines):.0%}  precision {precision:.0%}  recall {recall:.0%}")
 ```
 
 ```js
+// 24 machines: [temperature, vibration, failed]. failed = 1 means the machine broke down.
 const machines = [ // temperature, vibration, failed (1 = yes)
   [60, 3, 0], [78, 7, 1], [65, 2, 0], [58, 4, 0], [72, 3, 0], [63, 3, 0],
   [82, 8, 1], [69, 4, 0], [55, 2, 0], [78, 3, 0], [61, 5, 0], [66, 8, 1],
@@ -49,21 +59,29 @@ const machines = [ // temperature, vibration, failed (1 = yes)
   [57, 3, 0], [73, 2, 0], [62, 2, 0], [76, 7, 0], [74, 9, 1], [56, 4, 0],
 ];
 
+// Three candidate models. Each takes the training rows and one machine, and returns 1 (will fail) or 0.
+// Model 1: a baseline that always says the machine will not fail.
 const neverFails = () => 0;
+// Model 2: a hand-written rule. A machine hotter than 70 will fail.
 const hotRule = (train, temp) => Number(temp > 70);
+// Model 3: nearest neighbours. Look at the 3 most similar training machines and take a majority vote.
 const neighbours = (train, temp, vib) => {
   const distance = (m) => Math.hypot((m[0] - temp) / 30, (m[1] - vib) / 7); // scale both features
   const votes = [...train].sort((a, b) => distance(a) - distance(b)).slice(0, 3).reduce((s, m) => s + m[2], 0);
   return Number(votes >= 2);
 };
 
+// percent(): show a fraction like 0.75 as 75%.
 const percent = (v) => `${Math.round(v * 100)}%`;
+// Evaluate each model fairly with 4-fold cross-validation.
+// tp / fp / fn / tn count true positives, false positives, false negatives and true negatives.
 for (const [name, model] of [["never fails", neverFails], ["hot rule", hotRule], ["3 neighbours", neighbours]]) {
   let tp = 0;
   let fp = 0;
   let fn = 0;
   let tn = 0;
   for (let fold = 0; fold < 4; fold++) { // 4-fold cross-validation
+    // train = the other folds. The machines in this fold are the test rows.
     const train = machines.filter((_, i) => i % 4 !== fold);
     for (const [temp, vib, failed] of machines.filter((_, i) => i % 4 === fold)) {
       const said = model(train, temp, vib);
@@ -73,6 +91,7 @@ for (const [name, model] of [["never fails", neverFails], ["hot rule", hotRule],
       else tn++;
     }
   }
+  // Precision: of the machines we flagged, how many really failed? Recall (printed next): of the real failures, how many did we catch?
   const precision = tp + fp ? tp / (tp + fp) : 0;
   console.log(`${name.padEnd(13)} accuracy ${percent((tp + tn) / machines.length)}  precision ${percent(precision)}  recall ${percent(tp / (tp + fn))}`);
 }

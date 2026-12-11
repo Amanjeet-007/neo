@@ -22,30 +22,44 @@ gradient for w                   = 2 × (prediction − target) × x
 <Run title="Check the rule by nudging">
 
 ```python
+# One weight w, one input x, and the answer we want (target). The model's guess is w * x.
 x, target, w = 2, 3, 0.5
 
+# loss(): the squared miss for a given weight.
 def loss(weight):
     return (weight * x - target) ** 2
 
+# gradient: the slope of the loss with respect to w, worked out with the chain rule.
 gradient = 2 * (w * x - target) * x
+# nudge = a tiny change, used to check the gradient the slow, honest way.
 nudge = 0.0001
+# measured: change w a tiny bit both ways and see how much the loss changes.
 measured = (loss(w + nudge) - loss(w - nudge)) / (2 * nudge)
 
+# The two numbers should match. Backpropagation is just this chain rule, applied layer by layer.
 print(f"chain rule: {gradient:.3f}")
 print(f"nudging:    {measured:.3f}")
+# Take one step against the gradient (0.1 = the learning rate): the loss should drop.
 print(f"loss before {loss(w):.3f}, after one step {loss(w - 0.1 * gradient):.3f}")
 ```
 
 ```js
+// One weight w, one input x, and the answer we want (target). The model's guess is w * x.
 const [x, target, w] = [2, 3, 0.5];
+// loss(): the squared miss for a given weight.
 const loss = (weight) => (weight * x - target) ** 2;
 
+// gradient: the slope of the loss with respect to w, worked out with the chain rule.
 const gradient = 2 * (w * x - target) * x;
+// nudge = a tiny change, used to check the gradient the slow, honest way.
 const nudge = 0.0001;
+// measured: change w a tiny bit both ways and see how much the loss changes.
 const measured = (loss(w + nudge) - loss(w - nudge)) / (2 * nudge);
 
+// The two numbers should match. Backpropagation is just this chain rule, applied layer by layer.
 console.log(`chain rule: ${gradient.toFixed(3)}`);
 console.log(`nudging:    ${measured.toFixed(3)}`);
+// Take one step against the gradient (0.1 = the learning rate): the loss should drop.
 console.log(`loss before ${loss(w).toFixed(3)}, after one step ${loss(w - 0.1 * gradient).toFixed(3)}`);
 ```
 
@@ -67,60 +81,86 @@ For a sigmoid neuron with output `a`, the rate of the activation itself is `a ×
 ```python
 import math
 
+# sigmoid: squashes a number into 0..1. It is the activation in every neuron here.
 def sigmoid(z):
     return 1 / (1 + math.exp(-z))
 
+# The XOR data: ((x1, x2), the answer we want).
 data = [((0, 0), 0), ((0, 1), 1), ((1, 0), 1), ((1, 1), 0)]
+# Hidden layer: 2 neurons. Each has 3 numbers: weight for x1, weight for x2, and a bias.
 hidden = [[0.5, -0.4, 0.1], [-0.3, 0.6, -0.1]]  # two weights and a bias each
+# Output neuron: a weight for each hidden neuron, plus a bias. All start as small guesses.
 output = [0.4, 0.5, -0.2]
+# rate = the learning rate.
 rate = 1.0
 
+# forward(): the forward pass. Input -> hidden neurons (h) -> output y.
 def forward(x1, x2):
     h = [sigmoid(w1 * x1 + w2 * x2 + b) for w1, w2, b in hidden]
     return h, sigmoid(output[0] * h[0] + output[1] * h[1] + output[2])
 
+# Each epoch = one full pass over the 4 examples.
 for epoch in range(2001):
+    # loss collects the average squared miss over the epoch.
     loss = 0
     for (x1, x2), target in data:
         h, y = forward(x1, x2)
         loss += (y - target) ** 2 / len(data)
+        # backward pass: work out each weight's share of the blame, from the output back to the inputs.
         # backward pass
+        # blame = how much the output neuron's score should change (loss slope times the sigmoid slope y * (1 - y)).
         blame = 2 * (y - target) * y * (1 - y)
+        # hidden_blame = the blame passed back to each hidden neuron through its output weight.
         hidden_blame = [blame * output[i] * h[i] * (1 - h[i]) for i in range(2)]
+        # Update every weight by a small step against its blame.
         for i in range(2):
             output[i] -= rate * blame * h[i]
             hidden[i][0] -= rate * hidden_blame[i] * x1
             hidden[i][1] -= rate * hidden_blame[i] * x2
             hidden[i][2] -= rate * hidden_blame[i]
         output[2] -= rate * blame
+    # Print the loss now and then. It should fall as the network learns.
     if epoch % 400 == 0:
         print(f"epoch {epoch:>4}  loss {loss:.4f}")
 
+# After training, the network's answer for each input should be close to the target.
 for (x1, x2), target in data:
     print(f"{x1} {x2} -> {forward(x1, x2)[1]:.2f}  (wanted {target})")
 ```
 
 ```js
+// sigmoid: squashes a number into 0..1. It is the activation in every neuron here.
 const sigmoid = (z) => 1 / (1 + Math.exp(-z));
 
+// The XOR data: [x1, x2, the answer we want].
 const data = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]];
+// Hidden layer: 2 neurons. Each has 3 numbers: weight for x1, weight for x2, and a bias.
 const hidden = [[0.5, -0.4, 0.1], [-0.3, 0.6, -0.1]]; // two weights and a bias each
+// Output neuron: a weight for each hidden neuron, plus a bias. All start as small guesses.
 const output = [0.4, 0.5, -0.2];
+// rate = the learning rate.
 const rate = 1.0;
 
+// forward(): the forward pass. Input -> hidden neurons (h) -> output y.
 function forward(x1, x2) {
   const h = hidden.map(([w1, w2, b]) => sigmoid(w1 * x1 + w2 * x2 + b));
   return [h, sigmoid(output[0] * h[0] + output[1] * h[1] + output[2])];
 }
 
+// Each epoch = one full pass over the 4 examples.
 for (let epoch = 0; epoch <= 2000; epoch++) {
+  // loss collects the average squared miss over the epoch.
   let loss = 0;
   for (const [x1, x2, target] of data) {
     const [h, y] = forward(x1, x2);
     loss += (y - target) ** 2 / data.length;
+    // backward pass: work out each weight's share of the blame, from the output back to the inputs.
     // backward pass
+    // blame = how much the output neuron's score should change (loss slope times the sigmoid slope y * (1 - y)).
     const blame = 2 * (y - target) * y * (1 - y);
+    // hiddenBlame = the blame passed back to each hidden neuron through its output weight.
     const hiddenBlame = [0, 1].map((i) => blame * output[i] * h[i] * (1 - h[i]));
+    // Update every weight by a small step against its blame.
     for (let i = 0; i < 2; i++) {
       output[i] -= rate * blame * h[i];
       hidden[i][0] -= rate * hiddenBlame[i] * x1;
@@ -129,9 +169,11 @@ for (let epoch = 0; epoch <= 2000; epoch++) {
     }
     output[2] -= rate * blame;
   }
+  // Print the loss now and then. It should fall as the network learns.
   if (epoch % 400 === 0) console.log(`epoch ${String(epoch).padStart(4)}  loss ${loss.toFixed(4)}`);
 }
 
+// After training, the network's answer for each input should be close to the target.
 for (const [x1, x2, target] of data) {
   console.log(`${x1} ${x2} -> ${forward(x1, x2)[1].toFixed(2)}  (wanted ${target})`);
 }

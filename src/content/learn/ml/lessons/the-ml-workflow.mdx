@@ -37,6 +37,7 @@ Here is steps 4 to 8 on the 24 listings, in one program:
 <Run title="A whole small project">
 
 ```python
+# The data: 24 flats as (size in sq ft, rent) pairs.
 flats = [  # (size in sq ft, rent)
     (1065, 29800), (1390, 38500), (640, 22500), (1905, 40200),
     (1915, 36000), (1710, 37300), (1400, 34500), (1895, 39500),
@@ -47,24 +48,31 @@ flats = [  # (size in sq ft, rent)
 ]
 
 # 4. split
+# test = kept hidden until the very end.
+# valid (validation) = used to choose between models.  train = used to learn.
 test  = [f for i, f in enumerate(flats) if i % 4 == 3]
 rest  = [f for i, f in enumerate(flats) if i % 4 != 3]
 valid = [f for i, f in enumerate(rest) if i % 3 == 2]
 train = [f for i, f in enumerate(rest) if i % 3 != 2]
 
+# mae(): the average error of any model (a function from size to predicted rent) on some rows.
 def mae(model, rows):
     return sum(abs(rent - model(size)) for size, rent in rows) / len(rows)
 
 # 5 and 6. a baseline and some models, learned from train only
+# baseline = the simplest guess: always predict the average training rent.
 average = sum(r for s, r in train) / len(train)
+# rate = rent per sq ft, learned from the training rows.
 rate = sum(r for s, r in train) / sum(s for s, r in train)
 
+# knn(k): builds a model that averages the rents of the k flats closest in size.
 def knn(k):
     def model(size):
         nearest = sorted(train, key=lambda f: abs(f[0] - size))[:k]
         return sum(r for s, r in nearest) / k
     return model
 
+# Put every candidate model in one dictionary so we can compare them in a loop.
 models = {
     "baseline (average)": lambda size: average,
     "rate per sq ft": lambda size: rate * size,
@@ -73,16 +81,20 @@ models = {
 }
 
 # 7. compare on validation
+# Score every model on the VALIDATION rows, never on the test rows.
 for name, model in models.items():
     print(f"{name:<20} validation error {mae(model, valid):,.0f}")
+# best = the name of the model with the lowest validation error.
 best = min(models, key=lambda name: mae(models[name], valid))
 
 # 8. test once
+# Use the test rows once, on the chosen model only, for an honest final score.
 print("\nchosen:", best)
 print("test error:", f"{mae(models[best], test):,.0f}")
 ```
 
 ```js
+// The data: 24 flats as [size in sq ft, rent] pairs.
 const flats = [ // [size in sq ft, rent]
   [1065, 29800], [1390, 38500], [640, 22500], [1905, 40200],
   [1915, 36000], [1710, 37300], [1400, 34500], [1895, 39500],
@@ -93,23 +105,31 @@ const flats = [ // [size in sq ft, rent]
 ];
 
 // 4. split
+// test = kept hidden until the very end.
+// valid (validation) = used to choose between models.  train = used to learn.
 const test = flats.filter((_, i) => i % 4 === 3);
 const rest = flats.filter((_, i) => i % 4 !== 3);
 const valid = rest.filter((_, i) => i % 3 === 2);
 const train = rest.filter((_, i) => i % 3 !== 2);
 
+// sum(): add up a list of numbers.
 const sum = (values) => values.reduce((s, x) => s + x, 0);
+// mae(): the average error of any model (a function from size to predicted rent) on some rows.
 const mae = (model, rows) => sum(rows.map(([size, rent]) => Math.abs(rent - model(size)))) / rows.length;
 
 // 5 and 6. a baseline and some models, learned from train only
+// baseline = the simplest guess: always predict the average training rent.
 const average = sum(train.map(([, r]) => r)) / train.length;
+// rate = rent per sq ft, learned from the training rows.
 const rate = sum(train.map(([, r]) => r)) / sum(train.map(([s]) => s));
 
+// knn(k): builds a model that averages the rents of the k flats closest in size.
 const knn = (k) => (size) => {
   const nearest = [...train].sort((a, b) => Math.abs(a[0] - size) - Math.abs(b[0] - size)).slice(0, k);
   return sum(nearest.map(([, r]) => r)) / k;
 };
 
+// Put every candidate model in one object so we can compare them in a loop.
 const models = {
   "baseline (average)": () => average,
   "rate per sq ft": (size) => rate * size,
@@ -118,12 +138,15 @@ const models = {
 };
 
 // 7. compare on validation
+// Score every model on the VALIDATION rows, never on the test rows.
 for (const [name, model] of Object.entries(models)) {
   console.log(name.padEnd(20), "validation error", Math.round(mae(model, valid)));
 }
+// best = the name of the model with the lowest validation error.
 const best = Object.keys(models).sort((a, b) => mae(models[a], valid) - mae(models[b], valid))[0];
 
 // 8. test once
+// Use the test rows once, on the chosen model only, for an honest final score.
 console.log("\nchosen:", best);
 console.log("test error:", Math.round(mae(models[best], test)));
 ```

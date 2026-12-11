@@ -5,6 +5,7 @@ This is what you are building. Press **Run** to see the finished report; by the 
 <Run title="The finished report">
 
 ```python
+# The data: one dictionary per student, with their name and three exam marks.
 students = [
     {"name": "Asha",  "marks": [78, 85, 92]},
     {"name": "Bilal", "marks": [62, 70, 58]},
@@ -14,23 +15,29 @@ students = [
     {"name": "Farah", "marks": [88, 76, 84]},
 ]
 
+# Step 1: a function that works out ONE student's average mark.
 def average_of(student):
-    return sum(student["marks"]) / len(student["marks"])
+    return sum(student["marks"]) / len(student["marks"])   # total divided by count
 
+# Step 2: a function that turns an average into a grade letter.
+# The first condition that is true wins, so we check the highest grade first.
 def grade_for(average):
     if average >= 85: return "A"
     if average >= 70: return "B"
     if average >= 50: return "C"
     return "F"
 
+# Step 3: print a table. The f"{...:<8}" parts pad each value to a fixed width
+# (< = left-align, > = right-align) so the columns line up.
 print(f"{'Name':<8}{'Average':>8}  Grade")
-print("-" * 23)
-for s in students:
-    avg = average_of(s)
-    print(f"{s['name']:<8}{avg:>8.1f}  {grade_for(avg)}")
+print("-" * 23)                       # a line of 23 dashes
+for s in students:                    # s is one student on each round
+    avg = average_of(s)               # use step 1
+    print(f"{s['name']:<8}{avg:>8.1f}  {grade_for(avg)}")   # use step 2; .1f = 1 decimal
 ```
 
 ```js
+// The data: one object per student, with their name and three exam marks.
 const students = [
   { name: "Asha",  marks: [78, 85, 92] },
   { name: "Bilal", marks: [62, 70, 58] },
@@ -40,10 +47,14 @@ const students = [
   { name: "Farah", marks: [88, 76, 84] },
 ];
 
+// Step 1: a function that works out ONE student's average mark.
 function averageOf(student) {
+  // reduce() adds up the marks (starting from 0); then divide by how many there are.
   return student.marks.reduce((sum, m) => sum + m, 0) / student.marks.length;
 }
 
+// Step 2: a function that turns an average into a grade letter.
+// The first condition that is true wins, so we check the highest grade first.
 function gradeFor(average) {
   if (average >= 85) return "A";
   if (average >= 70) return "B";
@@ -51,11 +62,13 @@ function gradeFor(average) {
   return "F";
 }
 
+// Step 3: print a table. padEnd/padStart pad each value to a fixed width
+// (padEnd = left-align, padStart = right-align) so the columns line up.
 console.log("Name".padEnd(8) + "Average".padStart(8) + "  Grade");
-console.log("-".repeat(23));
-for (const s of students) {
-  const avg = averageOf(s);
-  console.log(s.name.padEnd(8) + avg.toFixed(1).padStart(8) + "  " + gradeFor(avg));
+console.log("-".repeat(23));                 // a line of 23 dashes
+for (const s of students) {                  // s is one student on each round
+  const avg = averageOf(s);                  // use step 1
+  console.log(s.name.padEnd(8) + avg.toFixed(1).padStart(8) + "  " + gradeFor(avg));   // use step 2; toFixed(1) = 1 decimal
 }
 ```
 

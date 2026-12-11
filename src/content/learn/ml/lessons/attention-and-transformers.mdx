@@ -18,15 +18,19 @@ The simplest language model counts which word follows which.
 ```python
 from collections import Counter
 
+# A tiny "training text". The model will learn which word tends to come after which.
 words = "the cat sat on the mat . the cat ate the fish . the dog sat on the rug .".split()
 
+# following(word): count which words come right after `word` in the text.
 def following(word):
     return Counter(words[i + 1] for i in range(len(words) - 1) if words[i] == word)
 
+# What follows "the"? Show the 3 most common words and their share of the total.
 counts = following("the")
 for word, count in counts.most_common(3):
     print(f"after 'the': {word:<5} {count / sum(counts.values()):.0%}")
 
+# Generate text: start with "the", then repeatedly add the most common next word. This is how a language model writes, one word at a time.
 text = ["the"]
 for _ in range(9):
     text.append(following(text[-1]).most_common(1)[0][0])
@@ -34,8 +38,10 @@ print("generated:", " ".join(text))
 ```
 
 ```js
+// A tiny "training text". The model will learn which word tends to come after which.
 const words = "the cat sat on the mat . the cat ate the fish . the dog sat on the rug .".split(" ");
 
+// following(word): count which words come right after `word` in the text, most common first.
 function following(word) {
   const counts = new Map();
   for (let i = 0; i < words.length - 1; i++) {
@@ -44,12 +50,14 @@ function following(word) {
   return [...counts].sort((a, b) => b[1] - a[1]); // most common first
 }
 
+// What follows "the"? Show the 3 most common words and their share of the total.
 const after = following("the");
 const total = after.reduce((s, [, count]) => s + count, 0);
 for (const [word, count] of after.slice(0, 3)) {
   console.log(`after 'the': ${word.padEnd(5)} ${Math.round((count / total) * 100)}%`);
 }
 
+// Generate text: start with "the", then repeatedly add the most common next word. This is how a language model writes, one word at a time.
 const text = ["the"];
 for (let i = 0; i < 9; i++) text.push(following(text.at(-1))[0][0]);
 console.log("generated:", text.join(" "));
@@ -74,31 +82,44 @@ Here each word has two made-up numbers: how much it is about **water** and about
 ```python
 import math
 
+# Each word as a tiny vector of meaning: [water-ness, money-ness]. "bank" is a bit of both.
 vectors = {"the": [0, 0], "river": [4, 0], "loan": [0, 4], "bank": [1, 1]}
 
+# attend(): work out what `word` means in this sentence by looking at the other words (attention).
 def attend(sentence, word):
+    # query = what this word is looking for.
     query = vectors[word]
+    # score each word in the sentence: dot product with the query (how relevant it is), scaled by sqrt of the length.
     scores = [sum(q * k for q, k in zip(query, vectors[other])) / math.sqrt(len(query)) for other in sentence]
+    # exp + divide by the total = softmax: turn the scores into attention weights that add up to 1.
     powers = [math.exp(s) for s in scores]
     weights = [p / sum(powers) for p in powers]
+    # mixed = the weighted blend of all the words' vectors: bank's new meaning in this sentence.
     mixed = [sum(w * vectors[other][i] for w, other in zip(weights, sentence)) for i in range(2)]
     print(f"'{word}' in '{' '.join(sentence)}'")
     print("  attention:", ", ".join(f"{other} {w:.0%}" for other, w in zip(sentence, weights)))
     print(f"  new meaning: water {mixed[0]:.2f}, money {mixed[1]:.2f}")
 
+# Same word, two sentences: the meaning of "bank" shifts towards water or money.
 attend(["the", "river", "bank"], "bank")
 attend(["the", "loan", "bank"], "bank")
 ```
 
 ```js
+// Each word as a tiny vector of meaning: [water-ness, money-ness]. "bank" is a bit of both.
 const vectors = { the: [0, 0], river: [4, 0], loan: [0, 4], bank: [1, 1] };
 
+// attend(): work out what `word` means in this sentence by looking at the other words (attention).
 function attend(sentence, word) {
+  // query = what this word is looking for.
   const query = vectors[word];
+  // score each word in the sentence: dot product with the query (how relevant it is), scaled by sqrt of the length.
   const scores = sentence.map((other) => query.reduce((s, q, i) => s + q * vectors[other][i], 0) / Math.sqrt(query.length));
+  // exp + divide by the total = softmax: turn the scores into attention weights that add up to 1.
   const powers = scores.map(Math.exp);
   const total = powers.reduce((s, p) => s + p, 0);
   const weights = powers.map((p) => p / total);
+  // mixed = the weighted blend of all the words' vectors: bank's new meaning in this sentence.
   const mixed = [0, 1].map((i) => sentence.reduce((s, other, j) => s + weights[j] * vectors[other][i], 0));
 
   console.log(`'${word}' in '${sentence.join(" ")}'`);
@@ -106,6 +127,7 @@ function attend(sentence, word) {
   console.log(`  new meaning: water ${mixed[0].toFixed(2)}, money ${mixed[1].toFixed(2)}`);
 }
 
+// Same word, two sentences: the meaning of "bank" shifts towards water or money.
 attend(["the", "river", "bank"], "bank");
 attend(["the", "loan", "bank"], "bank");
 ```
@@ -123,9 +145,12 @@ The model produces a score for each possible next token. Temperature changes how
 ```python
 import math
 
+# Candidate next words, and the model's raw score for each.
 words = ["mat", "sofa", "moon"]
 scores = [3.0, 2.0, 0.5]  # "the cat sat on the ..."
 
+# Temperature controls randomness. Divide each score by it, then turn the scores into probabilities (softmax).
+# Low temperature = the top word dominates. High temperature = the choices get more even.
 for temperature in [0.5, 1.0, 3.0]:
     powers = [math.exp(s / temperature) for s in scores]
     shown = ", ".join(f"{w} {p / sum(powers):.0%}" for w, p in zip(words, powers))
@@ -133,9 +158,12 @@ for temperature in [0.5, 1.0, 3.0]:
 ```
 
 ```js
+// Candidate next words, and the model's raw score for each.
 const words = ["mat", "sofa", "moon"];
 const scores = [3.0, 2.0, 0.5]; // "the cat sat on the ..."
 
+// Temperature controls randomness. Divide each score by it, then turn the scores into probabilities (softmax).
+// Low temperature = the top word dominates. High temperature = the choices get more even.
 for (const temperature of [0.5, 1.0, 3.0]) {
   const powers = scores.map((s) => Math.exp(s / temperature));
   const total = powers.reduce((s, p) => s + p, 0);

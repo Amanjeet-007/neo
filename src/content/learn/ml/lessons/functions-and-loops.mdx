@@ -17,20 +17,28 @@ A model is, at its core, **a function**: something that takes an input and retur
 <Run title="Your first function">
 
 ```python
+# def creates a function: a reusable recipe. This one is named to_percent.
+# marks and total are its inputs (called parameters).
 def to_percent(marks, total):
+    # return sends the answer back to whoever called the function.
     return marks / total * 100
 
-print(to_percent(45, 50))
-print(to_percent(30, 40))
+# Call (use) the function by writing its name with real values in brackets.
+print(to_percent(45, 50))   # 45 out of 50
+print(to_percent(30, 40))   # 30 out of 40: same recipe, different numbers
 ```
 
 ```js
+// function creates a reusable recipe. This one is named toPercent.
+// marks and total are its inputs (called parameters).
 function toPercent(marks, total) {
+  // return sends the answer back to whoever called the function.
   return marks / total * 100;
 }
 
-console.log(toPercent(45, 50));
-console.log(toPercent(30, 40));
+// Call (use) the function by writing its name with real values in brackets.
+console.log(toPercent(45, 50));   // 45 out of 50
+console.log(toPercent(30, 40));   // 30 out of 40: same recipe, different numbers
 ```
 
 </Run>
@@ -62,20 +70,26 @@ The two numbers in it, `0.5` and `10`, are the model's **parameters**. Later in 
 <Run title="A model as a function">
 
 ```python
+# A "model" is just a function: it takes an input and returns a prediction.
+# This one predicts a house price (in lakh) from its size (in square metres).
+# The numbers 0.5 and 10 are the model's rule: price = 0.5 * size + 10.
 def predict(size):
     return 0.5 * size + 10
 
-print(predict(60))
-print(predict(100))
+print(predict(60))    # prediction for a 60 sq m house
+print(predict(100))   # prediction for a 100 sq m house
 ```
 
 ```js
+// A "model" is just a function: it takes an input and returns a prediction.
+// This one predicts a house price (in lakh) from its size (in square metres).
+// The numbers 0.5 and 10 are the model's rule: price = 0.5 * size + 10.
 function predict(size) {
   return 0.5 * size + 10;
 }
 
-console.log(predict(60));
-console.log(predict(100));
+console.log(predict(60));    // prediction for a 60 sq m house
+console.log(predict(100));   // prediction for a 100 sq m house
 ```
 
 </Run>
@@ -85,28 +99,34 @@ console.log(predict(100));
 <Run title="if / else">
 
 ```python
+# A function that turns a score into a grade letter.
 def grade(score):
+    # Python checks these conditions from top to bottom and stops at the first true one.
     if score >= 90:
         return "A"
-    elif score >= 75:
+    elif score >= 75:      # elif = "otherwise, if ..."
         return "B"
-    else:
+    else:                  # else = "none of the above"
         return "C"
 
+# 95 -> A, 80 -> B, 40 -> C
 print(grade(95), grade(80), grade(40))
 ```
 
 ```js
+// A function that turns a score into a grade letter.
 function grade(score) {
+  // JavaScript checks these conditions from top to bottom and stops at the first true one.
   if (score >= 90) {
     return "A";
-  } else if (score >= 75) {
+  } else if (score >= 75) {    // else if = "otherwise, if ..."
     return "B";
-  } else {
+  } else {                     // else = "none of the above"
     return "C";
   }
 }
 
+// 95 -> A, 80 -> B, 40 -> C
 console.log(grade(95), grade(80), grade(40));
 ```
 
@@ -119,25 +139,39 @@ The first condition that is true wins, so the order matters.
 <Run title="Loop with a running total">
 
 ```python
+# The marks of 5 students.
 marks = [72, 85, 90, 64, 88]
 
-total = 0              # the accumulator starts empty
+# total is an "accumulator": a variable that collects a result as the loop runs.
+# It starts at 0 because nothing has been added yet.
+total = 0
+
+# A for loop repeats the indented lines once for every item in the list.
+# On each round, m holds the next mark.
 for m in marks:
-    total = total + m  # add each item
+    total = total + m  # add this mark to the running total
     print("added", m, "-> total is now", total)
 
+# This line is not indented, so it runs once, after the loop has finished.
 print("Final total:", total)
 ```
 
 ```js
+// The marks of 5 students.
 const marks = [72, 85, 90, 64, 88];
 
-let total = 0;              // the accumulator starts empty
+// total is an "accumulator": a variable that collects a result as the loop runs.
+// It starts at 0 because nothing has been added yet. We use let because it changes.
+let total = 0;
+
+// A for...of loop repeats the code in { } once for every item in the array.
+// On each round, m holds the next mark.
 for (const m of marks) {
-  total = total + m;        // add each item
+  total = total + m;   // add this mark to the running total
   console.log("added", m, "-> total is now", total);
 }
 
+// This line is after the loop, so it runs once, when the loop has finished.
 console.log("Final total:", total);
 ```
 
@@ -156,29 +190,35 @@ We have real sale prices for a few houses. Let's predict each one, and measure t
 <Run title="Measuring error">
 
 ```python
-sizes  = [50, 80, 120]
-actual = [38, 47, 75]
+# Two lists that line up: the house at position 0 is 50 sq m and sold for 38, and so on.
+sizes  = [50, 80, 120]   # house sizes (the input)
+actual = [38, 47, 75]    # the real prices (the answer we want to predict)
 
+# Our model from before: it guesses a price from a size.
 def predict(size):
     return 0.5 * size + 10
 
+# zip() walks through both lists together, giving one size and one real price per round.
 for size, price in zip(sizes, actual):
-    guess = predict(size)
-    error = abs(guess - price)
+    guess = predict(size)           # what the model thinks the price is
+    error = abs(guess - price)      # abs() drops the minus sign: how far off, either way
     print(f"size {size}: predicted {guess}, actual {price}, off by {error}")
 ```
 
 ```js
-const sizes  = [50, 80, 120];
-const actual = [38, 47, 75];
+// Two arrays that line up: the house at position 0 is 50 sq m and sold for 38, and so on.
+const sizes  = [50, 80, 120];   // house sizes (the input)
+const actual = [38, 47, 75];    // the real prices (the answer we want to predict)
 
+// Our model from before: it guesses a price from a size.
 function predict(size) {
   return 0.5 * size + 10;
 }
 
+// i is the position (0, 1, 2). We use it to read the same position from both arrays.
 for (let i = 0; i < sizes.length; i++) {
-  const guess = predict(sizes[i]);
-  const error = Math.abs(guess - actual[i]);
+  const guess = predict(sizes[i]);              // what the model thinks the price is
+  const error = Math.abs(guess - actual[i]);    // abs drops the minus sign: how far off, either way
   console.log(`size ${sizes[i]}: predicted ${guess}, actual ${actual[i]}, off by ${error}`);
 }
 ```

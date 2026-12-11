@@ -26,32 +26,44 @@ Here is a "model" that stores every training flat. Ask about a size it has seen 
 <Run title="Zero training error, and useless">
 
 ```python
+# Six flats to learn from (train) and three new flats to check against (test). Each is (size, rent).
 train = [(1065, 29800), (1390, 38500), (640, 22500), (1915, 36000), (745, 18300), (1475, 27800)]
 test  = [(1905, 40200), (1145, 32000), (1280, 26600)]
 
+# A model that just MEMORISES: it stores every training flat exactly as seen.
 memory = dict(train)
+# For a size it has never seen, it will fall back to the average training rent.
 average = sum(memory.values()) / len(memory)
 
+# predict(): answer from memory if this exact size was seen, else use the average.
 def predict(size):
     return memory.get(size, average)
 
+# mae(): the average error of predict() on a group of flats.
 def mae(rows):
     return sum(abs(rent - predict(size)) for size, rent in rows) / len(rows)
 
+# Perfect on the flats it memorised, poor on new ones. That gap is overfitting.
 print("error on training rows:", round(mae(train)))
 print("error on new rows:     ", round(mae(test)))
 ```
 
 ```js
+// Six flats to learn from (train) and three new flats to check against (test). Each is [size, rent].
 const train = [[1065, 29800], [1390, 38500], [640, 22500], [1915, 36000], [745, 18300], [1475, 27800]];
 const test = [[1905, 40200], [1145, 32000], [1280, 26600]];
 
+// A model that just MEMORISES: a Map stores every training flat exactly as seen.
 const memory = new Map(train);
+// For a size it has never seen, it will fall back to the average training rent.
 const average = train.reduce((s, [, rent]) => s + rent, 0) / train.length;
 
+// predict(): answer from memory if this exact size was seen (??), else use the average.
 const predict = (size) => memory.get(size) ?? average;
+// mae(): the average error of predict() on a group of flats.
 const mae = (rows) => rows.reduce((s, [size, rent]) => s + Math.abs(rent - predict(size)), 0) / rows.length;
 
+// Perfect on the flats it memorised, poor on new ones. That gap is overfitting.
 console.log("error on training rows:", Math.round(mae(train)));
 console.log("error on new rows:     ", Math.round(mae(test)));
 ```
@@ -67,27 +79,35 @@ A better idea: to price a flat, look at the **k flats closest in size** and aver
 <Run title="Predict from the nearest neighbours">
 
 ```python
+# The same training flats as (size, rent) pairs.
 train = [(1065, 29800), (1390, 38500), (640, 22500), (1915, 36000), (745, 18300), (1475, 27800)]
 
+# knn_predict(): find the k flats closest in size, then average their rents.
 def knn_predict(size, k):
+    # Sort all training flats by how close their size is to the new flat, then keep the first k.
     nearest = sorted(train, key=lambda flat: abs(flat[0] - size))[:k]
     print("  neighbours:", nearest)
     return sum(rent for s, rent in nearest) / k
 
+# k = 1 copies the single closest flat (like memorising). k = 3 averages three, which is smoother.
 for k in [1, 3]:
     print(f"k = {k}")
     print("  prediction for 1100 sq ft:", round(knn_predict(1100, k)))
 ```
 
 ```js
+// The same training flats as [size, rent] pairs.
 const train = [[1065, 29800], [1390, 38500], [640, 22500], [1915, 36000], [745, 18300], [1475, 27800]];
 
+// knnPredict(): find the k flats closest in size, then average their rents.
 function knnPredict(size, k) {
+  // Sort all training flats by how close their size is to the new flat, then keep the first k.
   const nearest = [...train].sort((a, b) => Math.abs(a[0] - size) - Math.abs(b[0] - size)).slice(0, k);
   console.log("  neighbours:", nearest);
   return nearest.reduce((s, [, rent]) => s + rent, 0) / k;
 }
 
+// k = 1 copies the single closest flat (like memorising). k = 3 averages three, which is smoother.
 for (const k of [1, 3]) {
   console.log(`k = ${k}`);
   console.log("  prediction for 1100 sq ft:", Math.round(knnPredict(1100, k)));

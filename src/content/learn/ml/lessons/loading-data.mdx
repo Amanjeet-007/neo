@@ -51,8 +51,10 @@ The first line is the **header**. Each line after it is one flat. To turn a line
 <Run title="CSV text to rows">
 
 ```python
-import csv, io
+import csv, io   # csv reads CSV text; io.StringIO lets us treat a string like a file
 
+# CSV = "comma-separated values": a table written as plain text.
+# The first line holds the column names. Every other line is one row.
 text = """area,size_sqft,bedrooms,furnished,rent
 Lakeview,1200,2,yes,30000
 Old Town,650,1,no,13000
@@ -60,12 +62,16 @@ Riverside,900,2,no,21000
 Hillside,1100,2,yes,24000
 Station Road,500,1,no,9500"""
 
+# DictReader turns each line into a dictionary: {column name: value}.
+# list() collects them all into one list of rows.
 rows = list(csv.DictReader(io.StringIO(text)))
 print(len(rows), "rows")
-print(rows[0])
+print(rows[0])   # the first row. Notice that every value is still text (a string)
 ```
 
 ```js
+// CSV = "comma-separated values": a table written as plain text.
+// The first line holds the column names. Every other line is one row.
 const text = `area,size_sqft,bedrooms,furnished,rent
 Lakeview,1200,2,yes,30000
 Old Town,650,1,no,13000
@@ -73,19 +79,22 @@ Riverside,900,2,no,21000
 Hillside,1100,2,yes,24000
 Station Road,500,1,no,9500`;
 
+// Split the text into lines. The first line is the header (column names).
 const lines = text.trim().split("\n");
 const header = lines[0].split(",");
+
+// Turn every other line into an object {column name: value}.
 const rows = lines.slice(1).map((line) => {
-  const cells = line.split(",");
-  const row = {};
+  const cells = line.split(",");       // the values in this line
+  const row = {};                      // an empty object we will fill in
   header.forEach((name, i) => {
-    row[name] = cells[i];
+    row[name] = cells[i];              // match column name i with value i
   });
   return row;
 });
 
 console.log(rows.length, "rows");
-console.log(rows[0]);
+console.log(rows[0]);   // the first row. Notice that every value is still text (a string)
 ```
 
 </Run>
@@ -104,22 +113,26 @@ Look at the output above: `'1200'` has quotes around it. A CSV is text, so **eve
 <Run title="Why we convert">
 
 ```python
+# These look like numbers, but the quotes make them text (strings).
 rents = ["30000", "13000", "9500"]
 
 print(max(rents))        # compares like words in a dictionary!
-print(rents[0] + rents[1])
+print(rents[0] + rents[1])   # + joins text together instead of adding
 
+# int() converts text into a whole number. Now maths works properly.
 numbers = [int(r) for r in rents]
 print(max(numbers))
 print(numbers[0] + numbers[1])
 ```
 
 ```js
+// These look like numbers, but the quotes make them text (strings).
 const rents = ["30000", "13000", "9500"];
 
 console.log([...rents].sort().at(-1)); // compares like words in a dictionary!
-console.log(rents[0] + rents[1]);
+console.log(rents[0] + rents[1]);      // + joins text together instead of adding
 
+// Number() converts text into a number. Now maths works properly.
 const numbers = rents.map(Number);
 console.log(Math.max(...numbers));
 console.log(numbers[0] + numbers[1]);
@@ -134,41 +147,51 @@ console.log(numbers[0] + numbers[1]);
 ```python
 import csv, io
 
+# The same kind of CSV text as before, with 3 rows.
 text = """area,size_sqft,bedrooms,furnished,rent
 Lakeview,1200,2,yes,30000
 Old Town,650,1,no,13000
 Riverside,900,2,no,21000"""
 
-rows = list(csv.DictReader(io.StringIO(text)))
+rows = list(csv.DictReader(io.StringIO(text)))   # every value starts as text
+
+# Convert the columns that are really numbers. We keep "area" and "furnished" as text.
 for row in rows:
     row["size_sqft"] = int(row["size_sqft"])
     row["bedrooms"] = int(row["bedrooms"])
     row["rent"] = int(row["rent"])
 
-print(rows[0])
+print(rows[0])   # the numbers are now numbers (no quotes)
+# Now we can do maths on a column, for example add up all the rents.
 print("Total rent:", sum(row["rent"] for row in rows))
 ```
 
 ```js
+// The same kind of CSV text as before, with 3 rows.
 const text = `area,size_sqft,bedrooms,furnished,rent
 Lakeview,1200,2,yes,30000
 Old Town,650,1,no,13000
 Riverside,900,2,no,21000`;
 
+// Read the CSV into rows (same idea as before, written a bit shorter).
+// [headerLine, ...lines] takes the first line as headerLine and the rest as lines.
 const [headerLine, ...lines] = text.trim().split("\n");
 const header = headerLine.split(",");
 const rows = lines.map((line) => {
   const cells = line.split(",");
+  // Pair each column name with its value, then build an object from the pairs.
   return Object.fromEntries(header.map((name, i) => [name, cells[i]]));
 });
 
+// Convert the columns that are really numbers. We keep "area" and "furnished" as text.
 for (const row of rows) {
   row.size_sqft = Number(row.size_sqft);
   row.bedrooms = Number(row.bedrooms);
   row.rent = Number(row.rent);
 }
 
-console.log(rows[0]);
+console.log(rows[0]);   // the numbers are now numbers (no quotes)
+// Now we can do maths on a column, for example add up all the rents.
 console.log("Total rent:", rows.reduce((sum, row) => sum + row.rent, 0));
 ```
 
@@ -181,6 +204,7 @@ Once the data is loaded, two moves cover most of what you'll do: **take one colu
 <Run title="Select and filter">
 
 ```python
+# Rows that are already loaded and converted (numbers are real numbers).
 rows = [
     {"area": "Lakeview",  "size_sqft": 1200, "furnished": "yes", "rent": 30000},
     {"area": "Old Town",  "size_sqft": 650,  "furnished": "no",  "rent": 13000},
@@ -188,14 +212,17 @@ rows = [
     {"area": "Hillside",  "size_sqft": 1100, "furnished": "yes", "rent": 24000},
 ]
 
-rents = [row["rent"] for row in rows]                     # one column
-furnished = [row for row in rows if row["furnished"] == "yes"]  # some rows
+# Select = pick one COLUMN: take the "rent" value from every row.
+rents = [row["rent"] for row in rows]
+# Filter = pick some ROWS: keep only rows where furnished is "yes".
+furnished = [row for row in rows if row["furnished"] == "yes"]
 
 print("Rents:", rents)
 print("Furnished:", [row["area"] for row in furnished])
 ```
 
 ```js
+// Rows that are already loaded and converted (numbers are real numbers).
 const rows = [
   { area: "Lakeview",  size_sqft: 1200, furnished: "yes", rent: 30000 },
   { area: "Old Town",  size_sqft: 650,  furnished: "no",  rent: 13000 },
@@ -203,8 +230,10 @@ const rows = [
   { area: "Hillside",  size_sqft: 1100, furnished: "yes", rent: 24000 },
 ];
 
-const rents = rows.map((row) => row.rent);                       // one column
-const furnished = rows.filter((row) => row.furnished === "yes"); // some rows
+// Select = pick one COLUMN: take the "rent" value from every row.
+const rents = rows.map((row) => row.rent);
+// Filter = pick some ROWS: keep only rows where furnished is "yes".
+const furnished = rows.filter((row) => row.furnished === "yes");
 
 console.log("Rents:", rents);
 console.log("Furnished:", furnished.map((row) => row.area));
@@ -222,8 +251,9 @@ Real projects in Python use **pandas**, a library built for tables. It reads the
 
 ```python
 import io
-import pandas as pd
+import pandas as pd   # pandas: the standard library for working with tables of data
 
+# The same CSV text as before.
 text = """area,size_sqft,bedrooms,furnished,rent
 Lakeview,1200,2,yes,30000
 Old Town,650,1,no,13000
@@ -231,6 +261,7 @@ Riverside,900,2,no,21000
 Hillside,1100,2,yes,24000
 Station Road,500,1,no,9500"""
 
+# read_csv() loads the table AND converts number columns to numbers for you.
 df = pd.read_csv(io.StringIO(text))   # df = "data frame", a table
 print(df.shape)                      # (rows, columns)
 print(df.dtypes)                     # the type of each column

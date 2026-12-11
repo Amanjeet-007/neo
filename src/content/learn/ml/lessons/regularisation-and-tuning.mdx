@@ -36,13 +36,18 @@ A curve with seven weights, fitted to just eight noisy points. Watch the three c
 <Run title="Training error, validation error and weight size">
 
 ```python
+# A tiny dataset of (x, y) points. We will fit a wiggly 6th-degree curve through it.
+# train is for learning, valid (validation) is for checking on points the model has not seen.
 train = [(-1.0, 0.96), (-0.75, 0.80), (-0.5, 0.62), (-0.25, 0.02),
          (0.25, -0.12), (0.5, 0.37), (0.75, 0.46), (1.0, 1.09)]
 valid = [(-0.9, 0.90), (-0.6, 0.57), (-0.1, 0.01), (0.1, -0.05), (0.6, 0.32), (0.9, 0.89)]
 
+# features(): turn x into [1, x, x^2, ..., x^6]. A model that is linear in these features can draw a curve.
 def features(x):
     return [x ** p for p in range(7)]  # 1, x, x^2 ... x^6
 
+# solve(A, b): solve the linear equations A * w = b with Gaussian elimination.
+# You do not need to follow this maths. It is just the tool that finds the best weights directly.
 def solve(A, b):
     n = len(b)
     M = [row + [v] for row, v in zip(A, b)]
@@ -55,15 +60,19 @@ def solve(A, b):
                 M[r] = [a - f * p for a, p in zip(M[r], M[c])]
     return [M[i][n] / M[i][i] for i in range(n)]
 
+# fit(lam): find the best weights for the training points.
+# lam (lambda) is the regularisation strength: a penalty on big weights (the bias, i = 0, is not penalised).
 def fit(lam):
     X = [features(x) for x, _ in train]
     A = [[sum(r[i] * r[j] for r in X) + (lam if i == j and i > 0 else 0) for j in range(7)] for i in range(7)]
     b = [sum(r[i] * y for r, (_, y) in zip(X, train)) for i in range(7)]
     return solve(A, b)
 
+# error(): the average squared miss of the curve with weights w on some points.
 def error(w, data):
     return sum((sum(a * f for a, f in zip(w, features(x))) - y) ** 2 for x, y in data) / len(data)
 
+# Try stronger and stronger penalties, and watch the training error, validation error and weight size.
 print("lambda   train    validation   biggest weight")
 for lam in [0, 0.001, 0.01, 0.1, 1, 10]:
     w = fit(lam)
@@ -71,12 +80,17 @@ for lam in [0, 0.001, 0.01, 0.1, 1, 10]:
 ```
 
 ```js
+// A tiny dataset of [x, y] points. We will fit a wiggly 6th-degree curve through it.
+// train is for learning, valid (validation) is for checking on points the model has not seen.
 const train = [[-1.0, 0.96], [-0.75, 0.8], [-0.5, 0.62], [-0.25, 0.02],
                [0.25, -0.12], [0.5, 0.37], [0.75, 0.46], [1.0, 1.09]];
 const valid = [[-0.9, 0.9], [-0.6, 0.57], [-0.1, 0.01], [0.1, -0.05], [0.6, 0.32], [0.9, 0.89]];
 
+// features(): turn x into [1, x, x^2, ..., x^6]. A model that is linear in these features can draw a curve.
 const features = (x) => [0, 1, 2, 3, 4, 5, 6].map((p) => x ** p); // 1, x, x^2 ... x^6
 
+// solve(A, b): solve the linear equations A * w = b with Gaussian elimination.
+// You do not need to follow this maths. It is just the tool that finds the best weights directly.
 function solve(A, b) {
   const n = b.length;
   const M = A.map((row, i) => [...row, b[i]]);
@@ -93,6 +107,8 @@ function solve(A, b) {
   return M.map((row, i) => row[n] / row[i]);
 }
 
+// fit(lam): find the best weights for the training points.
+// lam (lambda) is the regularisation strength: a penalty on big weights (the bias, i = 0, is not penalised).
 function fit(lam) {
   const X = train.map(([x]) => features(x));
   const A = X[0].map((_, i) => X[0].map((_, j) => X.reduce((s, r) => s + r[i] * r[j], 0) + (i === j && i > 0 ? lam : 0)));
@@ -100,9 +116,11 @@ function fit(lam) {
   return solve(A, b);
 }
 
+// error(): the average squared miss of the curve with weights w on some points.
 const error = (w, data) =>
   data.reduce((s, [x, y]) => s + (features(x).reduce((t, f, i) => t + f * w[i], 0) - y) ** 2, 0) / data.length;
 
+// Try stronger and stronger penalties, and watch the training error, validation error and weight size.
 console.log("lambda   train    validation   biggest weight");
 for (const lam of [0, 0.001, 0.01, 0.1, 1, 10]) {
   const w = fit(lam);
@@ -133,16 +151,22 @@ scikit-learn does the loop for you:
 <Run title="Grid search with cross-validation">
 
 ```python
+# load_iris: a classic small dataset of flowers (4 measurements each, 3 species).
+# GridSearchCV tries every setting in a grid, using cross-validation to score each one.
 from sklearn.datasets import load_iris
 from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 
+# X = the measurements, y = the species.
 X, y = load_iris(return_X_y=True)
+# Keep a test set aside. The search only ever sees the training part.
 X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)
 
+# Try 6 values for k (n_neighbors) of the nearest-neighbour model. cv=5 means 5-fold cross-validation for each.
 search = GridSearchCV(KNeighborsClassifier(), {"n_neighbors": [1, 3, 5, 9, 15, 25]}, cv=5)
 search.fit(X_train, y_train)
 
+# The best k found, its cross-validation score, and the final score on the untouched test set.
 print("best setting:", search.best_params_)
 print(f"cross-validation score: {search.best_score_:.0%}")
 print(f"test score:             {search.score(X_test, y_test):.0%}")

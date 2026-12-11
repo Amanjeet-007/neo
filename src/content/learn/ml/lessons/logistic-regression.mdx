@@ -48,16 +48,20 @@ First compute a score, exactly like linear regression: `z = w × x + b`. The sco
 ```python
 import math
 
+# sigmoid squashes any number (a 'score') into a probability between 0 and 1.
 def sigmoid(z):
     return 1 / (1 + math.exp(-z))
 
+# A very negative score gives close to 0, a score of 0 gives exactly 0.5, a very positive score gives close to 1.
 for z in [-4, -2, 0, 2, 4]:
     print(f"score {z:>2}  ->  probability {sigmoid(z):.3f}")
 ```
 
 ```js
+// sigmoid squashes any number (a 'score') into a probability between 0 and 1.
 const sigmoid = (z) => 1 / (1 + Math.exp(-z));
 
+// A very negative score gives close to 0, a score of 0 gives exactly 0.5, a very positive score gives close to 1.
 for (const z of [-4, -2, 0, 2, 4]) {
   console.log(`score ${String(z).padStart(2)}  ->  probability ${sigmoid(z).toFixed(3)}`);
 }
@@ -81,41 +85,57 @@ slope for b = average of (error)
 ```python
 import math
 
+# Past students: hours studied, and whether they passed (1) or not (0).
 hours  = [1, 2, 3, 4, 5, 6, 7, 8]
 passed = [0, 0, 0, 1, 0, 1, 1, 1]
 
+# sigmoid: turns a score into a probability.
 def sigmoid(z):
     return 1 / (1 + math.exp(-z))
 
+# Start with w = 0 and b = 0, so every probability begins at 50%.
 w, b = 0.0, 0.0
 n = len(hours)
+# Training loop (gradient descent): 5000 small adjustments.
 for step in range(5000):
+    # error = predicted probability minus the real answer (0 or 1).
     errors = [sigmoid(w * x + b) - y for x, y in zip(hours, passed)]
+    # Nudge w and b against the loss slope. 0.1 = the learning rate.
     w -= 0.1 * sum(e * x for e, x in zip(errors, hours)) / n
     b -= 0.1 * sum(errors) / n
 
+# The trained model: the chance of passing for several study times.
 for x in [2, 4, 5, 7]:
     print(f"{x} hours  ->  {sigmoid(w * x + b):.0%} chance of passing")
+# The 50% point is where w * x + b = 0, so x = -b / w.
 print(f"50% point: {-b / w:.1f} hours")
 ```
 
 ```js
+// Past students: hours studied, and whether they passed (1) or not (0).
 const hours = [1, 2, 3, 4, 5, 6, 7, 8];
 const passed = [0, 0, 0, 1, 0, 1, 1, 1];
+// sigmoid: turns a score into a probability.
 const sigmoid = (z) => 1 / (1 + Math.exp(-z));
 
+// Start with w = 0 and b = 0, so every probability begins at 50%.
 let w = 0;
 let b = 0;
 const n = hours.length;
+// Training loop (gradient descent): 5000 small adjustments.
 for (let step = 0; step < 5000; step++) {
+  // error = predicted probability minus the real answer (0 or 1).
   const errors = hours.map((x, i) => sigmoid(w * x + b) - passed[i]);
+  // Nudge w and b against the loss slope. 0.1 = the learning rate.
   w -= (0.1 * errors.reduce((s, e, i) => s + e * hours[i], 0)) / n;
   b -= (0.1 * errors.reduce((s, e) => s + e, 0)) / n;
 }
 
+// The trained model: the chance of passing for several study times.
 for (const x of [2, 4, 5, 7]) {
   console.log(`${x} hours  ->  ${Math.round(sigmoid(w * x + b) * 100)}% chance of passing`);
 }
+// The 50% point is where w * x + b = 0, so x = -b / w.
 console.log(`50% point: ${(-b / w).toFixed(1)} hours`);
 ```
 

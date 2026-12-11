@@ -22,22 +22,42 @@ A variable is a label you stick on a value. You create one with `=`.
 <Run title="Variables">
 
 ```python
+# Text goes between quotes. We keep the city name in a variable called city.
 city = "Pune"
+
+# A number with a decimal point (called a float).
 temperature = 31.5
+
+# True or False (called a boolean). Handy for yes/no questions.
 is_raining = False
+
+# A whole number (called an integer).
 students = 42
 
+# print() can show several values at once, separated by spaces.
 print(city, temperature, is_raining, students)
+
+# type() tells you what kind of value a variable holds.
 print(type(temperature))
 ```
 
 ```js
+// Text goes between quotes. We keep the city name in a variable called city.
 const city = "Pune";
+
+// A number with a decimal point.
 const temperature = 31.5;
+
+// true or false (called a boolean). Handy for yes/no questions.
 const isRaining = false;
+
+// A whole number. We use let (not const) because a count like this can change later.
 let students = 42;
 
+// console.log() can show several values at once, separated by spaces.
 console.log(city, temperature, isRaining, students);
+
+// typeof tells you what kind of value a variable holds.
 console.log(typeof temperature);
 ```
 
@@ -62,23 +82,33 @@ JavaScript names usually use **camelCase** (`isRaining`). Python uses **snake_ca
 <Run title="Maths">
 
 ```python
-marks = 78
-total = 100
+marks = 78      # marks the student scored
+total = 100     # marks the exam was out of
+
+# Divide to get a fraction (0.78), then multiply by 100 to get a percentage.
 percent = marks / total * 100
 print("Percent:", percent)
 
-print("7 // 2 =", 7 // 2)   # whole-number division (drops the decimal)
+# // is "floor division": divide, then throw away the decimal part.
+print("7 // 2 =", 7 // 2)   # 3, not 3.5
+
+# round(number, 1) keeps just 1 digit after the decimal point.
 print("round(2.567, 1) =", round(2.567, 1))
 ```
 
 ```js
-const marks = 78;
-const total = 100;
+const marks = 78;      // marks the student scored
+const total = 100;     // marks the exam was out of
+
+// Divide to get a fraction (0.78), then multiply by 100 to get a percentage.
 const percent = marks / total * 100;
 console.log("Percent:", percent);
 
-console.log("Math.floor(7 / 2) =", Math.floor(7 / 2)); // drop the decimal
-console.log("(2.567).toFixed(1) =", (2.567).toFixed(1));  // note: gives a string
+// JavaScript has no // operator. Math.floor() rounds down, which drops the decimal.
+console.log("Math.floor(7 / 2) =", Math.floor(7 / 2));   // 3, not 3.5
+
+// toFixed(1) keeps 1 digit after the decimal point. Note: it gives text, not a number.
+console.log("(2.567).toFixed(1) =", (2.567).toFixed(1));
 ```
 
 </Run>
@@ -90,26 +120,32 @@ A dataset is mostly a lot of numbers that belong together, like the marks of a w
 <Run title="Lists and indexes">
 
 ```python
+# A list keeps many values in one variable. These are 5 students' marks.
 marks = [72, 85, 90, 64, 88]
 
+# An index is a position. Counting starts at 0, not 1.
 print(marks[0])      # first item: index 0
 print(marks[2])      # third item
-print(marks[-1])     # last item
-print(len(marks))    # how many items
+print(marks[-1])     # a negative index counts from the end: -1 is the last item
+print(len(marks))    # len() = how many items are in the list
 
-marks.append(95)     # add to the end
+# append() adds a new item at the end. The list changes itself.
+marks.append(95)     # a sixth student's marks
 print(marks)
 ```
 
 ```js
+// An array keeps many values in one variable. These are 5 students' marks.
 const marks = [72, 85, 90, 64, 88];
 
-console.log(marks[0]);              // first item: index 0
-console.log(marks[2]);              // third item
-console.log(marks[marks.length - 1]); // last item
-console.log(marks.length);          // how many items
+// An index is a position. Counting starts at 0, not 1.
+console.log(marks[0]);                // first item: index 0
+console.log(marks[2]);                // third item
+console.log(marks[marks.length - 1]); // last item: length is 5, so the last index is 4
+console.log(marks.length);            // .length = how many items are in the array
 
-marks.push(95);                     // add to the end
+// push() adds a new item at the end. The array changes itself.
+marks.push(95);                       // a sixth student's marks
 console.log(marks);
 ```
 
@@ -126,26 +162,35 @@ These four come up in almost every ML program.
 <Run title="Summary numbers">
 
 ```python
+# The marks of 5 students. We will summarise them with a few numbers.
 marks = [72, 85, 90, 64, 88]
 
+# sum() adds up every item in the list.
 total = sum(marks)
+
+# The average is the total divided by how many items there are.
 average = total / len(marks)
 
 print("Total:", total)
-print("Lowest:", min(marks))
-print("Highest:", max(marks))
+print("Lowest:", min(marks))     # min() = smallest item
+print("Highest:", max(marks))    # max() = largest item
 print("Average:", average)
 ```
 
 ```js
+// The marks of 5 students. We will summarise them with a few numbers.
 const marks = [72, 85, 90, 64, 88];
 
+// JavaScript has no sum(). reduce() walks through the array keeping a running total:
+// it starts at 0 and adds each mark m to it.
 const total = marks.reduce((sum, m) => sum + m, 0);
+
+// The average is the total divided by how many items there are.
 const average = total / marks.length;
 
 console.log("Total:", total);
-console.log("Lowest:", Math.min(...marks));
-console.log("Highest:", Math.max(...marks));
+console.log("Lowest:", Math.min(...marks));    // the ... passes each item to Math.min
+console.log("Highest:", Math.max(...marks));   // the largest item
 console.log("Average:", average);
 ```
 

@@ -7,6 +7,7 @@ Press **Run** to see the finished project. Then you will build it yourself in th
 ```python
 import math
 
+# Each row is (size_sqft, bedrooms, furnished 1/0, rent). The columns are numbered 0, 1, 2, 3.
 data = [  # size_sqft, bedrooms, furnished, rent
     (1065, 2, 1, 29800), (1390, 3, 1, 38500), (640, 1, 0, 22500), (1905, 4, 0, 40200),
     (1915, 4, 0, 36000), (1710, 4, 0, 37300), (1400, 3, 0, 34500), (1895, 4, 1, 39500),
@@ -15,29 +16,41 @@ data = [  # size_sqft, bedrooms, furnished, rent
     (1850, 4, 0, 36800), (615, 1, 1, 19600),  (735, 2, 1, 23800), (1280, 3, 0, 26600),
     (760, 2, 0, 23800),  (885, 2, 1, 25300),  (1575, 3, 1, 40300), (1680, 4, 1, 41400),
 ]
+# 3 of every 4 flats train the model. Every 4th flat is kept for the final test.
 train = [row for i, row in enumerate(data) if i % 4 != 3]
 test  = [row for i, row in enumerate(data) if i % 4 == 3]
 
+# evaluate(): build a nearest-neighbour model from the chosen feature columns and return its average test error.
+# k = how many neighbours to average.
+# scale = squash every feature to 0-1, so a big-number feature (size) does not drown out a small one.
 def evaluate(columns, k=3, scale=True):
+    # X = only the chosen feature columns, for the training flats.
     X = [[row[c] for c in columns] for row in train]
+    # The smallest and largest value of each column, needed for scaling.
     lows  = [min(col) for col in zip(*X)]
     highs = [max(col) for col in zip(*X)]
 
+    # prepare(): scale one flat's features to 0-1 using the training min and max.
     def prepare(v):
         if not scale:
             return v
         return [(x - lo) / (hi - lo) for x, lo, hi in zip(v, lows, highs)]
 
+    # known = the training flats as (prepared features, rent).
     known = [(prepare(x), row[3]) for x, row in zip(X, train)]
 
+    # predict(): find the k known flats closest to v (math.dist = straight-line distance) and average their rents.
     def predict(v):
         nearest = sorted(known, key=lambda item: math.dist(item[0], v))[:k]
         return sum(rent for _, rent in nearest) / k
 
+    # The model's average error on the test flats (column 3 is the real rent).
     return sum(abs(row[3] - predict(prepare([row[c] for c in columns]))) for row in test) / len(test)
 
+# Baseline: always guess the average training rent. Any real model must beat this.
 average = sum(row[3] for row in train) / len(train)
 print("baseline (guess the average):", round(sum(abs(r[3] - average) for r in test) / len(test)))
+# Try different feature sets. Scaling should help when features have very different sizes.
 print("size:                        ", round(evaluate([0])))
 print("size + furnished, not scaled:", round(evaluate([0, 2], scale=False)))
 print("size + furnished, scaled:    ", round(evaluate([0, 2])))
@@ -45,6 +58,7 @@ print("size + bedrooms, scaled:     ", round(evaluate([0, 1])))
 ```
 
 ```js
+// Each row is [size_sqft, bedrooms, furnished 1/0, rent]. The columns are numbered 0, 1, 2, 3.
 const data = [ // size_sqft, bedrooms, furnished, rent
   [1065, 2, 1, 29800], [1390, 3, 1, 38500], [640, 1, 0, 22500], [1905, 4, 0, 40200],
   [1915, 4, 0, 36000], [1710, 4, 0, 37300], [1400, 3, 0, 34500], [1895, 4, 1, 39500],
@@ -53,29 +67,43 @@ const data = [ // size_sqft, bedrooms, furnished, rent
   [1850, 4, 0, 36800], [615, 1, 1, 19600],  [735, 2, 1, 23800], [1280, 3, 0, 26600],
   [760, 2, 0, 23800],  [885, 2, 1, 25300],  [1575, 3, 1, 40300], [1680, 4, 1, 41400],
 ];
+// 3 of every 4 flats train the model. Every 4th flat is kept for the final test.
 const train = data.filter((_, i) => i % 4 !== 3);
 const test = data.filter((_, i) => i % 4 === 3);
+// mean(): the average of a list of numbers.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+// dist(): straight-line distance between two points a and b.
 const dist = (a, b) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0));
 
+// evaluate(): build a nearest-neighbour model from the chosen feature columns and return its average test error.
+// k = how many neighbours to average.
+// scale = squash every feature to 0-1, so a big-number feature (size) does not drown out a small one.
 function evaluate(columns, k = 3, scale = true) {
+  // X = only the chosen feature columns, for the training flats.
   const X = train.map((row) => columns.map((c) => row[c]));
+  // The smallest and largest value of each column, needed for scaling.
   const lows = columns.map((_, j) => Math.min(...X.map((x) => x[j])));
   const highs = columns.map((_, j) => Math.max(...X.map((x) => x[j])));
+  // prepare(): scale one flat's features to 0-1 using the training min and max.
   const prepare = (v) => (scale ? v.map((x, j) => (x - lows[j]) / (highs[j] - lows[j])) : v);
 
+  // known = the training flats as [prepared features, rent].
   const known = X.map((x, i) => [prepare(x), train[i][3]]);
 
+  // predict(): find the k known flats closest to v and average their rents.
   const predict = (v) => {
     const nearest = [...known].sort((a, b) => dist(a[0], v) - dist(b[0], v)).slice(0, k);
     return mean(nearest.map(([, rent]) => rent));
   };
 
+  // The model's average error on the test flats (column 3 is the real rent).
   return mean(test.map((row) => Math.abs(row[3] - predict(prepare(columns.map((c) => row[c]))))));
 }
 
+// Baseline: always guess the average training rent. Any real model must beat this.
 const average = mean(train.map((row) => row[3]));
 console.log("baseline (guess the average):", Math.round(mean(test.map((r) => Math.abs(r[3] - average)))));
+// Try different feature sets. Scaling should help when features have very different sizes.
 console.log("size:                        ", Math.round(evaluate([0])));
 console.log("size + furnished, not scaled:", Math.round(evaluate([0, 2], 3, false)));
 console.log("size + furnished, scaled:    ", Math.round(evaluate([0, 2])));

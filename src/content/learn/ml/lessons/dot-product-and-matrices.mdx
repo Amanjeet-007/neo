@@ -42,25 +42,32 @@ For `a = [2, 6]` and `b = [6, 3]`: 2 × 6 = 12, 6 × 3 = 18, and 12 + 18 = **30*
 <Run title="Dot product">
 
 ```python
+# Two vectors of the same length.
 a = [2, 6]
 b = [6, 3]
 
+# Dot product: multiply the matching pairs, then add all the results.
+# 2*6 + 6*3 = 12 + 18 = 30. total collects that sum as the loop runs.
 total = 0
-for x, y in zip(a, b):
-    total += x * y
+for x, y in zip(a, b):     # x comes from a, y from b, at the same position
+    total += x * y         # += means "add to total"
 print("a · b =", total)
 
+# NumPy has a ready-made dot product.
 import numpy as np
 print("with NumPy:", np.dot(a, b))
 ```
 
 ```js
+// Two vectors of the same length.
 const a = [2, 6];
 const b = [6, 3];
 
+// Dot product: multiply the matching pairs, then add all the results.
+// 2*6 + 6*3 = 12 + 18 = 30. total collects that sum as the loop runs.
 let total = 0;
-for (let i = 0; i < a.length; i++) {
-  total += a[i] * b[i];
+for (let i = 0; i < a.length; i++) {   // i is the position in both arrays
+  total += a[i] * b[i];                // += means "add to total"
 }
 console.log("a · b =", total);
 ```
@@ -133,24 +140,37 @@ Riya and Ravi have **the same taste**: both love action and hardly care for roma
 ```python
 import math
 
+# dot(): multiply matching pairs and add them up (the dot product from before).
 def dot(a, b):
     return sum(x * y for x, y in zip(a, b))
 
+# cosine(): the dot product divided by both vectors' lengths.
+# dot(a, a) is the length squared, so math.sqrt(...) gives the length.
 def cosine(a, b):
     return dot(a, b) / (math.sqrt(dot(a, a)) * math.sqrt(dot(b, b)))
 
+# Each person's taste is [how much they like action, how much they like romance].
 riya = [5, 1]
 friends = {"Ravi": [10, 2], "Sam": [4, 2], "Tara": [1, 5]}
+
+# The closer the result is to 1, the more the two tastes point the same way.
 for name, taste in friends.items():
     print(name, round(cosine(riya, taste), 2))
 ```
 
 ```js
+// dot(): multiply matching pairs and add them up (the dot product from before).
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
+
+// cosine(): the dot product divided by both vectors' lengths.
+// dot(a, a) is the length squared, so Math.sqrt(...) gives the length.
 const cosine = (a, b) => dot(a, b) / (Math.sqrt(dot(a, a)) * Math.sqrt(dot(b, b)));
 
+// Each person's taste is [how much they like action, how much they like romance].
 const riya = [5, 1];
 const friends = { Ravi: [10, 2], Sam: [4, 2], Tara: [1, 5] };
+
+// The closer the result is to 1, the more the two tastes point the same way.
 for (const [name, taste] of Object.entries(friends)) {
   console.log(name, Number(cosine(riya, taste).toFixed(2)));
 }
@@ -170,36 +190,48 @@ To predict all the prices at once, take the dot product of **every row** with th
 <Run title="Predict every house at once">
 
 ```python
+# A matrix: one row per house, one column per feature.
+# The columns are [size (in 100 m²), rooms, age in years].
 houses = [
     [1.2, 3, 10],   # 120 m², 3 rooms, 10 years old
     [0.8, 2, 25],
     [2.0, 4, 2],
 ]
+# One weight per feature: how much each feature adds to (or takes off) the price.
+# Bigger size adds 30, each room adds 5, each year of age takes off 1.
 weights = [30, 5, -1]
 
 def dot(a, b):
     return sum(x * y for x, y in zip(a, b))
 
+# One prediction per house: the dot product of that house's row with the weights.
 print([round(dot(row, weights), 2) for row in houses])
 
+# NumPy does all rows at once with the @ operator (matrix times vector).
 import numpy as np
 X = np.array(houses)
-print("shape:", X.shape)
+print("shape:", X.shape)    # (rows, columns) = (3, 3)
 print("with NumPy:", X @ np.array(weights))
 ```
 
 ```js
+// A matrix: one row per house, one column per feature.
+// The columns are [size (in 100 m²), rooms, age in years].
 const houses = [
   [1.2, 3, 10], // 120 m², 3 rooms, 10 years old
   [0.8, 2, 25],
   [2.0, 4, 2],
 ];
+// One weight per feature: how much each feature adds to (or takes off) the price.
+// Bigger size adds 30, each room adds 5, each year of age takes off 1.
 const weights = [30, 5, -1];
 
+// dot(): multiply matching pairs and add them up.
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
 
+// One prediction per house: the dot product of that house's row with the weights.
 console.log(houses.map((row) => Number(dot(row, weights).toFixed(2))));
-console.log("shape:", houses.length, "×", houses[0].length);
+console.log("shape:", houses.length, "×", houses[0].length);   // rows × columns
 ```
 
 </Run>

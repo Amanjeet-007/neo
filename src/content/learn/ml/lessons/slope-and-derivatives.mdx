@@ -69,21 +69,33 @@ The slope at one exact point is called the **derivative**. You don't need calcul
 <Run title="Measure the slope anywhere">
 
 ```python
+# f(x) is the "error" of our model when its setting is x. It is lowest at x = 3.
 def f(x):
     return (x - 3) ** 2
 
+# slope_at() measures how steep f is at a point x.
+# Idea: take a tiny step h to the right and a tiny step to the left, see how much f changed,
+# and divide by the width of the gap (2 * h). h is tiny, so this is almost exact.
 def slope_at(x, h=0.0001):
     return (f(x + h) - f(x - h)) / (2 * h)
 
+# Print the error and the slope at several points.
+# A negative slope means "going down to the right"; positive means "going up".
 for x in [0, 1, 2, 3, 4, 5]:
     print(f"x = {x}   error = {f(x):>2}   slope = {slope_at(x):+.2f}")
 ```
 
 ```js
+// f(x) is the "error" of our model when its setting is x. It is lowest at x = 3.
 const f = (x) => (x - 3) ** 2;
 
+// slopeAt() measures how steep f is at a point x.
+// Idea: take a tiny step h to the right and a tiny step to the left, see how much f changed,
+// and divide by the width of the gap (2 * h). h is tiny, so this is almost exact.
 const slopeAt = (x, h = 0.0001) => (f(x + h) - f(x - h)) / (2 * h);
 
+// Print the error and the slope at several points.
+// A negative slope means "going down to the right"; positive means "going up".
 for (const x of [0, 1, 2, 3, 4, 5]) {
   const s = slopeAt(x);
   console.log(`x = ${x}   error = ${String(f(x)).padStart(2)}   slope = ${s >= 0 ? "+" : ""}${s.toFixed(2)}`);
@@ -108,28 +120,36 @@ If the slope is negative, subtracting it moves `x` **right**; if it's positive, 
 <Run title="Gradient descent">
 
 ```python
+# The same error function and slope measurer as before.
 def f(x):
     return (x - 3) ** 2
 
 def slope_at(x, h=0.0001):
     return (f(x + h) - f(x - h)) / (2 * h)
 
-x = 0.0
-learning_rate = 0.1
+x = 0.0               # our starting guess for the best setting
+learning_rate = 0.1   # how big each step is (too big and we overshoot, too small and it is slow)
+
+# Repeat 20 times: look at the slope, then step the OPPOSITE way (downhill).
 for step in range(1, 21):
     x = x - learning_rate * slope_at(x)
+    # Only print the first 5 steps, and then every 5th step, to keep the output short.
     if step <= 5 or step % 5 == 0:
         print(f"step {step:>2}:  x = {x:.4f}   error = {f(x):.4f}")
 ```
 
 ```js
+// The same error function and slope measurer as before.
 const f = (x) => (x - 3) ** 2;
 const slopeAt = (x, h = 0.0001) => (f(x + h) - f(x - h)) / (2 * h);
 
-let x = 0;
-const learningRate = 0.1;
+let x = 0;                  // our starting guess for the best setting
+const learningRate = 0.1;   // how big each step is (too big and we overshoot, too small and it is slow)
+
+// Repeat 20 times: look at the slope, then step the OPPOSITE way (downhill).
 for (let step = 1; step <= 20; step++) {
   x = x - learningRate * slopeAt(x);
+  // Only print the first 5 steps, and then every 5th step, to keep the output short.
   if (step <= 5 || step % 5 === 0) {
     console.log(`step ${String(step).padStart(2)}:  x = ${x.toFixed(4)}   error = ${f(x).toFixed(4)}`);
   }

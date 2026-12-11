@@ -16,6 +16,7 @@ All the examples use these 10 clean listings:
 <Run title="The data">
 
 ```python
+# The dataset: one dictionary per rental listing (a row), with 4 facts (columns) each.
 listings = [
     {"area": "Lakeview",     "size_sqft": 1200, "furnished": "yes", "rent": 30000},
     {"area": "Old Town",     "size_sqft": 650,  "furnished": "no",  "rent": 13000},
@@ -28,10 +29,12 @@ listings = [
     {"area": "Hillside",     "size_sqft": 750,  "furnished": "no",  "rent": 15500},
     {"area": "Station Road", "size_sqft": 850,  "furnished": "no",  "rent": 13500},
 ]
+# How many rows, and which columns do we have?
 print(len(listings), "listings,", len(listings[0]), "columns:", list(listings[0]))
 ```
 
 ```js
+// The dataset: one object per rental listing (a row), with 4 facts (columns) each.
 const listings = [
   { area: "Lakeview",     size_sqft: 1200, furnished: "yes", rent: 30000 },
   { area: "Old Town",     size_sqft: 650,  furnished: "no",  rent: 13000 },
@@ -44,6 +47,7 @@ const listings = [
   { area: "Hillside",     size_sqft: 750,  furnished: "no",  rent: 15500 },
   { area: "Station Road", size_sqft: 850,  furnished: "no",  rent: 13500 },
 ];
+// How many rows, and which columns do we have?
 console.log(listings.length, "listings,", Object.keys(listings[0]).length, "columns:", Object.keys(listings[0]));
 ```
 
@@ -56,13 +60,17 @@ Five numbers give you a feel for any numeric column: **count, min, max, mean and
 <Run title="Summary statistics">
 
 ```python
+# The monthly rent (in rupees) of each of the 10 listings.
 rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500]
 
+# median = the middle value once the list is sorted.
+# If there is an even count, there is no single middle, so average the two middle ones.
 def median(values):
     s = sorted(values)
     mid = len(s) // 2
     return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
 
+# The basic numbers that summarise one column:
 print("count: ", len(rents))
 print("min:   ", min(rents))
 print("max:   ", max(rents))
@@ -71,14 +79,18 @@ print("median:", median(rents))
 ```
 
 ```js
+// The monthly rent (in rupees) of each of the 10 listings.
 const rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500];
 
+// median = the middle value once the array is sorted.
+// [...values] copies the array first, so sorting does not change the original.
 function median(values) {
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
+// The basic numbers that summarise one column:
 console.log("count: ", rents.length);
 console.log("min:   ", Math.min(...rents));
 console.log("max:   ", Math.max(...rents));
@@ -97,33 +109,44 @@ The mean (21,000) and median (20,250) are close, so no extreme listing is pullin
 <Run title="Mean rent by area, as a bar chart">
 
 ```python
+# Each listing is a pair: (area, rent). We want to group the rents by area.
 listings = [
     ("Lakeview", 30000), ("Old Town", 13000), ("Riverside", 21000), ("Hillside", 24000), ("Station Road", 9500),
     ("Lakeview", 33000), ("Old Town", 19500), ("Riverside", 31000), ("Hillside", 15500), ("Station Road", 13500),
 ]
 
+# groups collects the rents of every area: {"Lakeview": [30000, 33000], ...}.
 groups = {}
 for area, rent in listings:
     groups.setdefault(area, []).append(rent)
 
+# The mean rent of each area.
 means = {area: sum(r) / len(r) for area, r in groups.items()}
+# Print the areas from the highest mean to the lowest.
+# Each █ stands for 1,000 rupees, so the bars make a simple text chart.
 for area, mean in sorted(means.items(), key=lambda item: item[1], reverse=True):
     bar = "█" * round(mean / 1000)
     print(f"{area:<13}{bar} {mean:,.0f}")
 ```
 
 ```js
+// Each listing is a pair: [area, rent]. We want to group the rents by area.
 const listings = [
   ["Lakeview", 30000], ["Old Town", 13000], ["Riverside", 21000], ["Hillside", 24000], ["Station Road", 9500],
   ["Lakeview", 33000], ["Old Town", 19500], ["Riverside", 31000], ["Hillside", 15500], ["Station Road", 13500],
 ];
 
+// groups collects the rents of every area: {Lakeview: [30000, 33000], ...}.
+// ??= means "create the empty array if this area has none yet".
 const groups = {};
 for (const [area, rent] of listings) {
   (groups[area] ??= []).push(rent);
 }
 
+// The mean rent of each area.
 const means = Object.entries(groups).map(([area, r]) => [area, r.reduce((s, x) => s + x, 0) / r.length]);
+// Print the areas from the highest mean to the lowest.
+// Each █ stands for 1,000 rupees, so the bars make a simple text chart.
 means.sort((a, b) => b[1] - a[1]);
 for (const [area, mean] of means) {
   const bar = "█".repeat(Math.round(mean / 1000));
@@ -142,29 +165,39 @@ A **histogram** counts how many values fall into each range. Here, ranges of ₹
 <Run title="A histogram of rents">
 
 ```python
+# The monthly rent (in rupees) of each listing.
 rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500]
+# width = how wide each bucket is. 5000 means buckets like 10000–14999.
 width = 5000
 
+# counts[start] = how many rents fall in the bucket that begins at start.
 counts = {}
 for r in rents:
+    # Round the rent down to the start of its bucket (for example 13000 → 10000).
     start = (r // width) * width
     counts[start] = counts.get(start, 0) + 1
 
+# Print every bucket from the lowest to the highest (even empty ones), one █ per rent.
 for start in range(min(counts), max(counts) + width, width):
     n = counts.get(start, 0)
     print(f"{start:>6}–{start + width - 1:<6}| {'█' * n} {n}")
 ```
 
 ```js
+// The monthly rent (in rupees) of each listing.
 const rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500];
+// width = how wide each bucket is. 5000 means buckets like 10000–14999.
 const width = 5000;
 
+// counts[start] = how many rents fall in the bucket that begins at start.
 const counts = {};
 for (const r of rents) {
+  // Round the rent down to the start of its bucket (for example 13000 → 10000).
   const start = Math.floor(r / width) * width;
   counts[start] = (counts[start] ?? 0) + 1;
 }
 
+// Print every bucket from the lowest to the highest (even empty ones), one █ per rent.
 const starts = Object.keys(counts).map(Number);
 for (let start = Math.min(...starts); start <= Math.max(...starts); start += width) {
   const n = counts[start] ?? 0;
@@ -230,6 +263,8 @@ Here's the neat part: correlation is the **cosine similarity** you learned in th
 ```python
 import math
 
+# correlation() says how strongly two columns move together, from -1 to +1.
+# +1 = they rise together, 0 = no link, -1 = one rises while the other falls.
 def correlation(xs, ys):
     mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
     dx = [x - mx for x in xs]          # above or below the average size
@@ -238,15 +273,19 @@ def correlation(xs, ys):
     bottom = math.sqrt(sum(a * a for a in dx)) * math.sqrt(sum(b * b for b in dy))
     return top / bottom
 
+# Three columns about the same 10 listings, in the same order.
 sizes = [1200, 650, 900, 1100, 500, 1600, 1000, 1400, 750, 850]
 rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500]
 bedrooms = [2, 1, 2, 2, 1, 3, 2, 3, 1, 2]
 
+# The closer to +1, the more that column helps to predict the rent.
 print("size vs rent:    ", round(correlation(sizes, rents), 2))
 print("bedrooms vs rent:", round(correlation(bedrooms, rents), 2))
 ```
 
 ```js
+// correlation() says how strongly two columns move together, from -1 to +1.
+// +1 = they rise together, 0 = no link, -1 = one rises while the other falls.
 function correlation(xs, ys) {
   const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
   const mx = mean(xs);
@@ -258,10 +297,12 @@ function correlation(xs, ys) {
   return top / bottom;
 }
 
+// Three columns about the same 10 listings, in the same order.
 const sizes = [1200, 650, 900, 1100, 500, 1600, 1000, 1400, 750, 850];
 const rents = [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500];
 const bedrooms = [2, 1, 2, 2, 1, 3, 2, 3, 1, 2];
 
+// The closer to +1, the more that column helps to predict the rent.
 console.log("size vs rent:    ", Number(correlation(sizes, rents).toFixed(2)));
 console.log("bedrooms vs rent:", Number(correlation(bedrooms, rents).toFixed(2)));
 ```
@@ -283,6 +324,7 @@ Ice cream sales and drownings are correlated, but ice cream doesn't cause drowni
 ```python
 import pandas as pd
 
+# A DataFrame is pandas' table: named columns, one value per row.
 df = pd.DataFrame({
     "area": ["Lakeview", "Old Town", "Riverside", "Hillside", "Station Road", "Lakeview", "Old Town", "Riverside", "Hillside", "Station Road"],
     "size_sqft": [1200, 650, 900, 1100, 500, 1600, 1000, 1400, 750, 850],
@@ -290,6 +332,7 @@ df = pd.DataFrame({
     "rent": [30000, 13000, 21000, 24000, 9500, 33000, 19500, 31000, 15500, 13500],
 })
 
+# The same explorations as above, each in one line:
 print(df["rent"].describe())                           # count, mean, min, max, quartiles…
 print(df.groupby("area")["rent"].mean().sort_values())  # group by
 print(df["size_sqft"].corr(df["rent"]))                 # correlation

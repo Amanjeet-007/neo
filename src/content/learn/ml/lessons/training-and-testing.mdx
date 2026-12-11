@@ -31,20 +31,26 @@ For a number like rent, take the distance between the prediction and the truth, 
 <Run title="Mean absolute error">
 
 ```python
+# The real rents of three flats, and what our model predicted for them.
 actual    = [30000, 21000, 13000]
 predicted = [28000, 24000, 13500]
 
+# Error = how far off each prediction is. abs() ignores the direction (too high or too low).
 errors = [abs(a - p) for a, p in zip(actual, predicted)]
 print("errors:", errors)
+# MAE (mean absolute error) = the average of those errors.
 print("MAE:   ", round(sum(errors) / len(errors)))
 ```
 
 ```js
+// The real rents of three flats, and what our model predicted for them.
 const actual = [30000, 21000, 13000];
 const predicted = [28000, 24000, 13500];
 
+// Error = how far off each prediction is. Math.abs ignores the direction (too high or too low).
 const errors = actual.map((a, i) => Math.abs(a - predicted[i]));
 console.log("errors:", errors);
+// MAE (mean absolute error) = the average of those errors.
 console.log("MAE:   ", Math.round(errors.reduce((s, e) => s + e, 0) / errors.length));
 ```
 
@@ -63,6 +69,7 @@ A common choice is about **three quarters for training, one quarter for testing*
 <Run title="Train on one part, test on the other">
 
 ```python
+# 24 flats as (size in sq ft, rent) pairs.
 flats = [  # (size in sq ft, rent)
     (1065, 29800), (1390, 38500), (640, 22500), (1905, 40200),
     (1915, 36000), (1710, 37300), (1400, 34500), (1895, 39500),
@@ -72,20 +79,25 @@ flats = [  # (size in sq ft, rent)
     (760, 23800),  (885, 25300),  (1575, 40300), (1680, 41400),
 ]
 
+# Split: every 4th flat goes to the test set (hidden from the model). The rest is for training.
 train = [f for i, f in enumerate(flats) if i % 4 != 3]
 test  = [f for i, f in enumerate(flats) if i % 4 == 3]
 
+# The model: learn a rent-per-sq-ft rate from the TRAINING flats only.
 rate = sum(r for s, r in train) / sum(s for s, r in train)  # learn from train only
 
+# mae(): the average error of the model on a group of flats.
 def mae(rows):
     return sum(abs(rent - rate * size) for size, rent in rows) / len(rows)
 
+# Compare the error on flats the model learned from with flats it has never seen.
 print("train rows:", len(train), " test rows:", len(test))
 print("error on training rows:", round(mae(train)))
 print("error on test rows:    ", round(mae(test)))
 ```
 
 ```js
+// 24 flats as [size in sq ft, rent] pairs.
 const flats = [ // [size in sq ft, rent]
   [1065, 29800], [1390, 38500], [640, 22500], [1905, 40200],
   [1915, 36000], [1710, 37300], [1400, 34500], [1895, 39500],
@@ -95,14 +107,18 @@ const flats = [ // [size in sq ft, rent]
   [760, 23800],  [885, 25300],  [1575, 40300], [1680, 41400],
 ];
 
+// Split: every 4th flat goes to the test set (hidden from the model). The rest is for training.
 const train = flats.filter((_, i) => i % 4 !== 3);
 const test = flats.filter((_, i) => i % 4 === 3);
 
+// sum(): add up a list of numbers.
 const sum = (values) => values.reduce((s, x) => s + x, 0);
 const rate = sum(train.map(([, r]) => r)) / sum(train.map(([s]) => s)); // learn from train only
 
+// mae(): the average error of the model on a group of flats.
 const mae = (rows) => sum(rows.map(([size, rent]) => Math.abs(rent - rate * size))) / rows.length;
 
+// Compare the error on flats the model learned from with flats it has never seen.
 console.log("train rows:", train.length, " test rows:", test.length);
 console.log("error on training rows:", Math.round(mae(train)));
 console.log("error on test rows:    ", Math.round(mae(test)));
@@ -121,20 +137,25 @@ The training error is about **₹4,800**, the test error about **₹6,000**. The
 ```python
 import random
 
+# 20 rows in a fixed pattern: the same 5 areas repeat again and again.
 areas = ["Lakeview", "Old Town", "Riverside", "Hillside", "Station Road"] * 4
 
+# A careless split: take every 5th row as the test set. It picks the SAME area every time!
 test = [a for i, a in enumerate(areas) if i % 5 == 4]
 print("every 5th row:", test)
 
+# The fix: shuffle a copy of the rows first, then split.
 shuffled = areas[:]
 random.Random(7).shuffle(shuffled)      # 7 is the seed
 print("after shuffling:", shuffled[:5])
 ```
 
 ```js
+// 20 rows in a fixed pattern: the same 5 areas repeat again and again.
 const names = ["Lakeview", "Old Town", "Riverside", "Hillside", "Station Road"];
 const areas = [...names, ...names, ...names, ...names];
 
+// A careless split: take every 5th row as the test set. It picks the SAME area every time!
 console.log("every 5th row:", areas.filter((_, i) => i % 5 === 4));
 
 // A tiny seeded shuffle: the same seed always gives the same order.
@@ -148,6 +169,7 @@ function shuffle(values, seed) {
   return out;
 }
 
+// The fix: shuffle first, then split.
 console.log("after shuffling:", shuffle(areas, 7).slice(0, 5));
 ```
 

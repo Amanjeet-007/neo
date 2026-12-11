@@ -41,54 +41,130 @@ Say you want to predict whether a student passes an exam from the number of hour
 
 **The machine learning way:** you give the computer past examples (hours studied, and whether each student passed) and let it **find** the rule that fits them best.
 
-Run this. Don't worry about every line of syntax yet; read the comments and look at the output.
+Let's see both ways in code. You don't need to know programming yet. Every line has a comment that says **what it is** and **why it is there**. Read the comments first, then press Run.
+
+### Way 1: a person writes the rule
+
+Here the programmer decides the rule. The computer only follows it.
+
+<Run title="A rule written by a person">
+
+```python
+# A variable is a name that holds a value.
+# This one holds how many hours a student studied.
+hours_studied = 5
+
+# A person decided this rule: "4 hours or more means pass".
+# The computer does not learn it. It just follows it.
+if hours_studied >= 4:
+    print("Prediction: pass")
+else:
+    print("Prediction: fail")
+```
+
+```js
+// A variable is a name that holds a value.
+// This one holds how many hours a student studied.
+const hoursStudied = 5;
+
+// A person decided this rule: "4 hours or more means pass".
+// The computer does not learn it. It just follows it.
+if (hoursStudied >= 4) {
+  console.log("Prediction: pass");
+} else {
+  console.log("Prediction: fail");
+}
+```
+
+</Run>
+
+Change `5` to `2` and run again. The answer changes, but the rule "4 hours" stays the same. If real students start needing 6 hours to pass, a person has to notice and rewrite the rule.
+
+### Way 2: the computer finds the rule
+
+Now we give the computer past examples and let it **find** the best rule. The idea is simple:
+
+1. Keep a list of past students: hours studied, and whether each one passed.
+2. Try a possible rule, for example "pass if hours ≥ 3".
+3. Count how many past students that rule gets wrong (these are the **mistakes**).
+4. Repeat for every possible number, and remember the rule with the fewest mistakes.
+
+That is what "learning" means here: **trying rules and keeping the one that fits the data best.** Don't worry about every symbol yet. Follow the comments.
 
 <Run title="A rule that learns itself">
 
 ```python
-# Past students: hours studied, and whether they passed (1) or not (0)
-hours  = [1, 2, 3, 4, 5, 6, 7, 8]
-passed = [0, 0, 0, 1, 0, 1, 1, 1]
+# ---- 1. The data the computer learns from ----
+# Each position is one past student. Position 1 studied 1 hour, and so on.
+hours  = [1, 2, 3, 4, 5, 6, 7, 8]   # hours each student studied
+passed = [0, 0, 0, 1, 0, 1, 1, 1]   # their result: 1 = passed, 0 = failed
 
-# "Learning": try every possible threshold and keep the one with the fewest mistakes
-best_threshold = None
-fewest_mistakes = len(hours) + 1
+# ---- 2. Variables that remember the best rule found so far ----
+best_threshold = None                # the best "hours needed to pass" so far (none yet)
+fewest_mistakes = len(hours) + 1     # start higher than any real count, so the first rule wins
 
+# ---- 3. Try every possible threshold, from 0 to 9 ----
+# "threshold" is the rule we are testing: "pass if hours >= threshold".
 for threshold in range(0, 10):
+
+    # Count the mistakes this rule makes. Start at zero for each new rule.
     mistakes = 0
+
+    # Look at every past student. h = their hours, p = their real result.
     for h, p in zip(hours, passed):
+
+        # What would this rule predict? 1 (pass) if hours are enough, else 0 (fail).
         guess = 1 if h >= threshold else 0
+
+        # If the guess is different from the real result, that is a mistake.
         if guess != p:
-            mistakes += 1
+            mistakes += 1            # add 1 to the mistake count
+
+    # This rule is better than the best so far? Then remember it.
     if mistakes < fewest_mistakes:
         best_threshold = threshold
         fewest_mistakes = mistakes
 
+# ---- 4. Show what was learned ----
 print("Learned rule: pass if hours >=", best_threshold)
 print("Mistakes on the past data:", fewest_mistakes)
 ```
 
 ```js
-// Past students: hours studied, and whether they passed (1) or not (0)
-const hours  = [1, 2, 3, 4, 5, 6, 7, 8];
-const passed = [0, 0, 0, 1, 0, 1, 1, 1];
+// ---- 1. The data the computer learns from ----
+// Each position is one past student. Position 1 studied 1 hour, and so on.
+const hours  = [1, 2, 3, 4, 5, 6, 7, 8];   // hours each student studied
+const passed = [0, 0, 0, 1, 0, 1, 1, 1];   // their result: 1 = passed, 0 = failed
 
-// "Learning": try every possible threshold and keep the one with the fewest mistakes
-let bestThreshold = null;
-let fewestMistakes = hours.length + 1;
+// ---- 2. Variables that remember the best rule found so far ----
+let bestThreshold = null;                  // the best "hours needed to pass" so far (none yet)
+let fewestMistakes = hours.length + 1;     // start higher than any real count, so the first rule wins
 
+// ---- 3. Try every possible threshold, from 0 to 9 ----
+// "threshold" is the rule we are testing: "pass if hours >= threshold".
 for (let threshold = 0; threshold < 10; threshold++) {
+
+  // Count the mistakes this rule makes. Start at zero for each new rule.
   let mistakes = 0;
+
+  // Look at every past student. i is their position in the lists.
   for (let i = 0; i < hours.length; i++) {
+
+    // What would this rule predict? 1 (pass) if hours are enough, else 0 (fail).
     const guess = hours[i] >= threshold ? 1 : 0;
-    if (guess !== passed[i]) mistakes++;
+
+    // If the guess is different from the real result, that is a mistake.
+    if (guess !== passed[i]) mistakes++;   // add 1 to the mistake count
   }
+
+  // This rule is better than the best so far? Then remember it.
   if (mistakes < fewestMistakes) {
     bestThreshold = threshold;
     fewestMistakes = mistakes;
   }
 }
 
+// ---- 4. Show what was learned ----
 console.log("Learned rule: pass if hours >=", bestThreshold);
 console.log("Mistakes on the past data:", fewestMistakes);
 ```

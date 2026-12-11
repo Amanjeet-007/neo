@@ -33,6 +33,8 @@ Here are 8 listings, freshly loaded. Every value is still text. Can you spot the
 <Run title="Look before you clean">
 
 ```python
+# A small, messy table. Every value is text, as it would be straight from a CSV file.
+# Spot the problems: odd capital letters, extra spaces, a "₹" sign, missing values, a size of 5.
 rows = [
     {"area": "Lakeview",     "size_sqft": "1200", "rent": "30000"},
     {"area": " old town",    "size_sqft": "650",  "rent": "13000"},
@@ -44,13 +46,17 @@ rows = [
     {"area": "Hillside",     "size_sqft": "5",    "rent": "24000"},
 ]
 
+# set() keeps each value only once, so we see every different spelling of an area.
 print("Areas:", sorted(set(row["area"] for row in rows)))
+# Count the rows where a value is an empty string "" (a missing value).
 for name in ["size_sqft", "rent"]:
     missing = sum(1 for row in rows if row[name] == "")
     print(f"Missing {name}: {missing}")
 ```
 
 ```js
+// A small, messy table. Every value is text, as it would be straight from a CSV file.
+// Spot the problems: odd capital letters, extra spaces, a "₹" sign, missing values, a size of 5.
 const rows = [
   { area: "Lakeview",     size_sqft: "1200", rent: "30000" },
   { area: " old town",    size_sqft: "650",  rent: "13000" },
@@ -62,7 +68,9 @@ const rows = [
   { area: "Hillside",     size_sqft: "5",    rent: "24000" },
 ];
 
+// new Set() keeps each value only once, so we see every different spelling of an area.
 console.log("Areas:", [...new Set(rows.map((row) => row.area))].sort());
+// Count the rows where a value is an empty string "" (a missing value).
 for (const name of ["size_sqft", "rent"]) {
   const missing = rows.filter((row) => row[name] === "").length;
   console.log(`Missing ${name}: ${missing}`);
@@ -86,20 +94,25 @@ Remove spaces at the ends, and use one capital letter per word:
 <Run title="Clean a label">
 
 ```python
+# clean_label() makes different spellings of the same place look identical.
 def clean_label(text):
-    words = text.split()                       # also squashes extra spaces
-    return " ".join(w.capitalize() for w in words)
+    words = text.split()                       # split() also removes extra spaces
+    return " ".join(w.capitalize() for w in words)   # "ROAD" -> "Road", then rejoin with one space
 
+# repr() shows the quotes and spaces, so you can see exactly what changed.
 for raw in ["Lakeview", "LAKEVIEW", " old town", "station   ROAD "]:
     print(repr(raw), "→", repr(clean_label(raw)))
 ```
 
 ```js
+// cleanLabel() makes different spellings of the same place look identical.
 function cleanLabel(text) {
-  const words = text.trim().split(/\s+/); // also squashes extra spaces
+  const words = text.trim().split(/\s+/); // trim() + split on any spaces removes extra spaces
+  // Capital first letter + lower-case rest: "ROAD" -> "Road". Then rejoin with one space.
   return words.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
 }
 
+// JSON.stringify() shows the quotes and spaces, so you can see exactly what changed.
 for (const raw of ["Lakeview", "LAKEVIEW", " old town", "station   ROAD "]) {
   console.log(JSON.stringify(raw), "→", JSON.stringify(cleanLabel(raw)));
 }
@@ -114,21 +127,25 @@ Remove anything that isn't part of the number (here `₹` and `,`), then convert
 <Run title="Clean a number">
 
 ```python
+# clean_number() turns messy text like "₹21,000" into a real number.
 def clean_number(text):
+    # Remove the rupee sign and the comma, then trim spaces around the digits.
     text = text.replace("₹", "").replace(",", "").strip()
     if text == "":
-        return None
-    return int(text)
+        return None        # None means "missing". We do not guess a number here.
+    return int(text)       # now it is safe to convert to a number
 
 for raw in ["30000", "₹21,000", " 9500 ", ""]:
     print(repr(raw), "→", clean_number(raw))
 ```
 
 ```js
+// cleanNumber() turns messy text like "₹21,000" into a real number.
 function cleanNumber(text) {
+  // Remove the rupee sign and the comma, then trim spaces around the digits.
   const plain = text.replaceAll("₹", "").replaceAll(",", "").trim();
-  if (plain === "") return null;
-  return Number(plain);
+  if (plain === "") return null;   // null means "missing". We do not guess a number here.
+  return Number(plain);            // now it is safe to convert to a number
 }
 
 for (const raw of ["30000", "₹21,000", " 9500 ", ""]) {
@@ -168,6 +185,7 @@ Write down simple sanity rules, like "a flat is at least 100 sq ft", and treat v
 <Run title="Clean everything">
 
 ```python
+# The same messy table as before.
 rows = [
     {"area": "Lakeview",     "size_sqft": "1200", "rent": "30000"},
     {"area": " old town",    "size_sqft": "650",  "rent": "13000"},
@@ -179,6 +197,7 @@ rows = [
     {"area": "Hillside",     "size_sqft": "5",    "rent": "24000"},
 ]
 
+# The two cleaning tools from the earlier steps.
 def clean_label(text):
     return " ".join(w.capitalize() for w in text.split())
 
@@ -186,27 +205,28 @@ def clean_number(text):
     text = text.replace("₹", "").replace(",", "").strip()
     return None if text == "" else int(text)
 
-# 1 + 2: labels and numbers
+# 1 + 2: clean the labels and the numbers. "clean" is the new, tidier list of rows.
 clean = [{"area": clean_label(r["area"]), "size_sqft": clean_number(r["size_sqft"]), "rent": clean_number(r["rent"])} for r in rows]
 
-# 5: impossible sizes become missing
+# 5: a 5 sq ft flat is not real, so mark impossible sizes as missing (None).
 for r in clean:
     if r["size_sqft"] is not None and r["size_sqft"] < 100:
         r["size_sqft"] = None
 
-# 3a: no rent, no row
+# 3a: rent is what we want to predict, so a row without it is useless. Drop it.
 clean = [r for r in clean if r["rent"] is not None]
 
-# 4: duplicates (keep the first)
+# 4: remove duplicates (keep the first). "seen" remembers rows we have already kept.
 seen, unique = set(), []
 for r in clean:
-    key = (r["area"], r["size_sqft"], r["rent"])
+    key = (r["area"], r["size_sqft"], r["rent"])   # one row's identity
     if key not in seen:
         seen.add(key)
         unique.append(r)
 
-# 3b: fill missing sizes with the median
+# 3b: fill missing sizes with the median (the middle value, so it is not thrown off by extremes).
 sizes = sorted(r["size_sqft"] for r in unique if r["size_sqft"] is not None)
+# Odd count: take the middle one. Even count: average the two middle ones.
 median = sizes[len(sizes) // 2] if len(sizes) % 2 else (sizes[len(sizes) // 2 - 1] + sizes[len(sizes) // 2]) / 2
 for r in unique:
     if r["size_sqft"] is None:
@@ -217,6 +237,7 @@ for r in unique:
 ```
 
 ```js
+// The same messy table as before.
 const rows = [
   { area: "Lakeview",     size_sqft: "1200", rent: "30000" },
   { area: " old town",    size_sqft: "650",  rent: "13000" },
@@ -228,6 +249,7 @@ const rows = [
   { area: "Hillside",     size_sqft: "5",    rent: "24000" },
 ];
 
+// The two cleaning tools from the earlier steps.
 const cleanLabel = (text) =>
   text.trim().split(/\s+/).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
 const cleanNumber = (text) => {
@@ -235,29 +257,30 @@ const cleanNumber = (text) => {
   return plain === "" ? null : Number(plain);
 };
 
-// 1 + 2: labels and numbers
+// 1 + 2: clean the labels and the numbers. "clean" is the new, tidier array of rows.
 let clean = rows.map((r) => ({ area: cleanLabel(r.area), size_sqft: cleanNumber(r.size_sqft), rent: cleanNumber(r.rent) }));
 
-// 5: impossible sizes become missing
+// 5: a 5 sq ft flat is not real, so mark impossible sizes as missing (null).
 for (const r of clean) {
   if (r.size_sqft !== null && r.size_sqft < 100) r.size_sqft = null;
 }
 
-// 3a: no rent, no row
+// 3a: rent is what we want to predict, so a row without it is useless. Drop it.
 clean = clean.filter((r) => r.rent !== null);
 
-// 4: duplicates (keep the first)
+// 4: remove duplicates (keep the first). "seen" remembers rows we have already kept.
 const seen = new Set();
 const unique = clean.filter((r) => {
-  const key = JSON.stringify([r.area, r.size_sqft, r.rent]);
-  if (seen.has(key)) return false;
+  const key = JSON.stringify([r.area, r.size_sqft, r.rent]);   // one row's identity
+  if (seen.has(key)) return false;    // seen before: skip this row
   seen.add(key);
-  return true;
+  return true;                        // first time: keep this row
 });
 
-// 3b: fill missing sizes with the median
+// 3b: fill missing sizes with the median (the middle value, so it is not thrown off by extremes).
 const sizes = unique.filter((r) => r.size_sqft !== null).map((r) => r.size_sqft).sort((a, b) => a - b);
 const mid = Math.floor(sizes.length / 2);
+// Odd count: take the middle one. Even count: average the two middle ones.
 const median = sizes.length % 2 ? sizes[mid] : (sizes[mid - 1] + sizes[mid]) / 2;
 for (const r of unique) {
   if (r.size_sqft === null) r.size_sqft = median;
@@ -281,17 +304,24 @@ pandas has a one-liner for most of these steps:
 ```python
 import pandas as pd
 
+# The same messy table, as a pandas DataFrame (df). Each column is a list of values.
 df = pd.DataFrame({
     "area": ["Lakeview", " old town", "Riverside", "LAKEVIEW", "Hillside", "Old Town", "Station Road", "Hillside"],
     "size_sqft": ["1200", "650", "", "1600", "1100", "650", "500", "5"],
     "rent": ["30000", "13000", "₹21,000", "33000", "", "13000", "9500", "24000"],
 })
 
+# Each line fixes a whole column at once. No loops needed.
+# Labels: split + join removes extra spaces, .title() fixes the capital letters.
 df["area"] = df["area"].str.split().str.join(" ").str.title()
+# Rent: remove "₹" and ",", then convert to numbers. errors="coerce" turns bad or empty text into NaN (missing).
 df["rent"] = pd.to_numeric(df["rent"].str.replace("[₹,]", "", regex=True), errors="coerce")
 df["size_sqft"] = pd.to_numeric(df["size_sqft"], errors="coerce")
+# Sizes under 100 are not realistic: mark them missing.
 df.loc[df["size_sqft"] < 100, "size_sqft"] = None
+# Drop rows with no rent, then drop duplicate rows.
 df = df.dropna(subset=["rent"]).drop_duplicates()
+# Fill the remaining missing sizes with the median size.
 df["size_sqft"] = df["size_sqft"].fillna(df["size_sqft"].median())
 print(df)
 ```

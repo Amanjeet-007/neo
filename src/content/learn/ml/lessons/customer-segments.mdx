@@ -5,19 +5,25 @@ Press **Run** to see k-means with `k = 3`, first on the raw numbers and then on 
 <Run title="Group the shoppers">
 
 ```python
+# 16 shoppers: (visits per month, average bill). We want to find groups without being told them.
 shoppers = [  # (visits per month, average bill)
     (12, 300), (2, 2800), (2, 300), (10, 250), (1, 3400), (1, 450),
     (14, 380), (3, 3100), (3, 260), (11, 420), (2, 2500), (2, 380),
     (13, 280), (1, 2900), (1, 220), (9, 350),
 ]
 
+# distance(): squared distance between two shoppers.
 def distance(a, b):
     return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
 
+# k_means(): groups the points into k clusters and returns each point's group number.
+# (The same algorithm as the k-means lesson.)
 def k_means(points, k):
     centres = [points[0]]
+    # Start with centres that are far apart: first point, then the point farthest from all current centres.
     while len(centres) < k:  # start with points that are far apart
         centres.append(max(points, key=lambda p: min(distance(p, c) for c in centres)))
+    # Repeat: assign each point to its nearest centre, then move each centre to the mean of its group.
     for _ in range(20):
         labels = [min(range(k), key=lambda c: distance(p, centres[c])) for p in points]
         for c in range(k):
@@ -25,6 +31,7 @@ def k_means(points, k):
             centres[c] = (sum(x for x, _ in group) / len(group), sum(y for _, y in group) / len(group))
     return labels
 
+# report(): print how many shoppers are in each group and their average visits and bill.
 def report(title, labels):
     print(title)
     for c in range(3):
@@ -33,31 +40,41 @@ def report(title, labels):
         bill = sum(b for _, b in group) / len(group)
         print(f"  group {c + 1}: {len(group):>2} shoppers, {visits:4.1f} visits, bill {bill:.0f}")
 
+# Scaling: visits are 1-14 but bills are 200-3400, so the bill would dominate the distance.
+# Squash each column to 0..1: (value - lowest) / (highest - lowest).
 low = [min(column) for column in zip(*shoppers)]
 high = [max(column) for column in zip(*shoppers)]
 scaled = [tuple((value - lo) / (hi - lo) for value, lo, hi in zip(s, low, high)) for s in shoppers]
 
+# Compare the groups found with raw numbers vs scaled numbers.
 report("Raw numbers:", k_means(shoppers, 3))
 report("Scaled to 0..1:", k_means(scaled, 3))
 ```
 
 ```js
+// 16 shoppers: [visits per month, average bill]. We want to find groups without being told them.
 const shoppers = [ // [visits per month, average bill]
   [12, 300], [2, 2800], [2, 300], [10, 250], [1, 3400], [1, 450],
   [14, 380], [3, 3100], [3, 260], [11, 420], [2, 2500], [2, 380],
   [13, 280], [1, 2900], [1, 220], [9, 350],
 ];
 
+// distance(): squared distance between two shoppers.
 const distance = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+// mean(): the average of an array.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 
+// kMeans(): groups the points into k clusters and returns each point's group number.
+// (The same algorithm as the k-means lesson.)
 function kMeans(points, k) {
   const centres = [points[0]];
+  // Start with centres that are far apart: first point, then the point farthest from all current centres.
   while (centres.length < k) { // start with points that are far apart
     const gap = (p) => Math.min(...centres.map((c) => distance(p, c)));
     centres.push(points.reduce((best, p) => (gap(p) > gap(best) ? p : best)));
   }
   let labels = [];
+  // Repeat: assign each point to its nearest centre, then move each centre to the mean of its group.
   for (let step = 0; step < 20; step++) {
     labels = points.map((p) => {
       const d = centres.map((c) => distance(p, c));
@@ -71,6 +88,7 @@ function kMeans(points, k) {
   return labels;
 }
 
+// report(): print how many shoppers are in each group and their average visits and bill.
 function report(title, labels) {
   console.log(title);
   for (let c = 0; c < 3; c++) {
@@ -81,10 +99,13 @@ function report(title, labels) {
   }
 }
 
+// Scaling: visits are 1-14 but bills are 200-3400, so the bill would dominate the distance.
+// Squash each column to 0..1: (value - lowest) / (highest - lowest).
 const low = [0, 1].map((i) => Math.min(...shoppers.map((s) => s[i])));
 const high = [0, 1].map((i) => Math.max(...shoppers.map((s) => s[i])));
 const scaled = shoppers.map((s) => s.map((value, i) => (value - low[i]) / (high[i] - low[i])));
 
+// Compare the groups found with raw numbers vs scaled numbers.
 report("Raw numbers:", kMeans(shoppers, 3));
 report("Scaled to 0..1:", kMeans(scaled, 3));
 ```

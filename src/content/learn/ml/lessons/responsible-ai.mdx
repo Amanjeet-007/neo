@@ -28,13 +28,16 @@ One overall score can hide a model that fails some people badly.
 <Run title="A good average can hide a bad result">
 
 ```python
+# Each result is (group, true answer, model's answer). Group A has 90 people, group B only 10.
 # (group, true answer, model's answer)
 results = ([("A", 1, 1)] * 45 + [("A", 0, 0)] * 45 +
            [("B", 1, 1)] * 2 + [("B", 1, 0)] * 4 + [("B", 0, 0)] * 4)
 
+# accuracy(): the share of rows where the model's guess equals the true answer.
 def accuracy(rows):
     return sum(truth == guess for _, truth, guess in rows) / len(rows)
 
+# The overall accuracy looks good, but let us check each group separately.
 print(f"everyone: {accuracy(results):.0%}")
 for group in ["A", "B"]:
     rows = [r for r in results if r[0] == group]
@@ -42,16 +45,20 @@ for group in ["A", "B"]:
 ```
 
 ```js
+// Each result is [group, true answer, model's answer]. Group A has 90 people, group B only 10.
 // [group, true answer, model's answer]
+// make(n, row): a list of n copies of the same row. It just lets us build the data compactly.
 const make = (n, row) => Array.from({ length: n }, () => row);
 const results = [
   ...make(45, ["A", 1, 1]), ...make(45, ["A", 0, 0]),
   ...make(2, ["B", 1, 1]), ...make(4, ["B", 1, 0]), ...make(4, ["B", 0, 0]),
 ];
 
+// accuracy(): the share of rows where the model's guess equals the true answer.
 const accuracy = (rows) => rows.filter(([, truth, guess]) => truth === guess).length / rows.length;
 const percent = (v) => `${Math.round(v * 100)}%`;
 
+// The overall accuracy looks good, but let us check each group separately.
 console.log("everyone:", percent(accuracy(results)));
 for (const group of ["A", "B"]) {
   const rows = results.filter((r) => r[0] === group);
@@ -69,11 +76,14 @@ for (const group of ["A", "B"]) {
 
 ```python
 # (postcode, group): the model is only allowed to see the postcode
+# Each person is (postcode, group). The model is only allowed to see the postcode, never the group.
 people = [("north", "A")] * 18 + [("north", "B")] * 2 + [("south", "B")] * 17 + [("south", "A")] * 3
 
+# approve(): a rule that uses only the postcode. It never looks at the group.
 def approve(postcode):
     return postcode == "north"   # no group used at all
 
+# But the postcode is closely linked to the group, so the approval rates can still differ a lot.
 for group in ["A", "B"]:
     members = [p for p, g in people if g == group]
     rate = sum(approve(p) for p in members) / len(members)
@@ -82,11 +92,14 @@ for group in ["A", "B"]:
 
 ```js
 // [postcode, group]: the model is only allowed to see the postcode
+// make(n, row): a list of n copies of the same row. It just lets us build the data compactly.
 const make = (n, row) => Array.from({ length: n }, () => row);
+// Each person is [postcode, group]. The model is only allowed to see the postcode, never the group.
 const people = [...make(18, ["north", "A"]), ...make(2, ["north", "B"]), ...make(17, ["south", "B"]), ...make(3, ["south", "A"])];
 
 const approve = (postcode) => postcode === "north"; // no group used at all
 
+// But the postcode is closely linked to the group, so the approval rates can still differ a lot.
 for (const group of ["A", "B"]) {
   const members = people.filter((p) => p[1] === group);
   const rate = members.filter(([postcode]) => approve(postcode)).length / members.length;

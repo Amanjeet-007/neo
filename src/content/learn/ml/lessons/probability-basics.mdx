@@ -25,24 +25,34 @@ The second one comes from **data**, not from a rule. That's how ML works: it est
 <Run title="Roll a dice many times">
 
 ```python
-import random
+import random   # Python's built-in tools for random numbers
 
+# We run the experiment three times, with 10, 100 and 10,000 dice rolls.
 for rolls in [10, 100, 10_000]:
+    # Roll a dice `rolls` times. random.randint(1, 6) gives a random whole number 1 to 6.
+    # We add 1 to the count each time the roll is a 6.
     sixes = sum(1 for _ in range(rolls) if random.randint(1, 6) == 6)
+    # Probability estimate = (times we got a 6) / (total rolls).
     print(f"{rolls:>6} rolls: P(6) ≈ {sixes / rolls:.3f}")
 
+# The true answer is 1 out of 6 sides. More rolls should get closer to it.
 print("   exact: P(6) =", round(1 / 6, 3))
 ```
 
 ```js
+// We run the experiment three times, with 10, 100 and 10,000 dice rolls.
 for (const rolls of [10, 100, 10_000]) {
-  let sixes = 0;
+  let sixes = 0;   // how many 6s we have seen so far
   for (let i = 0; i < rolls; i++) {
+    // Math.random() is a random decimal from 0 up to (but not including) 1.
+    // Times 6, rounded down, plus 1 gives a random whole number 1 to 6.
     const roll = 1 + Math.floor(Math.random() * 6);
-    if (roll === 6) sixes++;
+    if (roll === 6) sixes++;   // count the 6s
   }
+  // Probability estimate = (times we got a 6) / (total rolls).
   console.log(`${String(rolls).padStart(6)} rolls: P(6) ≈ ${(sixes / rolls).toFixed(3)}`);
 }
+// The true answer is 1 out of 6 sides. More rolls should get closer to it.
 console.log("   exact: P(6) =", Number((1 / 6).toFixed(3)));
 ```
 
@@ -103,34 +113,45 @@ The mean alone hides the difference. The **standard deviation** measures the spr
 ```python
 import math
 
+# mean = the average: add everything up, divide by how many numbers there are.
 def mean(values):
     return sum(values) / len(values)
 
+# std_dev = standard deviation: how spread out the numbers are around the mean.
+# For each number: how far from the mean? Square it (so minus signs vanish),
+# take the average of those, then the square root.
 def std_dev(values):
     m = mean(values)
     variance = sum((x - m) ** 2 for x in values) / len(values)
     return math.sqrt(variance)
 
-class_a = [68, 70, 72, 70]
-class_b = [40, 100, 60, 80]
+# Two classes with the SAME average (70) but very different spread.
+class_a = [68, 70, 72, 70]     # everyone scored close to 70
+class_b = [40, 100, 60, 80]    # scores are all over the place
 print("A: mean", mean(class_a), " std dev", round(std_dev(class_a), 1))
 print("B: mean", mean(class_b), " std dev", round(std_dev(class_b), 1))
 
+# NumPy has a ready-made np.std(), which gives the same answer.
 import numpy as np
 print("NumPy agrees:", round(np.std(class_b), 1))
 ```
 
 ```js
+// mean = the average: add everything up, divide by how many numbers there are.
 const mean = (values) => values.reduce((s, x) => s + x, 0) / values.length;
 
+// stdDev = standard deviation: how spread out the numbers are around the mean.
+// For each number: how far from the mean? Square it (so minus signs vanish),
+// take the average of those, then the square root.
 function stdDev(values) {
   const m = mean(values);
   const variance = values.reduce((s, x) => s + (x - m) ** 2, 0) / values.length;
   return Math.sqrt(variance);
 }
 
-const classA = [68, 70, 72, 70];
-const classB = [40, 100, 60, 80];
+// Two classes with the SAME average (70) but very different spread.
+const classA = [68, 70, 72, 70];     // everyone scored close to 70
+const classB = [40, 100, 60, 80];    // scores are all over the place
 console.log("A: mean", mean(classA), " std dev", Number(stdDev(classA).toFixed(1)));
 console.log("B: mean", mean(classB), " std dev", Number(stdDev(classB).toFixed(1)));
 ```
@@ -148,6 +169,7 @@ Here are 10 emails, marked spam or not:
 <Run title="Does “free” mean spam?">
 
 ```python
+# Each email is a pair: (its text, is it spam?). True = spam, False = not spam.
 emails = [
     ("Win a FREE phone now", True),
     ("Free entry, claim your prize", True),
@@ -161,16 +183,21 @@ emails = [
     ("Weekend plans?", False),
 ]
 
-spam = [e for e in emails if e[1]]
-has_free = [e for e in emails if "free" in e[0].lower()]
-both = [e for e in has_free if e[1]]
+# e[0] is the text and e[1] is the spam flag. We build three groups:
+spam = [e for e in emails if e[1]]                              # all spam emails
+has_free = [e for e in emails if "free" in e[0].lower()]        # emails containing "free"
+both = [e for e in has_free if e[1]]                            # contain "free" AND are spam
 
+# A probability is (how many we are interested in) / (how many we are looking at).
 print("P(spam)        =", len(spam), "/", len(emails), "=", len(spam) / len(emails))
+# P(spam | free): among emails that contain "free", what share is spam?
 print("P(spam | free) =", len(both), "/", len(has_free), "=", len(both) / len(has_free))
+# P(free | spam): among spam emails, what share contains "free"? (A different question!)
 print("P(free | spam) =", len(both), "/", len(spam), "=", len(both) / len(spam))
 ```
 
 ```js
+// Each email is a pair: [its text, is it spam?]. true = spam, false = not spam.
 const emails = [
   ["Win a FREE phone now", true],
   ["Free entry, claim your prize", true],
@@ -184,12 +211,17 @@ const emails = [
   ["Weekend plans?", false],
 ];
 
-const spam = emails.filter(([, isSpam]) => isSpam);
-const hasFree = emails.filter(([text]) => text.toLowerCase().includes("free"));
-const both = hasFree.filter(([, isSpam]) => isSpam);
+// Each email is [text, isSpam]; the [, isSpam] pattern skips the text and keeps the flag.
+// We build three groups:
+const spam = emails.filter(([, isSpam]) => isSpam);                                // all spam emails
+const hasFree = emails.filter(([text]) => text.toLowerCase().includes("free"));    // emails containing "free"
+const both = hasFree.filter(([, isSpam]) => isSpam);                               // contain "free" AND are spam
 
+// A probability is (how many we are interested in) / (how many we are looking at).
 console.log("P(spam)        =", spam.length, "/", emails.length, "=", spam.length / emails.length);
+// P(spam | free): among emails that contain "free", what share is spam?
 console.log("P(spam | free) =", both.length, "/", hasFree.length, "=", both.length / hasFree.length);
+// P(free | spam): among spam emails, what share contains "free"? (A different question!)
 console.log("P(free | spam) =", both.length, "/", spam.length, "=", both.length / spam.length);
 ```
 

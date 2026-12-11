@@ -14,27 +14,37 @@ Every model you have built works with numbers. So how can a computer work with a
 <Run title="Text to numbers">
 
 ```python
+# A model cannot read text, so first we turn words into numbers.
 text = "The cat sat. The cat ran!"
 
+# Tokenise: lower-case the text, remove punctuation, and split it into words (tokens).
 words = text.lower().replace(".", "").replace("!", "").split()
+# vocabulary: gives each different word its own number, in order of first appearance.
 vocabulary = {}
 for word in words:
+    # setdefault only adds a word if it is new. len(vocabulary) is the next free number.
     vocabulary.setdefault(word, len(vocabulary))
 
+# Show the tokens, the vocabulary, and the sentence as a list of numbers.
 print("tokens:", " ".join(words))
 print("vocabulary:", ", ".join(f"{word}={number}" for word, number in vocabulary.items()))
 print("as numbers:", " ".join(str(vocabulary[word]) for word in words))
 ```
 
 ```js
+// A model cannot read text, so first we turn words into numbers.
 const text = "The cat sat. The cat ran!";
 
+// Tokenise: lower-case the text, remove punctuation, and split it into words (tokens).
 const words = text.toLowerCase().replaceAll(".", "").replaceAll("!", "").split(" ");
+// vocabulary: gives each different word its own number, in order of first appearance.
 const vocabulary = new Map();
 for (const word of words) {
+  // Only add a word if it is new. vocabulary.size is the next free number.
   if (!vocabulary.has(word)) vocabulary.set(word, vocabulary.size);
 }
 
+// Show the tokens, the vocabulary, and the sentence as an array of numbers.
 console.log("tokens:", words.join(" "));
 console.log("vocabulary:", [...vocabulary].map(([word, number]) => `${word}=${number}`).join(", "));
 console.log("as numbers:", words.map((word) => vocabulary.get(word)).join(" "));
@@ -53,13 +63,17 @@ The number `1` for "cat" is only a label. An **embedding** is more useful: words
 ```python
 import math
 
+# A few short sentences. Words used in similar sentences should get similar vectors.
 sentences = [
     "the cat drinks milk", "the dog drinks water",
     "the cat chases the ball", "the dog chases the ball",
     "i drive the car", "i drive the bus",
 ]
+# words = the vocabulary (every word except "the"), sorted. Each word's vector has one slot per word.
 words = sorted({w for s in sentences for w in s.split() if w != "the"})
 
+# embedding(word): count which other words appear in the same sentences as `word`.
+# That list of counts is the word's vector (a simple embedding).
 def embedding(word):
     counts = [0] * len(words)
     for sentence in sentences:
@@ -70,22 +84,28 @@ def embedding(word):
                     counts[words.index(other)] += 1
     return counts
 
+# similarity(): cosine similarity. 1 = the vectors point the same way (similar words), 0 = nothing in common.
 def similarity(a, b):
     dot = sum(x * y for x, y in zip(a, b))
     return dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
 
+# Pairs that should be similar (cat/dog, car/bus, milk/water) vs a pair that should not (cat/car).
 for first, second in [("cat", "dog"), ("car", "bus"), ("milk", "water"), ("cat", "car")]:
     print(f"{first:<5} and {second:<6} {similarity(embedding(first), embedding(second)):.2f}")
 ```
 
 ```js
+// A few short sentences. Words used in similar sentences should get similar vectors.
 const sentences = [
   "the cat drinks milk", "the dog drinks water",
   "the cat chases the ball", "the dog chases the ball",
   "i drive the car", "i drive the bus",
 ];
+// words = the vocabulary (every word except "the"), sorted. Each word's vector has one slot per word.
 const words = [...new Set(sentences.flatMap((s) => s.split(" ")))].filter((w) => w !== "the").sort();
 
+// embedding(word): count which other words appear in the same sentences as `word`.
+// That array of counts is the word's vector (a simple embedding).
 function embedding(word) {
   const counts = words.map(() => 0);
   for (const sentence of sentences) {
@@ -98,11 +118,13 @@ function embedding(word) {
   return counts;
 }
 
+// similarity(): cosine similarity. 1 = the vectors point the same way (similar words), 0 = nothing in common.
 function similarity(a, b) {
   const dot = (x, y) => x.reduce((s, v, i) => s + v * y[i], 0);
   return dot(a, b) / (Math.sqrt(dot(a, a)) * Math.sqrt(dot(b, b)));
 }
 
+// Pairs that should be similar (cat/dog, car/bus, milk/water) vs a pair that should not (cat/car).
 for (const [first, second] of [["cat", "dog"], ["car", "bus"], ["milk", "water"], ["cat", "car"]]) {
   console.log(`${first.padEnd(5)} and ${second.padEnd(6)} ${similarity(embedding(first), embedding(second)).toFixed(2)}`);
 }

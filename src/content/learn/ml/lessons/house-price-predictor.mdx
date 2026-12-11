@@ -5,6 +5,7 @@ Press **Run** to see the finished project. Then build it in three steps.
 <Run title="The finished predictor">
 
 ```python
+# The data: 24 houses as (size in sq ft, location, price in lakh).
 houses = [  # size_sqft, location, price in lakh
     (650, "outskirts", 40), (900, "outskirts", 52), (1200, "outskirts", 74), (1500, "outskirts", 88),
     (700, "suburb", 55), (950, "suburb", 68), (1100, "suburb", 79), (1600, "suburb", 109),
@@ -13,26 +14,39 @@ houses = [  # size_sqft, location, price in lakh
     (750, "centre", 76), (1250, "suburb", 86), (1650, "outskirts", 97), (1800, "suburb", 121),
     (1000, "outskirts", 61), (1550, "centre", 124), (680, "suburb", 52), (1150, "centre", 99),
 ]
+# 3 of every 4 houses train the model. Every 4th is kept for testing.
 train_rows = [h for i, h in enumerate(houses) if i % 4 != 3]
 test_rows = [h for i, h in enumerate(houses) if i % 4 == 3]
 
+# encode(): turn a house into numbers: [size in 1000s, in the centre? (1/0), in the suburb? (1/0)].
+# 'outskirts' is 0 and 0: it is the reference group the others are compared with.
 def encode(size, location):
     return [size / 1000, int(location == "centre"), int(location == "suburb")]
 
+# predict(): a weighted sum of the features plus the bias. That is a linear model.
 def predict(row, w, b):
     return sum(x * wj for x, wj in zip(row, w)) + b
 
+# X = the encoded features of the training houses. y = their prices.
 X = [encode(s, loc) for s, loc, _ in train_rows]
 y = [price for _, _, price in train_rows]
+# Start every weight and the bias at zero. n = how many training houses.
 w, b, n = [0.0, 0.0, 0.0], 0.0, len(X)
+# Gradient descent, like the earlier lessons: repeat 3000 times.
 for step in range(3000):
+    # error = prediction minus real price, for each house.
     errors = [predict(row, w, b) - t for row, t in zip(X, y)]
+    # Update each weight against its loss slope (0.1 = the learning rate).
     w = [wj - 0.1 * 2 * sum(e * row[j] for e, row in zip(errors, X)) / n for j, wj in enumerate(w)]
+    # Update the bias the same way.
     b -= 0.1 * 2 * sum(errors) / n
 
+# Read the learned weights: how much each feature adds to the price.
 print(f"per 1000 sq ft: {w[0]:.1f} lakh")
 print(f"centre: +{w[1]:.1f}   suburb: +{w[2]:.1f}   (compared with the outskirts)")
 
+# Compare the model with a baseline that always guesses the average training price.
+# We measure both on the unseen test houses.
 average = sum(y) / n
 model_miss = sum(abs(p - predict(encode(s, loc), w, b)) for s, loc, p in test_rows) / len(test_rows)
 guess_miss = sum(abs(p - average) for _, _, p in test_rows) / len(test_rows)
@@ -40,6 +54,7 @@ print(f"average miss on unseen houses: model {model_miss:.1f} lakh, guessing {gu
 ```
 
 ```js
+// The data: 24 houses as [size in sq ft, location, price in lakh].
 const houses = [ // size_sqft, location, price in lakh
   [650, "outskirts", 40], [900, "outskirts", 52], [1200, "outskirts", 74], [1500, "outskirts", 88],
   [700, "suburb", 55], [950, "suburb", 68], [1100, "suburb", 79], [1600, "suburb", 109],
@@ -48,27 +63,41 @@ const houses = [ // size_sqft, location, price in lakh
   [750, "centre", 76], [1250, "suburb", 86], [1650, "outskirts", 97], [1800, "suburb", 121],
   [1000, "outskirts", 61], [1550, "centre", 124], [680, "suburb", 52], [1150, "centre", 99],
 ];
+// 3 of every 4 houses train the model. Every 4th is kept for testing.
 const trainRows = houses.filter((_, i) => i % 4 !== 3);
 const testRows = houses.filter((_, i) => i % 4 === 3);
 
+// encode(): turn a house into numbers: [size in 1000s, in the centre? (1/0), in the suburb? (1/0)].
+// 'outskirts' is 0 and 0: it is the reference group the others are compared with.
 const encode = (size, location) => [size / 1000, Number(location === "centre"), Number(location === "suburb")];
+// predict(): a weighted sum of the features plus the bias. That is a linear model.
 const predict = (row, w, b) => row.reduce((s, x, j) => s + x * w[j], b);
+// mean(): the average of a list of numbers.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 
+// X = the encoded features of the training houses. y = their prices.
 const X = trainRows.map(([s, loc]) => encode(s, loc));
 const y = trainRows.map((h) => h[2]);
+// Start every weight and the bias at zero. n = how many training houses.
 let w = [0, 0, 0];
 let b = 0;
 const n = X.length;
+// Gradient descent, like the earlier lessons: repeat 3000 times.
 for (let step = 0; step < 3000; step++) {
+  // error = prediction minus real price, for each house.
   const errors = X.map((row, i) => predict(row, w, b) - y[i]);
+  // Update each weight against its loss slope (0.1 = the learning rate).
   w = w.map((wj, j) => wj - (0.1 * 2 * errors.reduce((s, e, i) => s + e * X[i][j], 0)) / n);
+  // Update the bias the same way.
   b -= (0.1 * 2 * errors.reduce((s, e) => s + e, 0)) / n;
 }
 
+// Read the learned weights: how much each feature adds to the price.
 console.log(`per 1000 sq ft: ${w[0].toFixed(1)} lakh`);
 console.log(`centre: +${w[1].toFixed(1)}   suburb: +${w[2].toFixed(1)}   (compared with the outskirts)`);
 
+// Compare the model with a baseline that always guesses the average training price.
+// We measure both on the unseen test houses.
 const average = mean(y);
 const modelMiss = mean(testRows.map(([s, loc, p]) => Math.abs(p - predict(encode(s, loc), w, b))));
 const guessMiss = mean(testRows.map(([, , p]) => Math.abs(p - average)));

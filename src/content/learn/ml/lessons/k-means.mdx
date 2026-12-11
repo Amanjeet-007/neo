@@ -22,49 +22,70 @@ Repeat until no point changes group. A bad first guess usually repairs itself:
 <Run title="Watch the centres move">
 
 ```python
+# 8 points on a map. You can see two natural groups: one near (1, 1) and one near (8, 8).
 points = [(1, 1), (2, 1), (1, 2), (2, 3), (8, 8), (9, 8), (8, 9), (7, 7)]
+# Step 0: pick starting centres. This is a deliberately poor start (both in the same corner).
 centres = [(1, 1), (2, 1)]  # a poor start: both in the same corner
 
+# nearest(): which centre is closest to a point? Returns the centre's number (0 or 1).
 def nearest(point):
+    # Squared distance from the point to each centre (squaring is enough to compare distances).
     distances = [(point[0] - x) ** 2 + (point[1] - y) ** 2 for x, y in centres]
     return distances.index(min(distances))
 
+# labels[i] = the group of point i. We repeat two steps until nothing changes:
+# (1) assign every point to its nearest centre, (2) move each centre to the mean of its points.
 labels = []
 for round_number in range(1, 10):
+    # Step 1: assign every point to its nearest centre.
     new_labels = [nearest(p) for p in points]
+    # If no point changed group, the centres will not move any more, so we have converged.
     if new_labels == labels:
         print("nothing changed, so we are done")
         break
     labels = new_labels
+    # Step 2: move each centre to the average position of the points in its group.
     for c in range(len(centres)):
         group = [p for p, label in zip(points, labels) if label == c]
         centres[c] = (sum(x for x, _ in group) / len(group), sum(y for _, y in group) / len(group))
+    # Print the groups and where the centres are after this round.
     shown = "  ".join(f"({x:.2f}, {y:.2f})" for x, y in centres)
     print(f"round {round_number}: groups {labels}  centres {shown}")
 ```
 
 ```js
+// 8 points on a map. You can see two natural groups: one near [1, 1] and one near [8, 8].
 const points = [[1, 1], [2, 1], [1, 2], [2, 3], [8, 8], [9, 8], [8, 9], [7, 7]];
+// Step 0: pick starting centres. This is a deliberately poor start (both in the same corner).
 const centres = [[1, 1], [2, 1]]; // a poor start: both in the same corner
+// mean(): the average of an array.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 
+// nearest(): which centre is closest to a point? Returns the centre's number (0 or 1).
+// Squared distance from the point to each centre is enough to compare distances.
 function nearest([px, py]) {
   const distances = centres.map(([x, y]) => (px - x) ** 2 + (py - y) ** 2);
   return distances.indexOf(Math.min(...distances));
 }
 
+// labels[i] = the group of point i. We repeat two steps until nothing changes:
+// (1) assign every point to its nearest centre, (2) move each centre to the mean of its points.
 let labels = [];
 for (let round = 1; round < 10; round++) {
+  // Step 1: assign every point to its nearest centre.
   const newLabels = points.map(nearest);
+  // If no point changed group, the centres will not move any more, so we have converged.
   if (newLabels.join() === labels.join()) {
     console.log("nothing changed, so we are done");
     break;
   }
   labels = newLabels;
+  // Step 2: move each centre to the average position of the points in its group.
   centres.forEach((_, c) => {
     const group = points.filter((_, i) => labels[i] === c);
     centres[c] = [mean(group.map((p) => p[0])), mean(group.map((p) => p[1]))];
   });
+  // Print the groups and where the centres are after this round.
   const shown = centres.map(([x, y]) => `(${x.toFixed(2)}, ${y.toFixed(2)})`).join("  ");
   console.log(`round ${round}: groups [${labels.join(", ")}]  centres ${shown}`);
 }
@@ -81,15 +102,21 @@ More centres always lower the inertia, so you can't simply pick the lowest. Look
 <Run title="Find the elbow">
 
 ```python
+# 9 points forming 3 natural clusters. Question: how would we know that 3 is right?
 points = [(1, 1), (2, 1), (1, 2), (8, 1), (9, 2), (8, 2), (5, 8), (4, 9), (5, 9)]
 
+# distance(): squared distance between two points.
 def distance(a, b):
     return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
 
+# k_means(k): run the algorithm with k groups and return the inertia.
+# inertia = the total squared distance from each point to its own centre. Smaller = tighter groups.
 def k_means(k):
+    # Pick the starting centres: the first point, then repeatedly the point farthest from all current centres.
     centres = [points[0]]
     while len(centres) < k:  # start with points that are far apart
         centres.append(max(points, key=lambda p: min(distance(p, c) for c in centres)))
+    # Repeat 20 times: assign each point to its nearest centre, then move each centre to the mean of its group.
     for _ in range(20):
         labels = [min(range(k), key=lambda c: distance(p, centres[c])) for p in points]
         for c in range(k):
@@ -97,23 +124,31 @@ def k_means(k):
             centres[c] = (sum(x for x, _ in group) / len(group), sum(y for _, y in group) / len(group))
     return sum(distance(p, centres[label]) for p, label in zip(points, labels))
 
+# Try k = 1 to 5. Inertia always falls as k grows. Look for the "elbow", where it stops falling quickly.
 for k in range(1, 6):
     inertia = k_means(k)
     print(f"k = {k}: inertia {inertia:6.1f}  {'#' * round(inertia / 8)}")
 ```
 
 ```js
+// 9 points forming 3 natural clusters. Question: how would we know that 3 is right?
 const points = [[1, 1], [2, 1], [1, 2], [8, 1], [9, 2], [8, 2], [5, 8], [4, 9], [5, 9]];
+// mean(): the average of an array.
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+// distance(): squared distance between two points.
 const distance = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 
+// kMeans(k): run the algorithm with k groups and return the inertia.
+// inertia = the total squared distance from each point to its own centre. Smaller = tighter groups.
 function kMeans(k) {
   const centres = [points[0]];
+  // Pick the starting centres: the first point, then repeatedly the point farthest from all current centres.
   while (centres.length < k) { // start with points that are far apart
     const gap = (p) => Math.min(...centres.map((c) => distance(p, c)));
     centres.push(points.reduce((best, p) => (gap(p) > gap(best) ? p : best)));
   }
   let labels = [];
+  // Repeat 20 times: assign each point to its nearest centre, then move each centre to the mean of its group.
   for (let step = 0; step < 20; step++) {
     labels = points.map((p) => {
       const d = centres.map((c) => distance(p, c));
@@ -127,6 +162,7 @@ function kMeans(k) {
   return points.reduce((sum, p, i) => sum + distance(p, centres[labels[i]]), 0);
 }
 
+// Try k = 1 to 5. Inertia always falls as k grows. Look for the "elbow", where it stops falling quickly.
 for (let k = 1; k <= 5; k++) {
   const inertia = kMeans(k);
   console.log(`k = ${k}: inertia ${inertia.toFixed(1).padStart(6)}  ${"#".repeat(Math.round(inertia / 8))}`);

@@ -23,28 +23,44 @@ Saying yes to **everything** gives perfect recall and poor precision. Saying yes
 
 ```python
 # spam probability from a model, and the truth (1 = spam)
+# probs = the model's spam probability for 10 emails. truth = what each email really is.
 probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.20, 0.08]
 truth = [1,    1,    1,    0,    1,    0,    1,    0,    0,    0]
 
+# The threshold is the cut-off: emails with a probability at or above it are called spam.
+# We try four different cut-offs to see the trade-off.
 for threshold in [0.9, 0.7, 0.5, 0.2]:
+    # said = the model's decision (1 = spam) at this threshold.
     said = [int(p >= threshold) for p in probs]
+    # tp = true positives: emails that are spam AND were called spam.
     tp = sum(s and t for s, t in zip(said, truth))
+    # precision = of the emails we called spam, how many really were? (tp / called spam)
     precision = tp / sum(said)
+    # recall = of all the real spam, how much did we catch? (tp / real spam)
     recall = tp / sum(truth)
+    # F1 = one number that balances precision and recall.
     f1 = 2 * precision * recall / (precision + recall)
     print(f"threshold {threshold}:  precision {precision:.2f}  recall {recall:.2f}  F1 {f1:.2f}")
 ```
 
 ```js
 // spam probability from a model, and the truth (1 = spam)
+// probs = the model's spam probability for 10 emails. truth = what each email really is.
 const probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.2, 0.08];
 const truth = [1, 1, 1, 0, 1, 0, 1, 0, 0, 0];
 
+// The threshold is the cut-off: emails with a probability at or above it are called spam.
+// We try four different cut-offs to see the trade-off.
 for (const threshold of [0.9, 0.7, 0.5, 0.2]) {
+  // said = the model's decision (1 = spam) at this threshold.
   const said = probs.map((p) => Number(p >= threshold));
+  // tp = true positives: emails that are spam AND were called spam.
   const tp = said.filter((s, i) => s && truth[i]).length;
+  // precision = of the emails we called spam, how many really were? (tp / called spam)
   const precision = tp / said.filter(Boolean).length;
+  // recall = of all the real spam, how much did we catch? (tp / real spam)
   const recall = tp / truth.filter(Boolean).length;
+  // F1 = one number that balances precision and recall.
   const f1 = (2 * precision * recall) / (precision + recall);
   console.log(`threshold ${threshold}:  precision ${precision.toFixed(2)}  recall ${recall.toFixed(2)}  F1 ${f1.toFixed(2)}`);
 }

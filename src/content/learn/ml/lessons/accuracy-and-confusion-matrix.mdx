@@ -25,29 +25,41 @@ Accuracy is the two right boxes divided by everything: `(TP + TN) ÷ total`.
 <Run title="Same accuracy, very different models">
 
 ```python
+# The truth for 20 people: 1 = sick, 0 = healthy. Only 4 are sick, so the data is imbalanced.
 actual = [1, 1, 1, 1] + [0] * 16       # 4 sick people, 16 healthy
 
+# lazy: a useless model that says "healthy" (0) to everyone.
 lazy = [0] * 20                        # says "healthy" to everyone
+# careful: a model that catches 3 of the 4 sick people, but also wrongly flags 3 healthy people.
 careful = [1, 1, 1, 0] + [1, 1, 1] + [0] * 13
 
+# Count the four outcomes for each model by pairing the truth with the prediction:
+# TP = sick, said sick.  FN = sick, said healthy.  FP = healthy, said sick.  TN = healthy, said healthy.
 for name, predicted in [("lazy", lazy), ("careful", careful)]:
     pairs = list(zip(actual, predicted))
     tp = pairs.count((1, 1))
     fn = pairs.count((1, 0))
     fp = pairs.count((0, 1))
     tn = pairs.count((0, 0))
+    # Accuracy = the share of ALL predictions that were right: (TP + TN) / total.
     print(f"{name:<8} accuracy {(tp + tn) / len(actual):.0%}   TP {tp}  FN {fn}  FP {fp}  TN {tn}")
 ```
 
 ```js
+// The truth for 20 people: 1 = sick, 0 = healthy. Only 4 are sick, so the data is imbalanced.
 const actual = [1, 1, 1, 1, ...Array(16).fill(0)]; // 4 sick people, 16 healthy
 
+// lazy: a useless model that says "healthy" (0) to everyone.
 const lazy = Array(20).fill(0); // says "healthy" to everyone
+// careful: a model that catches 3 of the 4 sick people, but also wrongly flags 3 healthy people.
 const careful = [1, 1, 1, 0, 1, 1, 1, ...Array(13).fill(0)];
 
+// Count the four outcomes for each model by pairing the truth with the prediction:
+// TP = sick, said sick.  FN = sick, said healthy.  FP = healthy, said sick.  TN = healthy, said healthy.
 for (const [name, predicted] of [["lazy", lazy], ["careful", careful]]) {
   const count = (a, p) => actual.filter((v, i) => v === a && predicted[i] === p).length;
   const [tp, fn, fp, tn] = [count(1, 1), count(1, 0), count(0, 1), count(0, 0)];
+  // Accuracy = the share of ALL predictions that were right: (TP + TN) / total.
   const accuracy = Math.round(((tp + tn) / actual.length) * 100);
   console.log(`${name.padEnd(8)} accuracy ${accuracy}%   TP ${tp}  FN ${fn}  FP ${fp}  TN ${tn}`);
 }

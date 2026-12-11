@@ -20,22 +20,34 @@ XOR means "one or the other, but not both". Two hidden neurons can each answer a
 <Run title="Three neurons solve XOR">
 
 ```python
+# step(): a simple activation function: output 1 if the input is above 0, otherwise 0.
 def step(z):
     return 1 if z > 0 else 0
 
+# Test all four input pairs. XOR means: output 1 when exactly one input is 1.
+# One neuron cannot do that, but a hidden layer of two neurons plus an output neuron can.
 for x1, x2 in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+    # Hidden neuron 1 (OR): fires if at least one input is on.
     h1 = step(x1 + x2 - 0.5)  # OR
+    # Hidden neuron 2 (AND): fires only if both inputs are on.
     h2 = step(x1 + x2 - 1.5)  # AND
+    # Output neuron: fires when OR is on and AND is off. That is exactly XOR.
     out = step(h1 - h2 - 0.5)  # h1 but not h2
     print(f"{x1} {x2} -> hidden ({h1}, {h2}) -> output {out}")
 ```
 
 ```js
+// step(): a simple activation function: output 1 if the input is above 0, otherwise 0.
 const step = (z) => (z > 0 ? 1 : 0);
 
+// Test all four input pairs. XOR means: output 1 when exactly one input is 1.
+// One neuron cannot do that, but a hidden layer of two neurons plus an output neuron can.
 for (const [x1, x2] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+  // Hidden neuron 1 (OR): fires if at least one input is on.
   const h1 = step(x1 + x2 - 0.5); // OR
+  // Hidden neuron 2 (AND): fires only if both inputs are on.
   const h2 = step(x1 + x2 - 1.5); // AND
+  // Output neuron: fires when OR is on and AND is off. That is exactly XOR.
   const out = step(h1 - h2 - 0.5); // h1 but not h2
   console.log(`${x1} ${x2} -> hidden (${h1}, ${h2}) -> output ${out}`);
 }
@@ -61,24 +73,34 @@ Without them, stacking layers achieves nothing: a line fed into a line is still 
 <Run title="Bends make shapes">
 
 ```python
+# ReLU: an activation that keeps positive numbers and turns negatives into 0. It adds a "bend".
 def relu(z):
     return max(0, z)
 
+# Compare two networks for inputs x = 0 to 6. The bar chart shows the ReLU result.
 print(" x   no activation   with ReLU")
 for x in range(7):
+    # Layer 1 without an activation: just a straight-line formula.
     first = 2 * x + 1
+    # Stack a second layer with no activation: still only a straight line (stacking lines gives a line).
     stacked = 3 * first - 4  # two layers, but still a straight line
+    # With ReLU between the layers, the pieces bend: the result goes up, then down, like a hill.
     bent = relu(x) - 2 * relu(x - 2) + relu(x - 4)
     print(f"{x:>2}   {stacked:>13}   {bent:>2} {'#' * (bent * 4)}")
 ```
 
 ```js
+// ReLU: an activation that keeps positive numbers and turns negatives into 0. It adds a "bend".
 const relu = (z) => Math.max(0, z);
 
+// Compare two networks for inputs x = 0 to 6. The bar chart shows the ReLU result.
 console.log(" x   no activation   with ReLU");
 for (let x = 0; x < 7; x++) {
+  // Layer 1 without an activation: just a straight-line formula.
   const first = 2 * x + 1;
+  // Stack a second layer with no activation: still only a straight line (stacking lines gives a line).
   const stacked = 3 * first - 4; // two layers, but still a straight line
+  // With ReLU between the layers, the pieces bend: the result goes up, then down, like a hill.
   const bent = relu(x) - 2 * relu(x - 2) + relu(x - 4);
   console.log(`${String(x).padStart(2)}   ${String(stacked).padStart(13)}   ${String(bent).padStart(2)} ${"#".repeat(bent * 4)}`);
 }

@@ -16,50 +16,71 @@ The points **inside a circle** are one class and the points outside are the othe
 <Run title="Inside or outside the circle?">
 
 ```python
+# scikit-learn has ready-made models: LogisticRegression (one neuron) and MLPClassifier (a small neural network).
 from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 
+# A grid of 121 points on a map. Each point is [x, y].
 points = [[x * 0.6, y * 0.6] for x in range(-5, 6) for y in range(-5, 6)]
+# label = 1 if the point is inside a circle of radius 2 (x*x + y*y < 4), else 0.
+# A straight line cannot separate an inside from an outside, but a network with a hidden layer can.
 labels = [int(x * x + y * y < 4) for x, y in points]
 
+# Split: every 4th point is for testing, the rest are for training.
 train_X = [p for i, p in enumerate(points) if i % 4 != 0]
 train_y = [t for i, t in enumerate(labels) if i % 4 != 0]
 test_X = [p for i, p in enumerate(points) if i % 4 == 0]
 test_y = [t for i, t in enumerate(labels) if i % 4 == 0]
 
+# Model 1: one neuron (logistic regression), which can only draw a straight line.
 line = LogisticRegression().fit(train_X, train_y)
+# Model 2: a network with one hidden layer of 8 neurons. solver / max_iter / random_state just keep training stable and repeatable.
 network = MLPClassifier(hidden_layer_sizes=(8,), solver="lbfgs", max_iter=2000, random_state=1)
 network.fit(train_X, train_y)
 
+# score() = accuracy on the test points the models never saw.
 print(f"one neuron  {line.score(test_X, test_y):.0%}")
 print(f"network     {network.score(test_X, test_y):.0%}")
+# coefs_ holds the weight tables: (inputs x hidden neurons) and (hidden neurons x outputs).
 print("weight tables:", [w.shape for w in network.coefs_])
 ```
 
 ```js
+// A grid of 121 points on a map. Each point is [x, y].
 const points = [];
 for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) points.push([x * 0.6, y * 0.6]);
+// label = 1 if the point is inside a circle of radius 2 (x*x + y*y < 4), else 0.
+// A straight line cannot separate an inside from an outside, but a network with a hidden layer can.
 const labels = points.map(([x, y]) => (x * x + y * y < 4 ? 1 : 0));
 
+// pick(): choose the test points (every 4th) or the training points (the rest).
 const pick = (list, test) => list.filter((_, i) => (i % 4 === 0) === test);
 const trainX = tf.tensor2d(pick(points, false));
 const trainY = tf.tensor2d(pick(labels, false).map((t) => [t]));
 
+// score(hidden): build and train a model, then return its test accuracy.
+// hidden = number of hidden neurons. 0 means no hidden layer: just one neuron.
 async function score(hidden) {
   const model = tf.sequential();
   const start = (seed) => tf.initializers.glorotUniform({ seed });
+  // Hidden layer: relu neurons. (Skipped when hidden is 0.)
   if (hidden) model.add(tf.layers.dense({ units: hidden, activation: "relu", inputShape: [2], kernelInitializer: start(1) }));
   const input = hidden ? {} : { inputShape: [2] }; // only the first layer needs the input size
+  // Output layer: one sigmoid neuron that gives the probability of being inside the circle.
   model.add(tf.layers.dense({ units: 1, activation: "sigmoid", ...input, kernelInitializer: start(2) }));
+  // adam = a smarter version of gradient descent. binaryCrossentropy = the loss for yes/no answers.
   model.compile({ optimizer: tf.train.adam(0.05), loss: "binaryCrossentropy" });
+  // Train for 120 passes (epochs) over the training points.
   await model.fit(trainX, trainY, { epochs: 120, batchSize: 100, shuffle: false, verbose: 0 });
 
+  // Check the model on the test points it has not seen: count the guesses (above 0.5 = inside) that match.
   const testY = pick(labels, true);
   const guesses = model.predict(tf.tensor2d(pick(points, true))).dataSync();
   const right = testY.filter((t, i) => (guesses[i] > 0.5 ? 1 : 0) === t).length;
   return `${Math.round((right / testY.length) * 100)}%`;
 }
 
+// Compare one neuron with a network that has 8 hidden neurons.
 console.log("one neuron ", await score(0));
 console.log("network    ", await score(8));
 ```
