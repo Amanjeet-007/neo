@@ -1,0 +1,544 @@
+A spam filter does not "read" a message. It just asks: which words show up more often in spam, and which show up more often in real mail? **Naive Bayes** turns that question into a probability, one word at a time.
+
+<KeyTerms
+  terms={[
+    { term: "Prior", def: "How common a class is before looking at the words, e.g. P(spam)." },
+    { term: "Likelihood", def: "How likely a word is inside messages of one class, e.g. P(\"cash\" | spam)." },
+    { term: "Naive assumption", def: "Pretending every word's chance is independent of the others. Wrong, but works well enough." },
+    { term: "Laplace smoothing", def: "Adding 1 to every word count so a word the model has never seen doesn't zero out the whole score." },
+    { term: "Vocabulary", def: "The set of every distinct word seen across all training messages." },
+  ]}
+/>
+
+## Learning from words
+
+Training just counts things. For each class (say `spam` and `ham`), count how many messages belong to it — that gives the **prior**. Then count how often each word appears inside that class's messages.
+
+<Run title="Count words per class">
+
+```python
+# Six training messages, each labelled spam or ham (not spam).
+docs = [
+    ("win free cash now", "spam"),
+    ("free prize claim now", "spam"),
+    ("urgent cash offer now", "spam"),
+    ("lunch today at noon", "ham"),
+    ("meeting moved to monday", "ham"),
+    ("call you tonight", "ham"),
+]
+
+# prior: the fraction of training messages in each class.
+classes = sorted(set(label for _, label in docs))
+priors = {c: sum(1 for _, l in docs if l == c) / len(docs) for c in classes}
+print("priors:", priors)
+
+# word_counts[c][word]: how many times word appears across every message labelled c.
+word_counts = {c: {} for c in classes}
+for text, label in docs:
+    for word in text.split():
+        word_counts[label][word] = word_counts[label].get(word, 0) + 1
+
+print("cash seen in spam:", word_counts["spam"].get("cash", 0))
+print("cash seen in ham:", word_counts["ham"].get("cash", 0))
+```
+
+```js
+// Six training messages, each labelled spam or ham (not spam).
+const docs = [
+  ["win free cash now", "spam"],
+  ["free prize claim now", "spam"],
+  ["urgent cash offer now", "spam"],
+  ["lunch today at noon", "ham"],
+  ["meeting moved to monday", "ham"],
+  ["call you tonight", "ham"],
+];
+
+// prior: the fraction of training messages in each class.
+const classes = [...new Set(docs.map(([, label]) => label))].sort();
+const priors = {};
+for (const c of classes) priors[c] = docs.filter(([, l]) => l === c).length / docs.length;
+console.log("priors:", priors);
+
+// wordCounts[c][word]: how many times word appears across every message labelled c.
+const wordCounts = {};
+for (const c of classes) wordCounts[c] = {};
+for (const [text, label] of docs) {
+  for (const word of text.split(" ")) {
+    wordCounts[label][word] = (wordCounts[label][word] ?? 0) + 1;
+  }
+}
+
+console.log("cash seen in spam:", wordCounts.spam.cash ?? 0);
+console.log("cash seen in ham:", wordCounts.ham.cash ?? 0);
+```
+
+</Run>
+
+Both classes are equally common here, so the priors alone don't tell spam from ham. The word counts do: `cash` shows up twice in spam and never in ham.
+
+## Scoring a new message
+
+To classify a new message, start from each class's prior and multiply in the likelihood of every word in the message, for that class. **Laplace smoothing** adds 1 to every count (and the vocabulary size to every total) so a brand-new word gets a small, nonzero probability instead of killing the score completely.
+
+Multiplying many small probabilities underflows to 0, so in practice every implementation **adds logarithms** instead of multiplying — same ordering, no underflow.
+
+<Run title="Classify a new message">
+
+```python
+import math
+
+docs = [
+    ("win free cash now", "spam"),
+    ("free prize claim now", "spam"),
+    ("urgent cash offer now", "spam"),
+    ("lunch today at noon", "ham"),
+    ("meeting moved to monday", "ham"),
+    ("call you tonight", "ham"),
+]
+classes = sorted(set(label for _, label in docs))
+vocab = sorted(set(word for text, _ in docs for word in text.split()))
+V = len(vocab)
+priors = {c: sum(1 for _, l in docs if l == c) / len(docs) for c in classes}
+word_counts = {c: {} for c in classes}
+totals = {c: 0 for c in classes}
+for text, label in docs:
+    for word in text.split():
+        word_counts[label][word] = word_counts[label].get(word, 0) + 1
+        totals[label] += 1
+
+# classify(): score each class with log(prior) + sum of log(smoothed likelihood), pick the highest.
+def classify(message):
+    scores = {}
+    for c in classes:
+        score = math.log(priors[c])
+        for word in message.split():
+            # Skip words the model has never seen at all; smoothing only covers known vocabulary here.
+            if word not in vocab:
+                continue
+            count = word_counts[c].get(word, 0)
+            score += math.log((count + 1) / (totals[c] + V))
+        scores[c] = score
+    return max(classes, key=lambda c: scores[c])
+
+for message in ["free cash now", "meeting tonight", "urgent cash prize"]:
+    print(message, "->", classify(message))
+```
+
+```js
+const docs = [
+  ["win free cash now", "spam"],
+  ["free prize claim now", "spam"],
+  ["urgent cash offer now", "spam"],
+  ["lunch today at noon", "ham"],
+  ["meeting moved to monday", "ham"],
+  ["call you tonight", "ham"],
+];
+const classes = [...new Set(docs.map(([, label]) => label))].sort();
+const vocab = new Set(docs.flatMap(([text]) => text.split(" ")));
+const V = vocab.size;
+const priors = {};
+for (const c of classes) priors[c] = docs.filter(([, l]) => l === c).length / docs.length;
+const wordCounts = {};
+const totals = {};
+for (const c of classes) { wordCounts[c] = {}; totals[c] = 0; }
+for (const [text, label] of docs) {
+  for (const word of text.split(" ")) {
+    wordCounts[label][word] = (wordCounts[label][word] ?? 0) + 1;
+    totals[label]++;
+  }
+}
+
+// classify(): score each class with log(prior) + sum of log(smoothed likelihood), pick the highest.
+function classify(message) {
+  const scores = {};
+  for (const c of classes) {
+    let score = Math.log(priors[c]);
+    for (const word of message.split(" ")) {
+      // Skip words the model has never seen at all; smoothing only covers known vocabulary here.
+      if (!vocab.has(word)) continue;
+      const count = wordCounts[c][word] ?? 0;
+      score += Math.log((count + 1) / (totals[c] + V));
+    }
+    scores[c] = score;
+  }
+  return classes.reduce((best, c) => (scores[c] > scores[best] ? c : best));
+}
+
+for (const message of ["free cash now", "meeting tonight", "urgent cash prize"]) {
+  console.log(message, "->", classify(message));
+}
+```
+
+</Run>
+
+<Callout type="why">
+Why "naive"? The model treats every word as independent of every other word, as if seeing "cash" tells you nothing about the chance of also seeing "now". That's clearly false in real language — yet the model still classifies well, because it only needs to get the **ranking** between classes right, not the exact probabilities.
+</Callout>
+
+<Callout type="mistake">
+Forgetting Laplace smoothing is the classic bug. Without the `+1`, a single word that never appeared in a class makes that whole class's score exactly `0` — one unseen word can veto an otherwise obvious match.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does the 'naive' in Naive Bayes refer to?",
+      options: [
+        "It only works on small datasets",
+        "It assumes words are independent of each other given the class",
+        "It can't handle more than two classes",
+        "It needs no training data",
+      ],
+      answer: 1,
+      why: "The model multiplies each word's likelihood separately, ignoring any link between words.",
+    },
+    {
+      q: "A word never appears in the training data at all. What happens to it at prediction time?",
+      options: [
+        "It is skipped, since it isn't in the vocabulary",
+        "It makes the whole score 0",
+        "It is treated as the most common word",
+        "It raises an error",
+      ],
+      answer: 0,
+      why: "Smoothing covers known-but-rare words. A totally unseen word simply contributes nothing.",
+    },
+    {
+      q: "Why add log-probabilities instead of multiplying probabilities directly?",
+      options: [
+        "Logs are faster to compute",
+        "Multiplying many small numbers underflows to 0",
+        "It changes which class wins",
+        "Probabilities can be negative",
+      ],
+      answer: 1,
+      why: "Logs turn many tiny multiplications into additions, and additions don't vanish to 0.",
+    },
+    {
+      q: "Why does Laplace smoothing add the vocabulary size to the denominator, not just 1 to the numerator?",
+      options: [
+        "It doesn't matter, it's just a convention",
+        "So every word's smoothed probabilities in a class still sum to 1",
+        "To make the numbers smaller",
+        "To punish longer messages",
+      ],
+      answer: 1,
+      why: "Adding 1 to every one of the V words' counts adds V to the total, keeping the likelihoods a valid probability distribution.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Class priors" level="easy">
+
+Return a dictionary (object) mapping each distinct label to the fraction of `labels` it makes up.
+
+<Py>Name it `class_prior(labels)`.</Py>
+<Js>Name it `classPrior(labels)`.</Js>
+
+<Starter>
+
+```python
+def class_prior(labels):
+    pass
+```
+
+```js
+function classPrior(labels) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for labels, want in [
+    (["spam", "ham", "spam", "spam", "ham"], {"spam": 0.6, "ham": 0.4}),
+    (["a", "a", "a"], {"a": 1.0}),
+    (["x", "y"], {"x": 0.5, "y": 0.5}),
+]:
+    got = class_prior(list(labels))
+    assert got is not None, "class_prior returned nothing"
+    for label, p in want.items():
+        assert label in got and abs(got[label] - p) < 1e-9, f"class_prior({labels})[{label!r}] was {got.get(label)}, expected {p}"
+```
+
+```js
+for (const [labels, want] of [
+  [["spam", "ham", "spam", "spam", "ham"], { spam: 0.6, ham: 0.4 }],
+  [["a", "a", "a"], { a: 1.0 }],
+  [["x", "y"], { x: 0.5, y: 0.5 }],
+]) {
+  const got = classPrior([...labels]);
+  for (const label in want) {
+    assert(got && Math.abs(got[label] - want[label]) < 1e-9, `classPrior(${JSON.stringify(labels)})[${label}] was ${got && got[label]}, expected ${want[label]}`);
+  }
+}
+```
+
+</Tests>
+
+<Hint>Count how many times each label appears, then divide each count by the total number of labels.</Hint>
+
+<Solution>
+
+```python
+def class_prior(labels):
+    counts = {}
+    for label in labels:
+        counts[label] = counts.get(label, 0) + 1
+    return {label: count / len(labels) for label, count in counts.items()}
+```
+
+```js
+function classPrior(labels) {
+  const counts = {};
+  for (const label of labels) counts[label] = (counts[label] ?? 0) + 1;
+  const result = {};
+  for (const label in counts) result[label] = counts[label] / labels.length;
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Smoothed word likelihood" level="medium">
+
+`docs` is a list of `[text, label]` pairs. Return the Laplace-smoothed probability of `word` given class `cls`: count how many times `word` appears across every message labelled `cls`, add 1, then divide by (total words in class `cls`) + `vocab_size`.
+
+<Py>Name it `word_likelihood(word, cls, docs, vocab_size)`.</Py>
+<Js>Name it `wordLikelihood(word, cls, docs, vocabSize)`.</Js>
+
+<Starter>
+
+```python
+def word_likelihood(word, cls, docs, vocab_size):
+    pass
+```
+
+```js
+function wordLikelihood(word, cls, docs, vocabSize) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+docs = [
+    ("win free cash now", "spam"),
+    ("free prize claim now", "spam"),
+    ("urgent cash offer now", "spam"),
+    ("lunch today at noon", "ham"),
+    ("meeting moved to monday", "ham"),
+    ("call you tonight", "ham"),
+]
+for word, cls, vocab_size, want in [
+    ("cash", "spam", 19, 0.09677),
+    ("cash", "ham", 19, 0.03333),
+    ("now", "spam", 19, 0.12903),
+    ("zzz", "spam", 19, 0.03226),
+]:
+    got = word_likelihood(word, cls, list(docs), vocab_size)
+    assert got is not None and abs(got - want) < 1e-4, f"word_likelihood({word!r}, {cls!r}, docs, {vocab_size}) returned {got}, expected {want}"
+```
+
+```js
+const docs = [
+  ["win free cash now", "spam"],
+  ["free prize claim now", "spam"],
+  ["urgent cash offer now", "spam"],
+  ["lunch today at noon", "ham"],
+  ["meeting moved to monday", "ham"],
+  ["call you tonight", "ham"],
+];
+for (const [word, cls, vocabSize, want] of [
+  ["cash", "spam", 19, 0.09677],
+  ["cash", "ham", 19, 0.03333],
+  ["now", "spam", 19, 0.12903],
+  ["zzz", "spam", 19, 0.03226],
+]) {
+  const got = wordLikelihood(word, cls, docs.map((d) => [...d]), vocabSize);
+  assert(Math.abs(got - want) < 1e-4, `wordLikelihood(${word}, ${cls}, docs, ${vocabSize}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>First filter `docs` down to the messages labelled `cls`, and split each one into words.</Hint>
+
+<Hint>`total` is how many words (counting repeats) are in those messages combined. The answer is `(count of word + 1) / (total + vocab_size)`.</Hint>
+
+<Solution>
+
+```python
+def word_likelihood(word, cls, docs, vocab_size):
+    words_in_class = [w for text, label in docs if label == cls for w in text.split()]
+    count = words_in_class.count(word)
+    return (count + 1) / (len(words_in_class) + vocab_size)
+```
+
+```js
+function wordLikelihood(word, cls, docs, vocabSize) {
+  const wordsInClass = docs.filter(([, label]) => label === cls).flatMap(([text]) => text.split(" "));
+  const count = wordsInClass.filter((w) => w === word).length;
+  return (count + 1) / (wordsInClass.length + vocabSize);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Train and classify" level="hard">
+
+`docs` is a list of `[text, label]` pairs. Train a Naive Bayes model on `docs` (priors, vocabulary, smoothed word likelihoods) and classify `doc` with it, all inside one function. On a tie, return whichever class is **first alphabetically**.
+
+<Py>Name it `classify(doc, docs)`.</Py>
+<Js>Name it `classify(doc, docs)`.</Js>
+
+<Starter>
+
+```python
+def classify(doc, docs):
+    pass
+```
+
+```js
+function classify(doc, docs) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import math
+docs = [
+    ("win free cash now", "spam"),
+    ("free prize claim now", "spam"),
+    ("urgent cash offer now", "spam"),
+    ("lunch today at noon", "ham"),
+    ("meeting moved to monday", "ham"),
+    ("call you tonight", "ham"),
+]
+for doc, want in [
+    ("free cash now", "spam"),
+    ("meeting tonight", "ham"),
+    ("lunch at noon tomorrow", "ham"),
+    ("completely unrelated text xyz", "ham"),
+    ("urgent cash prize", "spam"),
+]:
+    got = classify(doc, list(docs))
+    assert got == want, f"classify({doc!r}, docs) returned {got!r}, expected {want!r}"
+```
+
+```js
+const docs = [
+  ["win free cash now", "spam"],
+  ["free prize claim now", "spam"],
+  ["urgent cash offer now", "spam"],
+  ["lunch today at noon", "ham"],
+  ["meeting moved to monday", "ham"],
+  ["call you tonight", "ham"],
+];
+for (const [doc, want] of [
+  ["free cash now", "spam"],
+  ["meeting tonight", "ham"],
+  ["lunch at noon tomorrow", "ham"],
+  ["completely unrelated text xyz", "ham"],
+  ["urgent cash prize", "spam"],
+]) {
+  const got = classify(doc, docs.map((d) => [...d]));
+  assert(got === want, `classify(${JSON.stringify(doc)}, docs) returned ${JSON.stringify(got)}, expected "${want}"`);
+}
+```
+
+</Tests>
+
+<Hint>Build the vocabulary, priors, and per-class word counts from `docs` first, the same way the lesson's examples did.</Hint>
+
+<Hint>For each class, start the score at `log(prior)`, then add `log((count + 1) / (total + V))` for every word of `doc` that is **in the vocabulary**. Return the class with the highest score.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def classify(doc, docs):
+    classes = sorted(set(label for _, label in docs))
+    vocab = sorted(set(word for text, _ in docs for word in text.split()))
+    V = len(vocab)
+    priors = {c: sum(1 for _, l in docs if l == c) / len(docs) for c in classes}
+    word_counts = {c: {} for c in classes}
+    totals = {c: 0 for c in classes}
+    for text, label in docs:
+        for word in text.split():
+            word_counts[label][word] = word_counts[label].get(word, 0) + 1
+            totals[label] += 1
+
+    scores = {}
+    for c in classes:
+        score = math.log(priors[c])
+        for word in doc.split():
+            if word not in vocab:
+                continue
+            count = word_counts[c].get(word, 0)
+            score += math.log((count + 1) / (totals[c] + V))
+        scores[c] = score
+    return max(classes, key=lambda c: scores[c])
+```
+
+```js
+function classify(doc, docs) {
+  const classes = [...new Set(docs.map(([, label]) => label))].sort();
+  const vocab = new Set(docs.flatMap(([text]) => text.split(" ")));
+  const V = vocab.size;
+  const priors = {};
+  for (const c of classes) priors[c] = docs.filter(([, l]) => l === c).length / docs.length;
+  const wordCounts = {};
+  const totals = {};
+  for (const c of classes) { wordCounts[c] = {}; totals[c] = 0; }
+  for (const [text, label] of docs) {
+    for (const word of text.split(" ")) {
+      wordCounts[label][word] = (wordCounts[label][word] ?? 0) + 1;
+      totals[label]++;
+    }
+  }
+
+  const scores = {};
+  for (const c of classes) {
+    let score = Math.log(priors[c]);
+    for (const word of doc.split(" ")) {
+      if (!vocab.has(word)) continue;
+      const count = wordCounts[c][word] ?? 0;
+      score += Math.log((count + 1) / (totals[c] + V));
+    }
+    scores[c] = score;
+  }
+  return classes.reduce((best, c) => (scores[c] > scores[best] ? c : best));
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- Naive Bayes learns a **prior** per class and a **likelihood** per word, per class.
+- "Naive" = it assumes every word is independent of the others, given the class.
+- **Laplace smoothing** (`+1` counts, `+V` totals) stops an unseen word from zeroing out a class.
+- Scores are added as **logs** to avoid multiplying many tiny probabilities down to 0.
+- It's simple, fast, and still a strong baseline for text classification like spam filters.
+
+</Callout>

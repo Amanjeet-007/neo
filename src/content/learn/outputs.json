@@ -107,6 +107,12 @@
    "text": "Unique emails: 3\nIs b@x.com there? True\nIs z@x.com there? False\n"
   }
  ],
+ "0d2f80ad321c66637a57ed08b8b2e55e77f03110": [
+  {
+   "kind": "stdout",
+   "text": "priors: {'ham': 0.5, 'spam': 0.5}\ncash seen in spam: 2\ncash seen in ham: 0\n"
+  }
+ ],
  "0d4dc009c6adb7c00fedc00ba1692936cb7b4c67": [
   {
    "kind": "stdout",
@@ -267,6 +273,12 @@
   {
    "kind": "stdout",
    "text": "sunny, near  sum +2.5 -> cycle\nrainy, near  sum -3.5 -> take the bus\nsunny, far   sum +1.5 -> cycle\ndull, far    sum -0.5 -> take the bus\n"
+  }
+ ],
+ "265dab3e66c98ee160a26350fca4e05e657f8089": [
+  {
+   "kind": "stdout",
+   "text": "free cash now -> spam\nmeeting tonight -> ham\nurgent cash prize -> spam\n"
   }
  ],
  "26dd3ddf8b36afc2eb3791e3d9486d32ed5b5691": [
@@ -809,6 +821,12 @@
    "text": "9500\n3000013000\n30000\n43000\n"
   }
  ],
+ "669b7716b48223d68fcdc66e863d5c3945039571": [
+  {
+   "kind": "stdout",
+   "text": "priors: { ham: 0.5, spam: 0.5 }\ncash seen in spam: 2\ncash seen in ham: 0\n"
+  }
+ ],
  "6b5422a2af881620989f44c0f473095ae2405a29": [
   {
    "kind": "stdout",
@@ -1221,6 +1239,12 @@
   {
    "kind": "stdout",
    "text": "[ 118, 295, 47.199999999999996, 1178.82 ]\n[ 118, 295, 47.2, 1178.82 ]\n"
+  }
+ ],
+ "a83ac8ef6351c1fd7fbcf80dea104a185c565b18": [
+  {
+   "kind": "stdout",
+   "text": "free cash now -> spam\nmeeting tonight -> ham\nurgent cash prize -> spam\n"
   }
  ],
  "a84d407647fc35c178eb34c6ba348be7766e8940": [

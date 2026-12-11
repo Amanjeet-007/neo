@@ -305,6 +305,13 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "naive-bayes",
+          title: "Naive Bayes",
+          summary: "Classify text by multiplying word probabilities.",
+          minutes: 30,
+          ready: true,
+        },
+        {
           slug: "spam-classifier",
           title: "Project: Spam classifier",
           summary: "Turn messages into numbers and sort spam from real mail.",
