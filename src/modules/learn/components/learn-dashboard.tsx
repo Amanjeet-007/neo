@@ -62,17 +62,21 @@ function SyncBanner() {
   return (
     <>
       <Show when="signed-out">
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-accent/40 bg-accent-soft/40 px-5 py-4">
-          <CloudOff size={20} className="shrink-0 text-accent" />
-          <p className="min-w-0 flex-1 text-sm">
-            <span className="font-medium">You are learning as a guest.</span>{" "}
-            <span className="text-muted">
-              Progress is saved in this browser only. Sign in to keep it on every device; what you have done so far
-              comes with you.
-            </span>
-          </p>
+        <div className="flex flex-col gap-4 rounded-2xl border border-accent/40 bg-accent-soft/40 px-5 py-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <CloudOff size={20} className="mt-0.5 shrink-0 text-accent" />
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="font-medium">You are learning as a guest.</span>{" "}
+              <span className="text-muted">
+                Progress is saved in this browser only. Sign in to keep it on every device; what you have done so far
+                comes with you.
+              </span>
+            </p>
+          </div>
           <SignInButton mode="modal">
-            <Button size="sm">Sign in to save progress</Button>
+            <Button size="sm" className="w-full shrink-0 sm:w-auto">
+              Sign in to save progress
+            </Button>
           </SignInButton>
         </div>
       </Show>
