@@ -401,6 +401,13 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "hierarchical-and-dbscan",
+          title: "Hierarchical clustering and DBSCAN",
+          summary: "Group points without choosing k, and find clusters of any shape.",
+          minutes: 30,
+          ready: true,
+        },
+        {
           slug: "customer-segments",
           title: "Project: Customer segments",
           summary: "Group shoppers by behaviour and describe each group.",
