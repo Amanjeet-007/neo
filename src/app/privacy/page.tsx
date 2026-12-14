@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalContact, LegalPage } from "@/components/layout/legal-page";
 import { legal } from "@/config/legal";
 import { pageSeo } from "@/config/seo";
@@ -68,6 +69,15 @@ export default function PrivacyPage() {
           <li>Vercel: website hosting and privacy-friendly usage analytics.</li>
           <li>Google: sign-in with Google, when you choose it.</li>
         </ul>
+      </section>
+
+      <section>
+        <h2>Step Stack extension</h2>
+        <p>
+          The Step Stack browser extension keeps your data in your browser and sends nothing to Neo unless you log in. What it
+          stores, what it sends and why it needs each permission is explained in the{" "}
+          <Link href="/policy/stepstack">Step Stack Privacy Policy</Link>.
+        </p>
       </section>
 
       <section>
