@@ -107,6 +107,12 @@
    "text": "Unique emails: 3\nIs b@x.com there? True\nIs z@x.com there? False\n"
   }
  ],
+ "0d2f80ad321c66637a57ed08b8b2e55e77f03110": [
+  {
+   "kind": "stdout",
+   "text": "priors: {'ham': 0.5, 'spam': 0.5}\ncash seen in spam: 2\ncash seen in ham: 0\n"
+  }
+ ],
  "0d4dc009c6adb7c00fedc00ba1692936cb7b4c67": [
   {
    "kind": "stdout",
@@ -161,6 +167,12 @@
    "text": "accepted: shoes rated 4\naccepted: bag rated 5\nrejected: rating must be a whole number from 1 to 5\nrejected: no data\n"
   }
  ],
+ "182d7b85b9df55ea0e85c11d4083b33651ec589e": [
+  {
+   "kind": "stdout",
+   "text": "after episode 1: Q(right) at each state = [0.0, 0.0, 0.0, 0.5, 0.0]\nafter episode 2: Q(right) at each state = [0.0, 0.0, 0.225, 0.75, 0.0]\nafter episode 3: Q(right) at each state = [0.0, 0.101, 0.45, 0.875, 0.0]\nafter episode 4: Q(right) at each state = [0.046, 0.253, 0.619, 0.938, 0.0]\n"
+  }
+ ],
  "184cf3a5b69fb5682257e6504b83b9c458175f7a": [
   {
    "kind": "stdout",
@@ -195,6 +207,12 @@
   {
    "kind": "stdout",
    "text": "1. 20 listings. Typical (median) rent: ₹20,250\n2. Most expensive area: Lakeview (mean ₹32,250)\n3. Furnished flats cost ₹6,200 more on average\n4. Best value: 1200 sq ft in Station Road at ₹15.83 per sq ft\n5. Size vs rent correlation: 0.92\n"
+  }
+ ],
+ "1dd7a4af651d22aeb2f1f46184fa596155885821": [
+  {
+   "kind": "stdout",
+   "text": "naive MAE   : 29.62\nseasonal MAE: 16.54\n"
   }
  ],
  "1e666b4878097ddb5250c245bd3f98ab1fb449af": [
@@ -269,6 +287,12 @@
    "text": "sunny, near  sum +2.5 -> cycle\nrainy, near  sum -3.5 -> take the bus\nsunny, far   sum +1.5 -> cycle\ndull, far    sum -0.5 -> take the bus\n"
   }
  ],
+ "265dab3e66c98ee160a26350fca4e05e657f8089": [
+  {
+   "kind": "stdout",
+   "text": "free cash now -> spam\nmeeting tonight -> ham\nurgent cash prize -> spam\n"
+  }
+ ],
  "26dd3ddf8b36afc2eb3791e3d9486d32ed5b5691": [
   {
    "kind": "stdout",
@@ -291,6 +315,12 @@
   {
    "kind": "stdout",
    "text": "studied 4+  88%\nslept 7+    88%\n2+ tests    75%\nvote        100%\n"
+  }
+ ],
+ "299265522bf972353a411c01e809bcda7a37a5ab": [
+  {
+   "kind": "stdout",
+   "text": "user 0 vs user 1: similarity 0.999\nuser 0 vs user 2: similarity 0.423\nuser 0 vs user 3: similarity 0.428\nuser 0 vs user 4: similarity 0.537\n"
   }
  ],
  "2b54e212a290231dcdf435e1b7d7f51bbd266e09": [
@@ -359,6 +389,12 @@
    "text": "8\n"
   }
  ],
+ "32bc6e936805e3405a300631ca79f2d82f88f7e7": [
+  {
+   "kind": "stdout",
+   "text": "merge 1: distance 1  cluster sizes [1, 1, 1, 1, 2]\nmerge 2: distance 1  cluster sizes [1, 1, 1, 3]\nmerge 3: distance 1  cluster sizes [1, 3, 2]\nmerge 4: distance 1  cluster sizes [3, 3]\nmerge 5: distance 128  cluster sizes [6]\n"
+  }
+ ],
  "32e1f0806930cd5529a0ac063291efdb3e06fdf4": [
   {
    "kind": "stdout",
@@ -399,6 +435,12 @@
   {
    "kind": "stdout",
    "text": "step    1:  w = 2.160   b = 0.205   loss = 461.833\nstep   10:  w = 2.115   b = 0.218   loss = 0.565\nstep  100:  w = 2.099   b = 0.383   loss = 0.504\nstep 1000:  w = 2.005   b = 1.387   loss = 0.260\nstep 5000:  w = 1.947   b = 1.999   loss = 0.219\n"
+  }
+ ],
+ "36508ee2de2ac48a2b78f27a6c63e6721487136d": [
+  {
+   "kind": "stdout",
+   "text": "after episode 1: Q(right) at each state = [ 0, 0, 0, 0.5, 0 ]\nafter episode 2: Q(right) at each state = [ 0, 0, 0.225, 0.75, 0 ]\nafter episode 3: Q(right) at each state = [ 0, 0.101, 0.45, 0.875, 0 ]\nafter episode 4: Q(right) at each state = [ 0.046, 0.253, 0.619, 0.938, 0 ]\n"
   }
  ],
  "36bb980a0f76a04db03ac625d307b573922be57c": [
@@ -479,16 +521,40 @@
    "text": "[ 85, 75, 92 ]\n"
   }
  ],
+ "3ed97338c56f59808b5b7e6b1287e3018e8acf22": [
+  {
+   "kind": "stdout",
+   "text": "AUC = 0.88\n"
+  }
+ ],
  "3f2bb1949044f93a1f61d4f83c189005484af3ca": [
   {
    "kind": "stdout",
    "text": "[0, 3, 1, 4]\n"
   }
  ],
+ "3f81c9ef1f36440165cb7171cba8454802b76071": [
+  {
+   "kind": "stdout",
+   "text": "raw    : [20, 35, 18, 42, 19, 50, 21, 22, 38, 20, 44, 20, 52, 23]\nsmooth : [24.3, 31.7, 26.3, 37.0, 30.0, 31.0, 27.0, 26.7, 34.0, 28.0, 38.7, 31.7]\n"
+  }
+ ],
  "3fdf250982b9341a9c18dbeb5bc95abf5595a319": [
   {
    "kind": "stdout",
    "text": "length of [3, 4] = 5.0\nlength of [1, 2, 2] = 3.0\n"
+  }
+ ],
+ "40a99d350952e478e69ec41017ee232c10cce553": [
+  {
+   "kind": "stdout",
+   "text": "user 1's predicted rating for movie 1: 1.82\n"
+  }
+ ],
+ "42205e9cba9e9e7e4bc9fba29886fecd201f7469": [
+  {
+   "kind": "stdout",
+   "text": "user 1's predicted rating for movie 1: 1.82\n"
   }
  ],
  "429a635a9a0387fac445334f87c8ab4ff90207e6": [
@@ -713,6 +779,12 @@
    "text": "a · b = 30\n"
   }
  ],
+ "579f27c189542c8bb6a12e5c4a4ea55f9f329c3c": [
+  {
+   "kind": "stdout",
+   "text": "mean 8.89, std dev 11.16\n   2: z = -0.62\n   4: z = -0.44\n   4: z = -0.44\n   4: z = -0.44\n   5: z = -0.35\n   5: z = -0.35\n   7: z = -0.17\n   9: z =  0.01\n  40: z =  2.79  <-- anomaly\n"
+  }
+ ],
  "57d2c478c8ab56a071dc7e2a03667d68d080a400": [
   {
    "kind": "stdout",
@@ -741,6 +813,12 @@
   {
    "kind": "stdout",
    "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
+  }
+ ],
+ "5bd05b7ad1d0c11ff5707a4e63b0b19a3ef9700d": [
+  {
+   "kind": "stdout",
+   "text": "threshold 0.97:  tpr 0.20  fpr 0.00\nthreshold 0.92:  tpr 0.40  fpr 0.00\nthreshold 0.85:  tpr 0.60  fpr 0.00\nthreshold 0.74:  tpr 0.60  fpr 0.20\nthreshold 0.66:  tpr 0.80  fpr 0.20\nthreshold 0.55:  tpr 0.80  fpr 0.40\nthreshold 0.41:  tpr 1.00  fpr 0.40\nthreshold 0.33:  tpr 1.00  fpr 0.60\nthreshold 0.2:  tpr 1.00  fpr 0.80\nthreshold 0.08:  tpr 1.00  fpr 1.00\n"
   }
  ],
  "5d35a30b9c9fe525c9bb4b672ef3bba717ae84ee": [
@@ -809,6 +887,12 @@
    "text": "9500\n3000013000\n30000\n43000\n"
   }
  ],
+ "669b7716b48223d68fcdc66e863d5c3945039571": [
+  {
+   "kind": "stdout",
+   "text": "priors: { ham: 0.5, spam: 0.5 }\ncash seen in spam: 2\ncash seen in ham: 0\n"
+  }
+ ],
  "6b5422a2af881620989f44c0f473095ae2405a29": [
   {
    "kind": "stdout",
@@ -819,6 +903,12 @@
   {
    "kind": "stdout",
    "text": "after 100 steps: w = 1.947, b = 20.499\nin original sizes: rent = 1.947 * size + 2.007\n"
+  }
+ ],
+ "6cbbe68f2d6126735a61b83f7768c842333b91d1": [
+  {
+   "kind": "stdout",
+   "text": "raw    : [ 20, 35, 18, 42, 19, 50, 21, 22, 38, 20, 44, 20, 52, 23 ]\nsmooth : [ 24.3, 31.7, 26.3, 37, 30, 31, 27, 26.7, 34, 28, 38.7, 31.7 ]\n"
   }
  ],
  "6d3c580e94fe704c901ec0ee0d9f2310a105f6bc": [
@@ -921,6 +1011,12 @@
   {
    "kind": "stdout",
    "text": "Ravi 1\nSam 0.96\nTara 0.38\n"
+  }
+ ],
+ "7eec3c03c458c0e4600952cb35a2a5aeec1175a1": [
+  {
+   "kind": "stdout",
+   "text": "[0, 0] -> core (4 points within eps)\n[0, 1] -> core (4 points within eps)\n[1, 0] -> core (4 points within eps)\n[1, 1] -> core (4 points within eps)\n[10, 10] -> core (4 points within eps)\n[10, 11] -> core (4 points within eps)\n[11, 10] -> core (4 points within eps)\n[11, 11] -> core (4 points within eps)\n[5, 5] -> noise (1 points within eps)\n"
   }
  ],
  "7f1b4a89a2765444976b19aa2ffaeb3bf64fe6a5": [
@@ -1067,10 +1163,22 @@
    "text": "size 50: predicted 35.0, actual 38, off by 3.0\nsize 80: predicted 50.0, actual 47, off by 3.0\nsize 120: predicted 70.0, actual 75, off by 5.0\n"
   }
  ],
+ "906f128ccfeb98e9be043f2091369eb734f8bdf2": [
+  {
+   "kind": "stdout",
+   "text": "naive MAE   : 29.62\nseasonal MAE: 16.54\n"
+  }
+ ],
  "91233e3500be9d8151afb1cdad86966677f36f35": [
   {
    "kind": "stdout",
    "text": "baseline (guess the average): 8067\nsize:                         3394\nsize + furnished, not scaled: 3394\nsize + furnished, scaled:     2928\nsize + bedrooms, scaled:      3661\n"
+  }
+ ],
+ "91ac35c80233d81c74adb3cbb8f7b48324749e0a": [
+  {
+   "kind": "stdout",
+   "text": "[ 0, 0 ] -> core (4 points within eps)\n[ 0, 1 ] -> core (4 points within eps)\n[ 1, 0 ] -> core (4 points within eps)\n[ 1, 1 ] -> core (4 points within eps)\n[ 10, 10 ] -> core (4 points within eps)\n[ 10, 11 ] -> core (4 points within eps)\n[ 11, 10 ] -> core (4 points within eps)\n[ 11, 11 ] -> core (4 points within eps)\n[ 5, 5 ] -> noise (1 points within eps)\n"
   }
  ],
  "9221659e1fcc9ae38c84a697cc692787f98e6ce7": [
@@ -1223,6 +1331,18 @@
    "text": "[ 118, 295, 47.199999999999996, 1178.82 ]\n[ 118, 295, 47.2, 1178.82 ]\n"
   }
  ],
+ "a77f099c4fe99dcbffeffc6f1307205ee608d591": [
+  {
+   "kind": "stdout",
+   "text": "threshold 0.97:  tpr 0.20  fpr 0.00\nthreshold 0.92:  tpr 0.40  fpr 0.00\nthreshold 0.85:  tpr 0.60  fpr 0.00\nthreshold 0.74:  tpr 0.60  fpr 0.20\nthreshold 0.66:  tpr 0.80  fpr 0.20\nthreshold 0.55:  tpr 0.80  fpr 0.40\nthreshold 0.41:  tpr 1.00  fpr 0.40\nthreshold 0.33:  tpr 1.00  fpr 0.60\nthreshold 0.2:  tpr 1.00  fpr 0.80\nthreshold 0.08:  tpr 1.00  fpr 1.00\n"
+  }
+ ],
+ "a83ac8ef6351c1fd7fbcf80dea104a185c565b18": [
+  {
+   "kind": "stdout",
+   "text": "free cash now -> spam\nmeeting tonight -> ham\nurgent cash prize -> spam\n"
+  }
+ ],
  "a84d407647fc35c178eb34c6ba348be7766e8940": [
   {
    "kind": "stdout",
@@ -1331,10 +1451,22 @@
    "text": "k = 1\n  neighbours: [ [ 1065, 29800 ] ]\n  prediction for 1100 sq ft: 29800\nk = 3\n  neighbours: [ [ 1065, 29800 ], [ 1390, 38500 ], [ 745, 18300 ] ]\n  prediction for 1100 sq ft: 28867\n"
   }
  ],
+ "b9ef17e14a45a455f312086dadeb15cc223e064d": [
+  {
+   "kind": "stdout",
+   "text": "user 0 vs user 1: similarity 0.999\nuser 0 vs user 2: similarity 0.423\nuser 0 vs user 3: similarity 0.428\nuser 0 vs user 4: similarity 0.537\n"
+  }
+ ],
  "bbd70827071ace98f1dd19ebc0633e0c2a8dd508": [
   {
    "kind": "stdout",
    "text": "[85 75 92]\n"
+  }
+ ],
+ "bbe23b4d178b428029a72f6ee017ae26e4de31ed": [
+  {
+   "kind": "stdout",
+   "text": "Q1 3, Q3 9, IQR 6  ->  normal range [-6, 18]\n   1\n   2\n   3\n   4\n   5\n   6\n   7\n   8\n   9\n  10\n 100  <-- anomaly\n"
   }
  ],
  "bee9f3a624e147cf7d8bf16a1a9b2e4ee9f72013": [
@@ -1359,6 +1491,12 @@
   {
    "kind": "stdout",
    "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
+  }
+ ],
+ "c180ad9bb26b237ab159eee6fbbcaaba493a2788": [
+  {
+   "kind": "stdout",
+   "text": "merge 1: distance 1  cluster sizes [1,1,1,1,2]\nmerge 2: distance 1  cluster sizes [1,1,1,3]\nmerge 3: distance 1  cluster sizes [1,3,2]\nmerge 4: distance 1  cluster sizes [3,3]\nmerge 5: distance 128  cluster sizes [6]\n"
   }
  ],
  "c2659d12f81aac9236eb26892eca413dd21c77a8": [
@@ -1481,6 +1619,12 @@
    "text": "baseline (average)   validation error 7719\nrate per sq ft       validation error 4347\n3 neighbours         validation error 4233\n5 neighbours         validation error 4100\n\nchosen: 5 neighbours\ntest error: 3410\n"
   }
  ],
+ "d39ac6edd158dfaf90059bd913dd8eef293f1a98": [
+  {
+   "kind": "stdout",
+   "text": "AUC = 0.88\n"
+  }
+ ],
  "d3c94d76a79dc54e0e4ec42eb840e3d5c042c512": [
   {
    "kind": "stdout",
@@ -1565,6 +1709,12 @@
    "text": "tokens: the cat sat the cat ran\nvocabulary: the=0, cat=1, sat=2, ran=3\nas numbers: 0 1 2 0 1 3\n"
   }
  ],
+ "e2abeba5c464252d73f08fdcfe24542a37e48dcc": [
+  {
+   "kind": "stdout",
+   "text": "Q1 3, Q3 9, IQR 6  ->  normal range [-6.0, 18.0]\n   1\n   2\n   3\n   4\n   5\n   6\n   7\n   8\n   9\n  10\n 100  <-- anomaly\n"
+  }
+ ],
  "e54577c369787823d0889b25483583bb3bb8eebc": [
   {
    "kind": "stdout",
@@ -1593,6 +1743,12 @@
   {
    "kind": "stdout",
    "text": "Asha -> Ben, Chen\nBen -> Asha, Chen\nChen -> Asha, Ben, Divya\nDivya -> Chen\nmost friends: Chen\n"
+  }
+ ],
+ "e7c76a337f99b2fb24b45cc8f849c0dbd96126fa": [
+  {
+   "kind": "stdout",
+   "text": "mean 8.89, std dev 11.16\n   2: z = -0.62\n   4: z = -0.44\n   4: z = -0.44\n   4: z = -0.44\n   5: z = -0.35\n   5: z = -0.35\n   7: z = -0.17\n   9: z = 0.01\n  40: z = 2.79  <-- anomaly\n"
   }
  ],
  "e8114bfc438d40b997daadba6bd182e5996b062d": [

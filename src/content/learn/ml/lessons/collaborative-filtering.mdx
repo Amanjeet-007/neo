@@ -1,0 +1,563 @@
+"People who liked this also liked..." That sentence is **collaborative filtering**: no one tells the computer what a movie is *about*. It only looks at who rated what, finds people with similar taste, and borrows their opinions.
+
+<KeyTerms
+  terms={[
+    { term: "Rating matrix", def: "Rows are users, columns are items. A cell is a rating, or 0 for 'not rated yet'." },
+    { term: "Cosine similarity", def: "How similar two rating patterns are, from -1 (opposite) to 1 (identical), ignoring scale." },
+    { term: "Collaborative filtering", def: "Recommending by finding people with similar taste, using ratings alone — no description of the items needed." },
+  ]}
+/>
+
+## Similar tastes, similar ratings
+
+Each user is a row of ratings. **Cosine similarity** compares two rows, but only over the items **both** users actually rated — comparing against a 0 ("not rated") would be meaningless.
+
+<Run title="How similar are two users?">
+
+```python
+import math
+
+# 5 users' ratings for 4 movies, 1-5. A 0 means "hasn't rated it".
+ratings = [
+    [5, 3, 0, 1],
+    [4, 0, 0, 1],
+    [1, 1, 0, 5],
+    [1, 0, 0, 4],
+    [0, 1, 5, 4],
+]
+
+# cosine_similarity(): compare two users, but only over items they BOTH rated.
+def cosine_similarity(a, b):
+    common = [i for i in range(len(a)) if a[i] != 0 and b[i] != 0]
+    if not common:
+        return 0
+    dot = sum(a[i] * b[i] for i in common)
+    norm_a = math.sqrt(sum(a[i] ** 2 for i in common))
+    norm_b = math.sqrt(sum(b[i] ** 2 for i in common))
+    return dot / (norm_a * norm_b) if norm_a and norm_b else 0
+
+for other in range(1, 5):
+    sim = cosine_similarity(ratings[0], ratings[other])
+    print(f"user 0 vs user {other}: similarity {sim:.3f}")
+```
+
+```js
+// 5 users' ratings for 4 movies, 1-5. A 0 means "hasn't rated it".
+const ratings = [
+  [5, 3, 0, 1],
+  [4, 0, 0, 1],
+  [1, 1, 0, 5],
+  [1, 0, 0, 4],
+  [0, 1, 5, 4],
+];
+
+// cosineSimilarity(): compare two users, but only over items they BOTH rated.
+function cosineSimilarity(a, b) {
+  const common = [];
+  for (let i = 0; i < a.length; i++) if (a[i] !== 0 && b[i] !== 0) common.push(i);
+  if (!common.length) return 0;
+  let dot = 0, normA = 0, normB = 0;
+  for (const i of common) {
+    dot += a[i] * b[i];
+    normA += a[i] ** 2;
+    normB += b[i] ** 2;
+  }
+  normA = Math.sqrt(normA);
+  normB = Math.sqrt(normB);
+  return normA && normB ? dot / (normA * normB) : 0;
+}
+
+for (let other = 1; other < 5; other++) {
+  const sim = cosineSimilarity(ratings[0], ratings[other]);
+  console.log(`user 0 vs user ${other}: similarity ${sim.toFixed(3)}`);
+}
+```
+
+</Run>
+
+User 0 and user 1 both rate movie 0 highly and movie 3 low — their taste lines up closely.
+
+<Callout type="mistake">
+If two users only share **one** rated item, cosine similarity can look perfect (`1.0`) even if their taste is totally unknown elsewhere. Treat a similarity built from very few shared ratings with caution.
+</Callout>
+
+## Predicting a missing rating
+
+To guess how much a user would rate something they haven't seen yet, take the ratings other users gave it, and **weight each one by how similar that user is** to the one we're predicting for.
+
+```text
+predicted rating = Σ (similarity × their rating) / Σ similarity
+                     — only over users who rated the item, and only with positive similarity
+```
+
+<Run title="Fill in a missing rating">
+
+```python
+import math
+
+ratings = [
+    [5, 3, 0, 1],
+    [4, 0, 0, 1],
+    [1, 1, 0, 5],
+    [1, 0, 0, 4],
+    [0, 1, 5, 4],
+]
+
+def cosine_similarity(a, b):
+    common = [i for i in range(len(a)) if a[i] != 0 and b[i] != 0]
+    if not common:
+        return 0
+    dot = sum(a[i] * b[i] for i in common)
+    norm_a = math.sqrt(sum(a[i] ** 2 for i in common))
+    norm_b = math.sqrt(sum(b[i] ** 2 for i in common))
+    return dot / (norm_a * norm_b) if norm_a and norm_b else 0
+
+# predict_rating(): weighted average of every OTHER user's rating for this item,
+# weighted by how similar they are to the target user. Negative similarity is ignored.
+def predict_rating(ratings, user_index, item_index):
+    target = ratings[user_index]
+    total_weight, total = 0, 0
+    for i, other in enumerate(ratings):
+        if i == user_index or other[item_index] == 0:
+            continue
+        sim = cosine_similarity(target, other)
+        if sim <= 0:
+            continue
+        total += sim * other[item_index]
+        total_weight += sim
+    return total / total_weight if total_weight else 0
+
+# User 1 hasn't rated movie 1 (it's 0). What would they probably give it?
+print(f"user 1's predicted rating for movie 1: {predict_rating(ratings, 1, 1):.2f}")
+```
+
+```js
+const ratings = [
+  [5, 3, 0, 1],
+  [4, 0, 0, 1],
+  [1, 1, 0, 5],
+  [1, 0, 0, 4],
+  [0, 1, 5, 4],
+];
+
+function cosineSimilarity(a, b) {
+  const common = [];
+  for (let i = 0; i < a.length; i++) if (a[i] !== 0 && b[i] !== 0) common.push(i);
+  if (!common.length) return 0;
+  let dot = 0, normA = 0, normB = 0;
+  for (const i of common) {
+    dot += a[i] * b[i];
+    normA += a[i] ** 2;
+    normB += b[i] ** 2;
+  }
+  normA = Math.sqrt(normA);
+  normB = Math.sqrt(normB);
+  return normA && normB ? dot / (normA * normB) : 0;
+}
+
+// predictRating(): weighted average of every OTHER user's rating for this item,
+// weighted by how similar they are to the target user. Negative similarity is ignored.
+function predictRating(ratings, userIndex, itemIndex) {
+  const target = ratings[userIndex];
+  let totalWeight = 0, total = 0;
+  ratings.forEach((other, i) => {
+    if (i === userIndex || other[itemIndex] === 0) return;
+    const sim = cosineSimilarity(target, other);
+    if (sim <= 0) return;
+    total += sim * other[itemIndex];
+    totalWeight += sim;
+  });
+  return totalWeight ? total / totalWeight : 0;
+}
+
+// User 1 hasn't rated movie 1 (it's 0). What would they probably give it?
+console.log(`user 1's predicted rating for movie 1: ${predictRating(ratings, 1, 1).toFixed(2)}`);
+```
+
+</Run>
+
+<Callout type="why">
+This is **user-based** filtering: find similar *people*. Many real systems instead do **item-based** filtering — find items that tend to be rated alike — since the set of items is often more stable than the set of users.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "Why does cosine similarity here skip items where either user has a 0?",
+      options: [
+        "0 always means 'hated it'",
+        "0 means 'not rated', and comparing against it would be meaningless",
+        "It makes the maths simpler",
+        "Cosine similarity can't handle zeros",
+      ],
+      answer: 1,
+      why: "A 0 isn't a real opinion, so including it would compare taste against an absence of taste.",
+    },
+    {
+      q: "What is collaborative filtering based on?",
+      options: [
+        "A description of each item's features",
+        "Patterns in who rated what, across many users",
+        "The order items were added",
+        "A fixed set of rules written by hand",
+      ],
+      answer: 1,
+      why: "It needs no knowledge of what a movie is 'about' — only the ratings matrix.",
+    },
+    {
+      q: "In the weighted-average prediction, why ignore users with negative similarity?",
+      options: [
+        "Negative numbers crash the formula",
+        "They have opposite taste, so their rating is not useful evidence of what the target user would like",
+        "There's no good reason, it's just convention",
+        "Negative similarity is impossible",
+      ],
+      answer: 1,
+      why: "Including an opposite-taste user's rating with a negative weight would need extra care; this version simply leaves them out.",
+    },
+    {
+      q: "Two users share only one rated movie, and happen to agree on it. What should you be cautious about?",
+      options: [
+        "Nothing, the similarity score is trustworthy",
+        "The similarity score may look perfect despite almost no real evidence",
+        "The rating matrix must be wrong",
+        "Cosine similarity cannot be computed in this case",
+      ],
+      answer: 1,
+      why: "One shared rating is a small sample — the resulting similarity can be misleadingly high.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Cosine similarity" level="easy">
+
+`a` and `b` are two users' ratings for the same items, aligned by position. A `0` means "not rated". Return the cosine similarity, computed **only** over positions where both are nonzero. Return `0` if there are no such positions, or if either side's length (over those positions) is `0`.
+
+<Py>Name it `cosine_similarity(a, b)`.</Py>
+<Js>Name it `cosineSimilarity(a, b)`.</Js>
+
+<Starter>
+
+```python
+def cosine_similarity(a, b):
+    pass
+```
+
+```js
+function cosineSimilarity(a, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, b, want in [
+    ([5, 3, 0, 1], [4, 0, 0, 1], 0.99887),
+    ([5, 3, 0, 1], [1, 1, 0, 5], 0.42289),
+    ([1, 0, 0], [0, 1, 0], 0),
+    ([2, 2], [2, 2], 1.0),
+]:
+    got = cosine_similarity(list(a), list(b))
+    assert got is not None and abs(got - want) < 1e-4, f"cosine_similarity({a}, {b}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, b, want] of [
+  [[5, 3, 0, 1], [4, 0, 0, 1], 0.99887],
+  [[5, 3, 0, 1], [1, 1, 0, 5], 0.42289],
+  [[1, 0, 0], [0, 1, 0], 0],
+  [[2, 2], [2, 2], 1.0],
+]) {
+  const got = cosineSimilarity([...a], [...b]);
+  assert(Math.abs(got - want) < 1e-4, `cosineSimilarity(${JSON.stringify(a)}, ${JSON.stringify(b)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>First find the positions where **both** `a[i]` and `b[i]` are nonzero.</Hint>
+
+<Hint>Over just those positions: `dot product ÷ (length of a's part × length of b's part)`, where "length" means the square root of the sum of squares.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def cosine_similarity(a, b):
+    common = [i for i in range(len(a)) if a[i] != 0 and b[i] != 0]
+    if not common:
+        return 0
+    dot = sum(a[i] * b[i] for i in common)
+    norm_a = math.sqrt(sum(a[i] ** 2 for i in common))
+    norm_b = math.sqrt(sum(b[i] ** 2 for i in common))
+    return dot / (norm_a * norm_b) if norm_a and norm_b else 0
+```
+
+```js
+function cosineSimilarity(a, b) {
+  const common = [];
+  for (let i = 0; i < a.length; i++) if (a[i] !== 0 && b[i] !== 0) common.push(i);
+  if (!common.length) return 0;
+  let dot = 0, normA = 0, normB = 0;
+  for (const i of common) {
+    dot += a[i] * b[i];
+    normA += a[i] ** 2;
+    normB += b[i] ** 2;
+  }
+  normA = Math.sqrt(normA);
+  normB = Math.sqrt(normB);
+  return normA && normB ? dot / (normA * normB) : 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Most similar user" level="medium">
+
+`ratings` is a list of users' rating rows. Return the index of the **other** user most similar to `ratings[user_index]`, by cosine similarity (as above). There are at least two users.
+
+<Py>Name it `most_similar_user(ratings, user_index)`.</Py>
+<Js>Name it `mostSimilarUser(ratings, userIndex)`.</Js>
+
+<Starter>
+
+```python
+def most_similar_user(ratings, user_index):
+    pass
+```
+
+```js
+function mostSimilarUser(ratings, userIndex) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+ratings = [
+    [5, 3, 0, 1],
+    [4, 0, 0, 1],
+    [1, 1, 0, 5],
+    [1, 0, 0, 4],
+    [0, 1, 5, 4],
+]
+for u, want in [(0, 1), (2, 3)]:
+    got = most_similar_user([list(r) for r in ratings], u)
+    assert got == want, f"most_similar_user(ratings, {u}) returned {got}, expected {want}"
+```
+
+```js
+const ratings = [
+  [5, 3, 0, 1],
+  [4, 0, 0, 1],
+  [1, 1, 0, 5],
+  [1, 0, 0, 4],
+  [0, 1, 5, 4],
+];
+for (const [u, want] of [[0, 1], [2, 3]]) {
+  const got = mostSimilarUser(ratings.map((r) => [...r]), u);
+  assert(got === want, `mostSimilarUser(ratings, ${u}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Reuse your cosine similarity function (or rewrite it inline) and compare `ratings[user_index]` against every **other** row.</Hint>
+
+<Hint>Keep track of the best similarity seen so far, and which row it belonged to.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def most_similar_user(ratings, user_index):
+    def cosine_similarity(a, b):
+        common = [i for i in range(len(a)) if a[i] != 0 and b[i] != 0]
+        if not common:
+            return 0
+        dot = sum(a[i] * b[i] for i in common)
+        norm_a = math.sqrt(sum(a[i] ** 2 for i in common))
+        norm_b = math.sqrt(sum(b[i] ** 2 for i in common))
+        return dot / (norm_a * norm_b) if norm_a and norm_b else 0
+
+    best = None
+    for i, other in enumerate(ratings):
+        if i == user_index:
+            continue
+        sim = cosine_similarity(ratings[user_index], other)
+        if best is None or sim > best[0]:
+            best = (sim, i)
+    return best[1]
+```
+
+```js
+function mostSimilarUser(ratings, userIndex) {
+  function cosineSimilarity(a, b) {
+    const common = [];
+    for (let i = 0; i < a.length; i++) if (a[i] !== 0 && b[i] !== 0) common.push(i);
+    if (!common.length) return 0;
+    let dot = 0, normA = 0, normB = 0;
+    for (const i of common) {
+      dot += a[i] * b[i];
+      normA += a[i] ** 2;
+      normB += b[i] ** 2;
+    }
+    normA = Math.sqrt(normA);
+    normB = Math.sqrt(normB);
+    return normA && normB ? dot / (normA * normB) : 0;
+  }
+
+  let best = null;
+  ratings.forEach((other, i) => {
+    if (i === userIndex) return;
+    const sim = cosineSimilarity(ratings[userIndex], other);
+    if (best === null || sim > best.sim) best = { sim, i };
+  });
+  return best.i;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Predict a rating" level="hard">
+
+Predict `ratings[user_index][item_index]`, which is currently `0` (not rated). Use the weighted average of every **other** user's rating for `item_index`, weighted by their cosine similarity to `user_index` — skip any other user who hasn't rated `item_index`, and skip any with similarity `<= 0`. Return `0` if there is nothing left to average.
+
+<Py>Name it `predict_rating(ratings, user_index, item_index)`.</Py>
+<Js>Name it `predictRating(ratings, userIndex, itemIndex)`.</Js>
+
+<Starter>
+
+```python
+def predict_rating(ratings, user_index, item_index):
+    pass
+```
+
+```js
+function predictRating(ratings, userIndex, itemIndex) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+ratings = [
+    [5, 3, 0, 1],
+    [4, 0, 0, 1],
+    [1, 1, 0, 5],
+    [1, 0, 0, 4],
+    [0, 1, 5, 4],
+]
+got = predict_rating([list(r) for r in ratings], 1, 1)
+assert abs(got - 1.82315) < 1e-3, f"expected about 1.823, got {got}"
+got = predict_rating([list(r) for r in ratings], 3, 2)
+assert abs(got - 5.0) < 1e-3, f"expected 5.0, got {got}"
+```
+
+```js
+const ratings = [
+  [5, 3, 0, 1],
+  [4, 0, 0, 1],
+  [1, 1, 0, 5],
+  [1, 0, 0, 4],
+  [0, 1, 5, 4],
+];
+let got = predictRating(ratings.map((r) => [...r]), 1, 1);
+assert(Math.abs(got - 1.82315) < 1e-3, `expected about 1.823, got ${got}`);
+got = predictRating(ratings.map((r) => [...r]), 3, 2);
+assert(Math.abs(got - 5.0) < 1e-3, `expected 5.0, got ${got}`);
+```
+
+</Tests>
+
+<Hint>Loop over every other user. Skip them if they haven't rated `item_index`, or if their similarity to the target user is `0` or negative.</Hint>
+
+<Hint>Otherwise add `similarity × their rating` to a running total, and `similarity` to a running weight total. Divide at the end, guarding against a `0` weight total.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def predict_rating(ratings, user_index, item_index):
+    def cosine_similarity(a, b):
+        common = [i for i in range(len(a)) if a[i] != 0 and b[i] != 0]
+        if not common:
+            return 0
+        dot = sum(a[i] * b[i] for i in common)
+        norm_a = math.sqrt(sum(a[i] ** 2 for i in common))
+        norm_b = math.sqrt(sum(b[i] ** 2 for i in common))
+        return dot / (norm_a * norm_b) if norm_a and norm_b else 0
+
+    target = ratings[user_index]
+    total, total_weight = 0, 0
+    for i, other in enumerate(ratings):
+        if i == user_index or other[item_index] == 0:
+            continue
+        sim = cosine_similarity(target, other)
+        if sim <= 0:
+            continue
+        total += sim * other[item_index]
+        total_weight += sim
+    return total / total_weight if total_weight else 0
+```
+
+```js
+function predictRating(ratings, userIndex, itemIndex) {
+  function cosineSimilarity(a, b) {
+    const common = [];
+    for (let i = 0; i < a.length; i++) if (a[i] !== 0 && b[i] !== 0) common.push(i);
+    if (!common.length) return 0;
+    let dot = 0, normA = 0, normB = 0;
+    for (const i of common) {
+      dot += a[i] * b[i];
+      normA += a[i] ** 2;
+      normB += b[i] ** 2;
+    }
+    normA = Math.sqrt(normA);
+    normB = Math.sqrt(normB);
+    return normA && normB ? dot / (normA * normB) : 0;
+  }
+
+  const target = ratings[userIndex];
+  let total = 0, totalWeight = 0;
+  ratings.forEach((other, i) => {
+    if (i === userIndex || other[itemIndex] === 0) return;
+    const sim = cosineSimilarity(target, other);
+    if (sim <= 0) return;
+    total += sim * other[itemIndex];
+    totalWeight += sim;
+  });
+  return totalWeight ? total / totalWeight : 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Collaborative filtering** recommends using only the ratings matrix — no knowledge of what items are "about".
+- **Cosine similarity** compares two users, counting only items they both rated.
+- A **predicted rating** is a similarity-weighted average of other users' ratings for that item.
+- Be cautious of similarity built from very few shared ratings — it can look stronger than it really is.
+
+</Callout>

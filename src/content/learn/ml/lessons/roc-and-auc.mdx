@@ -1,0 +1,420 @@
+Precision and recall tell you how good one threshold is. But a model doesn't have just one threshold — it gives a probability, and you pick the cut-off. The **ROC curve** shows how good the model is at *every* cut-off at once, and **AUC** squashes that whole curve into a single number.
+
+<KeyTerms
+  terms={[
+    { term: "True positive rate (TPR)", def: "Same as recall: of the real yes cases, how many did it find." },
+    { term: "False positive rate (FPR)", def: "Of the real no cases, how many did it wrongly call yes." },
+    { term: "ROC curve", def: "FPR on one axis, TPR on the other, one point per threshold." },
+    { term: "AUC", def: "The area under the ROC curve. Also: the chance a random positive scores higher than a random negative." },
+  ]}
+/>
+
+## Two rates, every threshold
+
+A high threshold says yes rarely: low TPR, low FPR. A low threshold says yes often: high TPR, but high FPR too. The ROC curve walks through every threshold and plots both rates.
+
+<Run title="TPR and FPR at each threshold">
+
+```python
+# probs = the model's spam probability for 10 emails. truth = what each email really is (1 = spam).
+probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.20, 0.08]
+truth = [1,    1,    1,    0,    1,    0,    1,    0,    0,    0]
+
+positives = sum(truth)
+negatives = len(truth) - positives
+
+# Try every probability in the data as the cut-off, from strict to loose.
+for threshold in sorted(set(probs), reverse=True):
+    # said_yes = emails the model calls spam at this threshold.
+    said_yes = [p >= threshold for p in probs]
+    tp = sum(1 for s, t in zip(said_yes, truth) if s and t == 1)
+    fp = sum(1 for s, t in zip(said_yes, truth) if s and t == 0)
+    # tpr: of the real spam, how much was caught. fpr: of the real ham, how much was wrongly flagged.
+    tpr = tp / positives
+    fpr = fp / negatives
+    print(f"threshold {threshold}:  tpr {tpr:.2f}  fpr {fpr:.2f}")
+```
+
+```js
+// probs = the model's spam probability for 10 emails. truth = what each email really is (1 = spam).
+const probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.2, 0.08];
+const truth = [1, 1, 1, 0, 1, 0, 1, 0, 0, 0];
+
+const positives = truth.filter((y) => y === 1).length;
+const negatives = truth.length - positives;
+
+// Try every probability in the data as the cut-off, from strict to loose.
+const thresholds = [...new Set(probs)].sort((a, b) => b - a);
+for (const threshold of thresholds) {
+  // saidYes = emails the model calls spam at this threshold.
+  const saidYes = probs.map((p) => p >= threshold);
+  const tp = saidYes.filter((s, i) => s && truth[i] === 1).length;
+  const fp = saidYes.filter((s, i) => s && truth[i] === 0).length;
+  // tpr: of the real spam, how much was caught. fpr: of the real ham, how much was wrongly flagged.
+  const tpr = tp / positives;
+  const fpr = fp / negatives;
+  console.log(`threshold ${threshold}:  tpr ${tpr.toFixed(2)}  fpr ${fpr.toFixed(2)}`);
+}
+```
+
+</Run>
+
+Plot `(fpr, tpr)` for every row above and connect the dots: that line is the ROC curve. A model with no skill at all draws a straight diagonal from `(0,0)` to `(1,1)` — at every threshold it's exactly as likely to be wrong as right. A great model hugs the top-left corner: high TPR while FPR is still near 0.
+
+## One number: AUC
+
+The **area under** that curve is AUC. It ranges from `0.5` (no better than guessing) to `1.0` (perfect separation). AUC has a second, easier-to-compute meaning: **pick one random spam email and one random real email — AUC is the chance the model gives the spam one the higher score.**
+
+<Run title="AUC by comparing pairs">
+
+```python
+probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.20, 0.08]
+truth = [1,    1,    1,    0,    1,    0,    1,    0,    0,    0]
+
+# Split the scores into the real spam ones and the real ham ones.
+spam_scores = [p for p, t in zip(probs, truth) if t == 1]
+ham_scores = [p for p, t in zip(probs, truth) if t == 0]
+
+# Compare every spam score against every ham score. A correct ranking scores 1, a tie scores 0.5.
+wins = 0
+for s in spam_scores:
+    for h in ham_scores:
+        if s > h:
+            wins += 1
+        elif s == h:
+            wins += 0.5
+
+auc = wins / (len(spam_scores) * len(ham_scores))
+print(f"AUC = {auc:.2f}")
+```
+
+```js
+const probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.2, 0.08];
+const truth = [1, 1, 1, 0, 1, 0, 1, 0, 0, 0];
+
+// Split the scores into the real spam ones and the real ham ones.
+const spamScores = probs.filter((_, i) => truth[i] === 1);
+const hamScores = probs.filter((_, i) => truth[i] === 0);
+
+// Compare every spam score against every ham score. A correct ranking scores 1, a tie scores 0.5.
+let wins = 0;
+for (const s of spamScores) {
+  for (const h of hamScores) {
+    if (s > h) wins += 1;
+    else if (s === h) wins += 0.5;
+  }
+}
+
+const auc = wins / (spamScores.length * hamScores.length);
+console.log(`AUC = ${auc.toFixed(2)}`);
+```
+
+</Run>
+
+<Callout type="why">
+AUC doesn't care **where** the threshold is, only whether the model ranks positives above negatives in general. That makes it useful for comparing two models before you've decided on a threshold at all.
+</Callout>
+
+<Callout type="mistake">
+AUC can look good even when the model is useless at the threshold you'll actually use. Always check precision and recall **at your chosen threshold** too — AUC is a summary, not a replacement.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does a diagonal ROC curve from (0,0) to (1,1) mean?",
+      options: [
+        "The model is perfect",
+        "The model is no better than random guessing",
+        "The model always says yes",
+        "The data has no negatives",
+      ],
+      answer: 1,
+      why: "On the diagonal, TPR always equals FPR: being right and being wrong are equally likely.",
+    },
+    {
+      q: "What does AUC = 1.0 mean?",
+      options: [
+        "Every prediction was correct at threshold 0.5",
+        "Every real positive scored higher than every real negative",
+        "The model has 100% accuracy",
+        "There were no negatives in the data",
+      ],
+      answer: 1,
+      why: "AUC 1.0 means perfect ranking: no positive scored lower than any negative.",
+    },
+    {
+      q: "Lowering the classification threshold generally does what to TPR and FPR?",
+      options: [
+        "Both fall",
+        "Both rise",
+        "TPR rises, FPR falls",
+        "TPR falls, FPR rises",
+      ],
+      answer: 1,
+      why: "A looser cut-off says yes more often, catching more real positives but also more false alarms.",
+    },
+    {
+      q: "Model A has AUC 0.95, model B has AUC 0.95 too, but at your chosen threshold model B has terrible precision. What should you do?",
+      options: [
+        "Trust AUC alone and ship model B",
+        "AUC can't be equal if precision differs, recheck the maths",
+        "Also compare precision and recall at the actual threshold you'll use",
+        "Always pick whichever model was trained first",
+      ],
+      answer: 2,
+      why: "AUC summarises ranking across all thresholds; it can hide a bad operating point.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="TPR and FPR" level="easy">
+
+Return `[tpr, fpr]` from the four counts. If a division would be by zero, that value is `0`.
+
+<Py>Name it `tpr_fpr(tp, fp, fn, tn)`.</Py>
+<Js>Name it `tprFpr(tp, fp, fn, tn)`.</Js>
+
+<Starter>
+
+```python
+def tpr_fpr(tp, fp, fn, tn):
+    pass
+```
+
+```js
+function tprFpr(tp, fp, fn, tn) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for tp, fp, fn, tn, want in [
+    (4, 1, 1, 4, [0.8, 0.2]),
+    (5, 0, 0, 5, [1, 0]),
+    (0, 0, 5, 5, [0, 0]),
+    (0, 5, 0, 0, [0, 1]),
+]:
+    got = tpr_fpr(tp, fp, fn, tn)
+    assert got is not None and all(abs(g - w) < 1e-9 for g, w in zip(got, want)), f"tpr_fpr({tp}, {fp}, {fn}, {tn}) returned {got}, expected {want}"
+```
+
+```js
+for (const [tp, fp, fn, tn, want] of [
+  [4, 1, 1, 4, [0.8, 0.2]],
+  [5, 0, 0, 5, [1, 0]],
+  [0, 0, 5, 5, [0, 0]],
+  [0, 5, 0, 0, [0, 1]],
+]) {
+  const got = tprFpr(tp, fp, fn, tn);
+  assert(Array.isArray(got) && got.every((g, i) => Math.abs(g - want[i]) < 1e-9), `tprFpr(${tp}, ${fp}, ${fn}, ${tn}) returned ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+}
+```
+
+</Tests>
+
+<Hint>`tpr = tp / (tp + fn)`, `fpr = fp / (fp + tn)`. Check each bottom number before dividing.</Hint>
+
+<Solution>
+
+```python
+def tpr_fpr(tp, fp, fn, tn):
+    tpr = tp / (tp + fn) if tp + fn else 0
+    fpr = fp / (fp + tn) if fp + tn else 0
+    return [tpr, fpr]
+```
+
+```js
+function tprFpr(tp, fp, fn, tn) {
+  return [tp + fn ? tp / (tp + fn) : 0, fp + tn ? fp / (fp + tn) : 0];
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Build the ROC curve" level="medium">
+
+For every **distinct** value in `probs`, used as a threshold, from highest to lowest: predict yes when a score is `>=` that threshold, and compute `[fpr, tpr]`. Return the list of points, one per threshold, in that order.
+
+<Py>Name it `roc_points(probs, truth)`.</Py>
+<Js>Name it `rocPoints(probs, truth)`.</Js>
+
+<Starter>
+
+```python
+def roc_points(probs, truth):
+    pass
+```
+
+```js
+function rocPoints(probs, truth) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.20, 0.08]
+truth = [1, 1, 1, 0, 1, 0, 1, 0, 0, 0]
+want = [[0.0, 0.2], [0.0, 0.4], [0.0, 0.6], [0.2, 0.6], [0.2, 0.8], [0.4, 0.8], [0.4, 1.0], [0.6, 1.0], [0.8, 1.0], [1.0, 1.0]]
+got = roc_points(list(probs), list(truth))
+assert got is not None and len(got) == len(want), f"roc_points returned {len(got) if got else 0} points, expected {len(want)}"
+for g, w in zip(got, want):
+    assert abs(g[0] - w[0]) < 1e-9 and abs(g[1] - w[1]) < 1e-9, f"roc_points point {g} did not match expected {w}"
+```
+
+```js
+const probs = [0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.2, 0.08];
+const truth = [1, 1, 1, 0, 1, 0, 1, 0, 0, 0];
+const want = [[0.0, 0.2], [0.0, 0.4], [0.0, 0.6], [0.2, 0.6], [0.2, 0.8], [0.4, 0.8], [0.4, 1.0], [0.6, 1.0], [0.8, 1.0], [1.0, 1.0]];
+const got = rocPoints([...probs], [...truth]);
+assert(got && got.length === want.length, `rocPoints returned ${got ? got.length : 0} points, expected ${want.length}`);
+for (let i = 0; i < want.length; i++) {
+  assert(Math.abs(got[i][0] - want[i][0]) < 1e-9 && Math.abs(got[i][1] - want[i][1]) < 1e-9, `rocPoints point ${JSON.stringify(got[i])} did not match expected ${JSON.stringify(want[i])}`);
+}
+```
+
+</Tests>
+
+<Hint>Get the distinct thresholds with a set, then sort them highest to lowest.</Hint>
+
+<Hint>For each threshold, count how many real positives and real negatives have a score at or above it, then divide each by the total number of positives/negatives.</Hint>
+
+<Solution>
+
+```python
+def roc_points(probs, truth):
+    positives = sum(truth)
+    negatives = len(truth) - positives
+    points = []
+    for threshold in sorted(set(probs), reverse=True):
+        tp = sum(1 for p, y in zip(probs, truth) if p >= threshold and y == 1)
+        fp = sum(1 for p, y in zip(probs, truth) if p >= threshold and y == 0)
+        points.append([fp / negatives, tp / positives])
+    return points
+```
+
+```js
+function rocPoints(probs, truth) {
+  const positives = truth.filter((y) => y === 1).length;
+  const negatives = truth.length - positives;
+  const thresholds = [...new Set(probs)].sort((a, b) => b - a);
+  return thresholds.map((threshold) => {
+    const tp = probs.filter((p, i) => p >= threshold && truth[i] === 1).length;
+    const fp = probs.filter((p, i) => p >= threshold && truth[i] === 0).length;
+    return [fp / negatives, tp / positives];
+  });
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="AUC from pairs" level="hard">
+
+Return the AUC of `probs` against `truth` (1 = positive, 0 = negative): the share of (positive, negative) score pairs where the positive scores higher, counting a tie as half a win. `truth` has at least one `1` and at least one `0`.
+
+<Py>Name it `auc(probs, truth)`.</Py>
+<Js>Name it `auc(probs, truth)`.</Js>
+
+<Starter>
+
+```python
+def auc(probs, truth):
+    pass
+```
+
+```js
+function auc(probs, truth) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for probs, truth, want in [
+    ([0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.20, 0.08], [1, 1, 1, 0, 1, 0, 1, 0, 0, 0], 0.88),
+    ([0.8, 0.8], [1, 0], 0.5),
+    ([0.9, 0.1], [1, 0], 1.0),
+    ([0.1, 0.9], [1, 0], 0.0),
+]:
+    got = auc(list(probs), list(truth))
+    assert got is not None and abs(got - want) < 1e-9, f"auc({probs}, {truth}) returned {got}, expected {want}"
+```
+
+```js
+for (const [probs, truth, want] of [
+  [[0.97, 0.92, 0.85, 0.74, 0.66, 0.55, 0.41, 0.33, 0.2, 0.08], [1, 1, 1, 0, 1, 0, 1, 0, 0, 0], 0.88],
+  [[0.8, 0.8], [1, 0], 0.5],
+  [[0.9, 0.1], [1, 0], 1.0],
+  [[0.1, 0.9], [1, 0], 0.0],
+]) {
+  const got = auc([...probs], [...truth]);
+  assert(Math.abs(got - want) < 1e-9, `auc(${JSON.stringify(probs)}, ${JSON.stringify(truth)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Split the scores into the positive group and the negative group first.</Hint>
+
+<Hint>Compare every positive score against every negative score: `+1` if the positive is higher, `+0.5` if equal. Divide the total by the number of pairs compared.</Hint>
+
+<Solution>
+
+```python
+def auc(probs, truth):
+    pos = [p for p, t in zip(probs, truth) if t == 1]
+    neg = [p for p, t in zip(probs, truth) if t == 0]
+    wins = 0
+    for p in pos:
+        for n in neg:
+            if p > n:
+                wins += 1
+            elif p == n:
+                wins += 0.5
+    return wins / (len(pos) * len(neg))
+```
+
+```js
+function auc(probs, truth) {
+  const pos = probs.filter((_, i) => truth[i] === 1);
+  const neg = probs.filter((_, i) => truth[i] === 0);
+  let wins = 0;
+  for (const p of pos) {
+    for (const n of neg) {
+      if (p > n) wins += 1;
+      else if (p === n) wins += 0.5;
+    }
+  }
+  return wins / (pos.length * neg.length);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **TPR** (recall) and **FPR** both rise as the threshold drops.
+- The **ROC curve** plots TPR against FPR across every threshold at once.
+- **AUC** is the area under that curve, equal to the chance a random positive outscores a random negative.
+- AUC compares models independently of any one threshold — but still check precision and recall at the threshold you'll actually use.
+
+</Callout>

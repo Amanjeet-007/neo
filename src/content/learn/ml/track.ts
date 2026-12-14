@@ -305,6 +305,13 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "naive-bayes",
+          title: "Naive Bayes",
+          summary: "Classify text by multiplying word probabilities.",
+          minutes: 30,
+          ready: true,
+        },
+        {
           slug: "spam-classifier",
           title: "Project: Spam classifier",
           summary: "Turn messages into numbers and sort spam from real mail.",
@@ -335,6 +342,13 @@ export const mlTrack: Track = {
           slug: "precision-and-recall",
           title: "Precision and recall",
           summary: "Which mistakes matter more?",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "roc-and-auc",
+          title: "ROC and AUC",
+          summary: "Judge a model across every threshold at once.",
           minutes: 25,
           ready: true,
         },
@@ -387,6 +401,27 @@ export const mlTrack: Track = {
           ready: true,
         },
         {
+          slug: "hierarchical-and-dbscan",
+          title: "Hierarchical clustering and DBSCAN",
+          summary: "Group points without choosing k, and find clusters of any shape.",
+          minutes: 30,
+          ready: true,
+        },
+        {
+          slug: "anomaly-detection",
+          title: "Anomaly detection",
+          summary: "Spot the points that don't belong.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "collaborative-filtering",
+          title: "Collaborative filtering",
+          summary: "Recommend by finding people with similar taste.",
+          minutes: 25,
+          ready: true,
+        },
+        {
           slug: "customer-segments",
           title: "Project: Customer segments",
           summary: "Group shoppers by behaviour and describe each group.",
@@ -400,6 +435,34 @@ export const mlTrack: Track = {
         summary: "Group shoppers by behaviour.",
         lesson: "customer-segments",
       },
+    },
+    {
+      slug: "reinforcement",
+      title: "Reinforcement learning",
+      summary: "Learning from reward alone, not from an answer key.",
+      lessons: [
+        {
+          slug: "reinforcement-learning",
+          title: "Reinforcement learning",
+          summary: "Q-learning: how an agent learns which actions pay off.",
+          minutes: 30,
+          ready: true,
+        },
+      ],
+    },
+    {
+      slug: "time-series",
+      title: "Time series",
+      summary: "Data where order matters: trends, seasonality and forecasts.",
+      lessons: [
+        {
+          slug: "time-series-basics",
+          title: "Time series basics",
+          summary: "Smoothing, seasonality, and baselines worth beating.",
+          minutes: 25,
+          ready: true,
+        },
+      ],
     },
     {
       slug: "neural-networks",

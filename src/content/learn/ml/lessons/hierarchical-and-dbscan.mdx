@@ -1,0 +1,499 @@
+k-means has a catch: you must say how many groups to look for, and it always draws round groups. Two other clustering methods drop those requirements — one builds a whole family tree of groupings, the other follows wherever the data gets dense.
+
+<KeyTerms
+  terms={[
+    { term: "Agglomerative clustering", def: "Start with every point its own cluster, then repeatedly merge the two closest clusters." },
+    { term: "Single linkage", def: "The distance between two clusters: the distance between their closest pair of points." },
+    { term: "Dendrogram", def: "A tree showing the order clusters were merged, and how far apart they were." },
+    { term: "DBSCAN", def: "A clustering method that follows dense regions of points, instead of building round groups." },
+    { term: "Core point", def: "A point with at least `min_pts` points (including itself) within distance `eps`." },
+    { term: "Noise", def: "A point that belongs to no cluster — too far from any dense region." },
+  ]}
+/>
+
+## Merging from the bottom up
+
+**Agglomerative clustering** starts with every point in its own tiny cluster, then repeatedly merges the two closest clusters into one — using **single linkage**: the distance between a pair of clusters is the distance between their *closest* two points.
+
+<Run title="Merge the closest pairs">
+
+```python
+# Two natural groups of 3 points each, far apart.
+points = [[0, 0], [0, 1], [1, 0], [9, 9], [9, 8], [8, 9]]
+
+# cluster_distance(): single linkage — the smallest squared distance between any point of a and any point of b.
+def cluster_distance(a, b):
+    return min((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 for p in a for q in b)
+
+# Start with every point in its own cluster (a list containing just that point).
+clusters = [[p] for p in points]
+step = 1
+while len(clusters) > 1:
+    # Find the two closest clusters by trying every pair.
+    best = None
+    for i in range(len(clusters)):
+        for j in range(i + 1, len(clusters)):
+            d = cluster_distance(clusters[i], clusters[j])
+            if best is None or d < best[0]:
+                best = (d, i, j)
+    d, i, j = best
+    # Merge them: combine their points into one cluster, drop the two old ones.
+    merged = clusters[i] + clusters[j]
+    clusters = [c for k, c in enumerate(clusters) if k != i and k != j] + [merged]
+    print(f"merge {step}: distance {d}  cluster sizes {[len(c) for c in clusters]}")
+    step += 1
+```
+
+```js
+// Two natural groups of 3 points each, far apart.
+const points = [[0, 0], [0, 1], [1, 0], [9, 9], [9, 8], [8, 9]];
+
+// clusterDistance(): single linkage — the smallest squared distance between any point of a and any point of b.
+function clusterDistance(a, b) {
+  let best = Infinity;
+  for (const p of a) for (const q of b) {
+    const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+// Start with every point in its own cluster (an array containing just that point).
+let clusters = points.map((p) => [p]);
+let step = 1;
+while (clusters.length > 1) {
+  // Find the two closest clusters by trying every pair.
+  let best = null;
+  for (let i = 0; i < clusters.length; i++) {
+    for (let j = i + 1; j < clusters.length; j++) {
+      const d = clusterDistance(clusters[i], clusters[j]);
+      if (best === null || d < best.d) best = { d, i, j };
+    }
+  }
+  const { d, i, j } = best;
+  // Merge them: combine their points into one cluster, drop the two old ones.
+  const merged = [...clusters[i], ...clusters[j]];
+  clusters = clusters.filter((_, k) => k !== i && k !== j);
+  clusters.push(merged);
+  console.log(`merge ${step}: distance ${d}  cluster sizes ${JSON.stringify(clusters.map((c) => c.length))}`);
+  step++;
+}
+```
+
+</Run>
+
+The first four merges all cost `1` — they stitch each group of 3 together. The **last** merge jumps to `128`, joining two groups that were never really close. That jump is where you'd stop and keep 2 clusters, instead of 1. A **dendrogram** draws exactly this: merge height on one axis, and a big jump means "stop here."
+
+## Clusters shaped by density
+
+k-means always draws round-ish groups. **DBSCAN** instead follows wherever points are packed closely together, so it can find oddly-shaped clusters, and it decides the number of clusters itself.
+
+Every point is one of three things:
+
+- **Core point**: has at least `min_pts` points (counting itself) within distance `eps`.
+- **Border point**: not a core point itself, but close enough (`eps`) to a core point to join its cluster.
+- **Noise**: neither — too far from any dense region. Labelled `-1`.
+
+Two core points that are within `eps` of each other end up in the same cluster, even if they're on opposite ends of a long, curved blob.
+
+<Run title="Label points as core, border or noise">
+
+```python
+import math
+
+# Two dense groups of 4 points, plus one lonely point in between.
+points = [[0, 0], [0, 1], [1, 0], [1, 1], [10, 10], [10, 11], [11, 10], [11, 11], [5, 5]]
+eps = 1.5
+min_pts = 3
+
+n = len(points)
+def dist(i, j):
+    return math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1])
+
+# neighbours[i]: every point (including i itself) within eps of point i.
+neighbours = [[j for j in range(n) if dist(i, j) <= eps] for i in range(n)]
+# A point is "core" when it has at least min_pts points that close, itself included.
+is_core = [len(neighbours[i]) >= min_pts for i in range(n)]
+
+for p, core, nb in zip(points, is_core, neighbours):
+    kind = "core" if core else ("noise" if len(nb) == 1 else "border")
+    print(p, "->", kind, f"({len(nb)} points within eps)")
+```
+
+```js
+// Two dense groups of 4 points, plus one lonely point in between.
+const points = [[0, 0], [0, 1], [1, 0], [1, 1], [10, 10], [10, 11], [11, 10], [11, 11], [5, 5]];
+const eps = 1.5;
+const minPts = 3;
+
+const n = points.length;
+const dist = (i, j) => Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
+
+// neighbours[i]: every point (including i itself) within eps of point i.
+const neighbours = [];
+for (let i = 0; i < n; i++) {
+  neighbours.push([]);
+  for (let j = 0; j < n; j++) if (dist(i, j) <= eps) neighbours[i].push(j);
+}
+// A point is "core" when it has at least minPts points that close, itself included.
+const isCore = neighbours.map((nb) => nb.length >= minPts);
+
+points.forEach((p, i) => {
+  const kind = isCore[i] ? "core" : neighbours[i].length === 1 ? "noise" : "border";
+  console.log(p, "->", kind, `(${neighbours[i].length} points within eps)`);
+});
+```
+
+</Run>
+
+<Callout type="why">
+DBSCAN's big advantage: it can find a long, curved cluster that k-means would slice into pieces, and it naturally marks outliers as **noise** instead of forcing them into the nearest group.
+</Callout>
+
+<Callout type="mistake">
+DBSCAN is sensitive to `eps`: too small and almost everything becomes noise, too large and separate clusters melt into one. There's no shortcut — try a few values and look at the result.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "In agglomerative clustering, what does single linkage measure between two clusters?",
+      options: [
+        "The distance between their centres",
+        "The distance between their farthest pair of points",
+        "The distance between their closest pair of points",
+        "The number of points in each",
+      ],
+      answer: 2,
+      why: "Single linkage looks at the single closest pair — that's the 'link' between the clusters.",
+    },
+    {
+      q: "In a dendrogram, what does a big jump in merge height suggest?",
+      options: [
+        "A mistake in the data",
+        "Those two groups were never really close — maybe stop merging before that jump",
+        "You should always merge one more time",
+        "The clustering failed",
+      ],
+      answer: 1,
+      why: "A small merge height means two close clusters joined; a big jump means two unrelated ones did.",
+    },
+    {
+      q: "What makes a point a 'core point' in DBSCAN?",
+      options: [
+        "It is the average of its cluster",
+        "It has at least min_pts points (including itself) within eps",
+        "It is the first point visited",
+        "It has no neighbours at all",
+      ],
+      answer: 1,
+      why: "That density test is exactly what defines a core point.",
+    },
+    {
+      q: "Why might DBSCAN beat k-means on a long, curved cluster?",
+      options: [
+        "DBSCAN is always faster",
+        "k-means needs labelled data",
+        "k-means prefers round groups; DBSCAN follows density, whatever the shape",
+        "DBSCAN never produces noise",
+      ],
+      answer: 2,
+      why: "k-means assigns points by distance to a single centre, which favours round groups. DBSCAN just follows dense neighbourhoods.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Distance between clusters" level="easy">
+
+`a` and `b` are clusters: lists of `[x, y]` points. Return the single-linkage distance between them — the smallest **squared** distance between any point of `a` and any point of `b`.
+
+<Py>Name it `cluster_distance(a, b)`.</Py>
+<Js>Name it `clusterDistance(a, b)`.</Js>
+
+<Starter>
+
+```python
+def cluster_distance(a, b):
+    pass
+```
+
+```js
+function clusterDistance(a, b) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+for a, b, want in [
+    ([[0, 0]], [[3, 4]], 25),
+    ([[0, 0], [10, 10]], [[1, 0], [1, 1]], 1),
+    ([[0, 0]], [[0, 0]], 0),
+    ([[0, 0], [5, 5]], [[6, 6]], 2),
+]:
+    got = cluster_distance([list(p) for p in a], [list(p) for p in b])
+    assert got == want, f"cluster_distance({a}, {b}) returned {got}, expected {want}"
+```
+
+```js
+for (const [a, b, want] of [
+  [[[0, 0]], [[3, 4]], 25],
+  [[[0, 0], [10, 10]], [[1, 0], [1, 1]], 1],
+  [[[0, 0]], [[0, 0]], 0],
+  [[[0, 0], [5, 5]], [[6, 6]], 2],
+]) {
+  const got = clusterDistance(a.map((p) => [...p]), b.map((p) => [...p]));
+  assert(got === want, `clusterDistance(${JSON.stringify(a)}, ${JSON.stringify(b)}) returned ${got}, expected ${want}`);
+}
+```
+
+</Tests>
+
+<Hint>Try every point of `a` against every point of `b`, and keep the smallest squared distance.</Hint>
+
+<Solution>
+
+```python
+def cluster_distance(a, b):
+    return min((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 for p in a for q in b)
+```
+
+```js
+function clusterDistance(a, b) {
+  let best = Infinity;
+  for (const p of a) {
+    for (const q of b) {
+      const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Merge the two closest clusters" level="medium">
+
+`clusters` is a list of clusters (each a list of `[x, y]` points), with at least two clusters. Find the two with the smallest single-linkage distance, merge them into one (their points combined, in their original order: the lower-indexed cluster's points first), and return the new list of clusters with the merged cluster appended **last**, and the two merged clusters removed. On a tie, merge the pair found first when checking `i` from `0` upward and, for each `i`, `j` from `i + 1` upward.
+
+<Py>Name it `merge_closest(clusters)`.</Py>
+<Js>Name it `mergeClosest(clusters)`.</Js>
+
+<Starter>
+
+```python
+def merge_closest(clusters):
+    pass
+```
+
+```js
+function mergeClosest(clusters) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+got = merge_closest([[[0, 0]], [[1, 0]], [[10, 10]]])
+assert got == [[[10, 10]], [[0, 0], [1, 0]]], f"expected [[[10,10]], [[0,0],[1,0]]], got {got}"
+got = merge_closest([[[0, 0], [0, 1]], [[5, 5]], [[0, 2]]])
+assert got == [[[5, 5]], [[0, 0], [0, 1], [0, 2]]], f"expected [[[5,5]], [[0,0],[0,1],[0,2]]], got {got}"
+```
+
+```js
+let got = mergeClosest([[[0, 0]], [[1, 0]], [[10, 10]]]);
+assert(JSON.stringify(got) === JSON.stringify([[[10, 10]], [[0, 0], [1, 0]]]), `expected [[[10,10]],[[0,0],[1,0]]], got ${JSON.stringify(got)}`);
+got = mergeClosest([[[0, 0], [0, 1]], [[5, 5]], [[0, 2]]]);
+assert(JSON.stringify(got) === JSON.stringify([[[5, 5]], [[0, 0], [0, 1], [0, 2]]]), `expected [[[5,5]],[[0,0],[0,1],[0,2]]], got ${JSON.stringify(got)}`);
+```
+
+</Tests>
+
+<Hint>Reuse your `cluster_distance` idea here, or recompute it the same way, while checking every pair `(i, j)` with `i < j`.</Hint>
+
+<Hint>Build the result by keeping every cluster except the two merged ones, then appending the merged cluster at the end.</Hint>
+
+<Solution>
+
+```python
+def merge_closest(clusters):
+    def distance(a, b):
+        return min((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 for p in a for q in b)
+
+    best = None
+    for i in range(len(clusters)):
+        for j in range(i + 1, len(clusters)):
+            d = distance(clusters[i], clusters[j])
+            if best is None or d < best[0]:
+                best = (d, i, j)
+    _, i, j = best
+    merged = clusters[i] + clusters[j]
+    return [c for k, c in enumerate(clusters) if k != i and k != j] + [merged]
+```
+
+```js
+function mergeClosest(clusters) {
+  const distance = (a, b) => {
+    let best = Infinity;
+    for (const p of a) for (const q of b) {
+      const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+      if (d < best) best = d;
+    }
+    return best;
+  };
+
+  let best = null;
+  for (let i = 0; i < clusters.length; i++) {
+    for (let j = i + 1; j < clusters.length; j++) {
+      const d = distance(clusters[i], clusters[j]);
+      if (best === null || d < best.d) best = { d, i, j };
+    }
+  }
+  const { i, j } = best;
+  const merged = [...clusters[i], ...clusters[j]];
+  const result = clusters.filter((_, k) => k !== i && k !== j);
+  result.push(merged);
+  return result;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="DBSCAN from scratch" level="hard">
+
+`points` is a list of `[x, y]` points. Return a label for each point: a cluster number starting at `0`, or `-1` for noise. A point is a **core point** when at least `min_pts` points (counting itself) are within Euclidean distance `eps` of it. Core points within `eps` of each other share a cluster; a non-core point within `eps` of a core point joins that core point's cluster (as a border point).
+
+<Py>Name it `dbscan(points, eps, min_pts)`.</Py>
+<Js>Name it `dbscan(points, eps, minPts)`.</Js>
+
+<Starter>
+
+```python
+def dbscan(points, eps, min_pts):
+    pass
+```
+
+```js
+function dbscan(points, eps, minPts) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+import math
+points = [[0, 0], [0, 1], [1, 0], [1, 1], [-1, -1], [10, 10], [10, 11], [11, 10], [11, 11], [5, 5]]
+got = dbscan([list(p) for p in points], 1.5, 3)
+assert got is not None and list(got) == [0, 0, 0, 0, 0, 1, 1, 1, 1, -1], f"expected [0,0,0,0,0,1,1,1,1,-1], got {got}"
+assert dbscan([[0, 0], [100, 100]], 1, 1) == [0, 1], "two far-apart points, min_pts 1: each is its own core cluster"
+assert dbscan([[0, 0], [0, 1], [5, 5]], 1.5, 2) == [0, 0, -1], "the lone point should be noise"
+```
+
+```js
+const points = [[0, 0], [0, 1], [1, 0], [1, 1], [-1, -1], [10, 10], [10, 11], [11, 10], [11, 11], [5, 5]];
+let got = dbscan(points.map((p) => [...p]), 1.5, 3);
+assert(JSON.stringify(got) === JSON.stringify([0, 0, 0, 0, 0, 1, 1, 1, 1, -1]), `expected [0,0,0,0,0,1,1,1,1,-1], got ${JSON.stringify(got)}`);
+assert(JSON.stringify(dbscan([[0, 0], [100, 100]], 1, 1)) === "[0,1]", "two far-apart points, min_pts 1: each is its own core cluster");
+assert(JSON.stringify(dbscan([[0, 0], [0, 1], [5, 5]], 1.5, 2)) === "[0,0,-1]", "the lone point should be noise");
+```
+
+</Tests>
+
+<Hint>First find every point's neighbours (including itself) within `eps`, and mark which points are core.</Hint>
+
+<Hint>Walk through the points in order. For each unlabelled core point, start a new cluster and grow it outward: add every neighbour, and if a neighbour is also core, grow from it too (a stack or queue works well). Skip points that already have a label.</Hint>
+
+<Solution>
+
+```python
+import math
+
+def dbscan(points, eps, min_pts):
+    n = len(points)
+
+    def dist(i, j):
+        return math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1])
+
+    neighbours = [[j for j in range(n) if dist(i, j) <= eps] for i in range(n)]
+    is_core = [len(neighbours[i]) >= min_pts for i in range(n)]
+
+    labels = [-1] * n
+    next_label = 0
+    for i in range(n):
+        if not is_core[i] or labels[i] != -1:
+            continue
+        labels[i] = next_label
+        stack = [i]
+        while stack:
+            cur = stack.pop()
+            for j in neighbours[cur]:
+                if labels[j] == -1:
+                    labels[j] = next_label
+                    if is_core[j]:
+                        stack.append(j)
+        next_label += 1
+    return labels
+```
+
+```js
+function dbscan(points, eps, minPts) {
+  const n = points.length;
+  const dist = (i, j) => Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]);
+
+  const neighbours = [];
+  for (let i = 0; i < n; i++) {
+    neighbours.push([]);
+    for (let j = 0; j < n; j++) if (dist(i, j) <= eps) neighbours[i].push(j);
+  }
+  const isCore = neighbours.map((nb) => nb.length >= minPts);
+
+  const labels = new Array(n).fill(-1);
+  let nextLabel = 0;
+  for (let i = 0; i < n; i++) {
+    if (!isCore[i] || labels[i] !== -1) continue;
+    labels[i] = nextLabel;
+    const stack = [i];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const j of neighbours[cur]) {
+        if (labels[j] === -1) {
+          labels[j] = nextLabel;
+          if (isCore[j]) stack.push(j);
+        }
+      }
+    }
+    nextLabel++;
+  }
+  return labels;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- **Agglomerative clustering** merges the closest pair of clusters, repeatedly, from single points up to one big cluster.
+- A **dendrogram** shows every merge; a big jump in height is a good place to stop.
+- **DBSCAN** grows clusters from **core points** (dense neighbourhoods), and can find clusters of any shape.
+- Points far from every dense region become **noise**, not forced into a nearby group.
+- Neither method needs you to choose `k` up front, unlike k-means.
+
+</Callout>
