@@ -105,27 +105,40 @@ function height(node) {
 <Run title="Build a tree and walk it">
 
 ```python
+# A tree node holds a value and links to a left child and a right child (None means "no child").
 class TreeNode:
+    # __init__ runs when you make a node. "self" is the node being made.
     def __init__(self, value, left=None, right=None):
         self.value = value
         self.left = left
         self.right = right
 
+# Build this tree by nesting nodes inside nodes:
+#          8
+#        /   \
+#       3     10
+#      / \      \
+#     1   6      14
 root = TreeNode(8,
     TreeNode(3, TreeNode(1), TreeNode(6)),
     TreeNode(10, None, TreeNode(14)))
 
+# Inorder walk: visit the left side, then this node, then the right side.
+# The function calls itself on the children (recursion). out collects the values.
 def inorder(node, out):
-    if node:
+    if node:                                 # if there is no node (None), do nothing: this stops the recursion
         inorder(node.left, out)
         out.append(node.value)
         inorder(node.right, out)
     return out
 
+# Level by level: print one row of the tree at a time.
 def levels(root):
-    row = [root]
+    row = [root]                             # row holds all the nodes on the current level
     while row:
-        print([n.value for n in row])
+        print([n.value for n in row])        # print the values in this row
+        # Build the next row: for every node n in this row, take its left and right children,
+        # and keep a child only if it exists ("if child" is false for None).
         row = [child for n in row for child in (n.left, n.right) if child]
 
 print("inorder:", inorder(root, []))
@@ -133,7 +146,9 @@ levels(root)
 ```
 
 ```js
+// A tree node holds a value and links to a left child and a right child (null means "no child").
 class TreeNode {
+  // The constructor runs when you write "new TreeNode(...)". "this" is the node being made.
   constructor(value, left = null, right = null) {
     this.value = value;
     this.left = left;
@@ -141,12 +156,20 @@ class TreeNode {
   }
 }
 
+// Build this tree by nesting nodes inside nodes:
+//          8
+//        /   \
+//       3     10
+//      / \      \
+//     1   6      14
 const root = new TreeNode(8,
   new TreeNode(3, new TreeNode(1), new TreeNode(6)),
   new TreeNode(10, null, new TreeNode(14)));
 
+// Inorder walk: visit the left side, then this node, then the right side.
+// The function calls itself on the children (recursion). out collects the values.
 function inorder(node, out) {
-  if (node) {
+  if (node) {                                // if there is no node (null), do nothing: this stops the recursion
     inorder(node.left, out);
     out.push(node.value);
     inorder(node.right, out);
@@ -154,10 +177,13 @@ function inorder(node, out) {
   return out;
 }
 
+// Level by level: print one row of the tree at a time.
 function levels(root) {
-  let row = [root];
+  let row = [root];                          // row holds all the nodes on the current level
   while (row.length) {
-    console.log(row.map((n) => n.value));
+    console.log(row.map((n) => n.value));    // print the values in this row
+    // Build the next row: flatMap gives both children of every node in this row, as one flat array.
+    // filter(Boolean) throws away the missing children (null).
     row = row.flatMap((n) => [n.left, n.right]).filter(Boolean);
   }
 }

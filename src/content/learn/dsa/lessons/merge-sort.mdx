@@ -109,26 +109,31 @@ Trust the function: assume it correctly sorts anything smaller, then ask how to 
 <Run title="See every split and merge">
 
 ```python
+# merge() joins two lists that are ALREADY sorted into one sorted list.
 def merge(a, b):
     result = []
-    i = j = 0
+    i = j = 0                            # i walks along a, j walks along b
     while i < len(a) and j < len(b):
+        # Take whichever front item is smaller, and move that pointer on.
         if a[i] <= b[j]:
             result.append(a[i])
             i += 1
         else:
             result.append(b[j])
             j += 1
+    # One list ran out. The rest of the other is already sorted, so add it all at the end.
     return result + a[i:] + b[j:]
 
+# merge_sort() splits the list in half, sorts each half (by calling itself), then merges them.
+# depth only controls how far the printed lines are indented, so you can see the levels.
 def merge_sort(nums, depth=0):
-    pad = "  " * depth
-    if len(nums) <= 1:
+    pad = "  " * depth                   # two spaces per level
+    if len(nums) <= 1:                   # base case: 0 or 1 items are already sorted
         return nums
-    mid = len(nums) // 2
+    mid = len(nums) // 2                 # the middle position
     print(pad + "split", nums)
-    left = merge_sort(nums[:mid], depth + 1)
-    right = merge_sort(nums[mid:], depth + 1)
+    left = merge_sort(nums[:mid], depth + 1)    # nums[:mid] is the first half
+    right = merge_sort(nums[mid:], depth + 1)   # nums[mid:] is the second half
     result = merge(left, right)
     print(pad + "merged", result)
     return result
@@ -137,24 +142,30 @@ merge_sort([8, 3, 5, 1])
 ```
 
 ```js
+// merge() joins two arrays that are ALREADY sorted into one sorted array.
 function merge(a, b) {
   const result = [];
-  let i = 0;
-  let j = 0;
+  let i = 0;                             // i walks along a
+  let j = 0;                             // j walks along b
   while (i < a.length && j < b.length) {
+    // Take whichever front item is smaller, and move that pointer on.
+    // (a[i++] means "use a[i], then add 1 to i".)
     if (a[i] <= b[j]) result.push(a[i++]);
     else result.push(b[j++]);
   }
+  // One array ran out. The rest of the other is already sorted, so add it all at the end.
   return result.concat(a.slice(i), b.slice(j));
 }
 
+// mergeSort() splits the array in half, sorts each half (by calling itself), then merges them.
+// depth only controls how far the printed lines are indented, so you can see the levels.
 function mergeSort(nums, depth = 0) {
-  const pad = "  ".repeat(depth);
-  if (nums.length <= 1) return nums;
-  const mid = Math.floor(nums.length / 2);
+  const pad = "  ".repeat(depth);        // two spaces per level
+  if (nums.length <= 1) return nums;     // base case: 0 or 1 items are already sorted
+  const mid = Math.floor(nums.length / 2);   // the middle position
   console.log(pad + "split", nums);
-  const left = mergeSort(nums.slice(0, mid), depth + 1);
-  const right = mergeSort(nums.slice(mid), depth + 1);
+  const left = mergeSort(nums.slice(0, mid), depth + 1);   // slice(0, mid) is the first half
+  const right = mergeSort(nums.slice(mid), depth + 1);     // slice(mid) is the second half
   const result = merge(left, right);
   console.log(pad + "merged", result);
   return result;

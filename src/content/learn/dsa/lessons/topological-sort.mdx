@@ -62,24 +62,28 @@ If every node was eventually reached, the graph is a DAG and the order is valid.
 <Run title="Build a schedule, course by course">
 
 ```python
+# deque is a list that is fast to remove from the front. We use it as a queue.
 from collections import deque
 
+# prereqs is a list of [course, needs]: "to take course, you must first take needs".
 def topo_order(num_courses, prereqs):
+    # indeg[c] = how many courses must be taken BEFORE c (its number of requirements).
     indeg = [0] * num_courses
-    graph = [[] for _ in range(num_courses)]
+    graph = [[] for _ in range(num_courses)]     # graph[x] = the courses that need x
     for course, needs in prereqs:
         graph[needs].append(course)   # needs → course
         indeg[course] += 1
-
+    # Start with the courses that need nothing. (The "for ... if" inside deque(...) picks them out.)
     queue = deque(c for c in range(num_courses) if indeg[c] == 0)
     order = []
     while queue:
-        node = queue.popleft()
+        node = queue.popleft()                   # take a course that is ready
         order.append(node)
-        for nxt in graph[node]:
+        for nxt in graph[node]:                  # taking it satisfies one requirement of each course that needs it
             indeg[nxt] -= 1
-            if indeg[nxt] == 0:
+            if indeg[nxt] == 0:                  # all of its requirements are done: it is ready now
                 queue.append(nxt)
+    # If some courses never became ready, they wait on each other in a cycle: there is no valid order.
     return order if len(order) == num_courses else None  # None: a cycle blocks some courses
 
 print(topo_order(4, [[1, 0], [2, 0], [3, 1], [3, 2]]))  # 0 before 1,2; both before 3
@@ -87,28 +91,32 @@ print(topo_order(2, [[1, 0], [0, 1]]))                  # 0 needs 1, 1 needs 0: 
 ```
 
 ```js
+// prereqs is a list of [course, needs]: "to take course, you must first take needs".
 function topoOrder(numCourses, prereqs) {
+  // indeg[c] = how many courses must be taken BEFORE c (its number of requirements).
   const indeg = new Array(numCourses).fill(0);
-  const graph = Array.from({ length: numCourses }, () => []);
+  const graph = Array.from({ length: numCourses }, () => []);   // graph[x] = the courses that need x
   for (const [course, needs] of prereqs) {
     graph[needs].push(course); // needs → course
     indeg[course]++;
   }
-
+  // Start with the courses that need nothing.
   const queue = [];
   for (let c = 0; c < numCourses; c++) if (indeg[c] === 0) queue.push(c);
   const order = [];
-  let head = 0;
+  let head = 0;                              // the position of the FRONT of the queue
   while (head < queue.length) {
-    const node = queue[head++];
+    const node = queue[head++];              // take a course that is ready (head++ moves the front along)
     order.push(node);
     for (const next of graph[node]) {
+      // Taking it satisfies one requirement of each course that needs it.
+      // --indeg[next] subtracts 1 first, then compares: 0 means all requirements are done.
       if (--indeg[next] === 0) queue.push(next);
     }
   }
+  // If some courses never became ready, they wait on each other in a cycle: there is no valid order.
   return order.length === numCourses ? order : null; // null: a cycle blocks some courses
 }
-
 console.log(topoOrder(4, [[1, 0], [2, 0], [3, 1], [3, 2]])); // 0 before 1,2; both before 3
 console.log(topoOrder(2, [[1, 0], [0, 1]]));                 // 0 needs 1, 1 needs 0: a cycle
 ```

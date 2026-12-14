@@ -5,7 +5,7 @@ export const dsaTrack: Track = {
   title: "DSA (Data Structures & Algorithms)",
   tagline: "Think like a problem solver, one picture at a time.",
   description:
-    "A free DSA course: Big-O, arrays, hashing, two pointers, sliding window, prefix sums, searching, sorting, trees, heaps, graphs, greedy methods and dynamic programming. Every idea comes with a step-by-step animation you can play, pause and rewind, then auto-graded problems in Python or JavaScript.",
+    "A free DSA course for beginners, with no coding experience needed: a gentle start, then Big-O, arrays, hashing, two pointers, sliding window, prefix sums, searching, sorting, trees, heaps, graphs, greedy methods and dynamic programming. Every idea comes with a step-by-step animation you can play, pause and rewind, then auto-graded problems in Python or JavaScript.",
   category: "Computer science",
   level: "Beginner → Interview",
   status: "available",
@@ -17,6 +17,34 @@ export const dsaTrack: Track = {
     "Solve interview-style problems step by step, out loud",
   ],
   modules: [
+    {
+      slug: "start-here",
+      title: "Start here",
+      summary: "No coding experience needed: what DSA is, and just enough code to follow every lesson.",
+      lessons: [
+        {
+          slug: "what-is-dsa",
+          title: "What is DSA, and why learn it?",
+          summary: "Data structures and algorithms in everyday terms, with no code.",
+          minutes: 10,
+          ready: true,
+        },
+        {
+          slug: "code-basics",
+          title: "Just enough code: variables, lists and loops",
+          summary: "Store values, keep items in a list, make decisions with if, and repeat work with loops.",
+          minutes: 25,
+          ready: true,
+        },
+        {
+          slug: "functions-and-tracing",
+          title: "Functions, and reading code by hand",
+          summary: "Write a function, return an answer, trace code step by step, and test the edge cases.",
+          minutes: 25,
+          ready: true,
+        },
+      ],
+    },
     {
       slug: "foundations",
       title: "Foundations",

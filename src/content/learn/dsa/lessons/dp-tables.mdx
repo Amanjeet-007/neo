@@ -73,30 +73,44 @@ Many problems come down to: for this item, is it better to use it or leave it?
 <Run title="Fill the coin table">
 
 ```python
+# What is the fewest number of coins that add up to 10?
 coins = [1, 3, 4]
 amount = 10
 
+# table[a] will hold the fewest coins needed to make the amount a.
+# table[0] = 0 (zero coins make 0). All others start at "infinity" = not worked out yet.
+# [float("inf")] * amount makes a list with `amount` copies of infinity.
 table = [0] + [float("inf")] * amount
+
+# Fill the table from small amounts to big ones, so smaller answers are ready when we need them.
 for a in range(1, amount + 1):
     for coin in coins:
-        if coin <= a:
+        if coin <= a:                        # only use a coin that is not bigger than the amount
+            # Using this coin leaves a - coin to make, which we already know: table[a - coin].
+            # Add 1 for the coin we just used, and keep the smallest total found so far.
             table[a] = min(table[a], table[a - coin] + 1)
-
 print("table:", table)
 print("fewest coins for", amount, "=", table[amount])
 ```
 
 ```js
+// What is the fewest number of coins that add up to 10?
 const coins = [1, 3, 4];
 const amount = 10;
 
+// table[a] will hold the fewest coins needed to make the amount a.
+// table[0] = 0 (zero coins make 0). All others start at Infinity = not worked out yet.
+// Array(amount).fill(Infinity) makes an array with `amount` copies of Infinity, and ... spreads them out.
 const table = [0, ...Array(amount).fill(Infinity)];
+
+// Fill the table from small amounts to big ones, so smaller answers are ready when we need them.
 for (let a = 1; a <= amount; a++) {
   for (const coin of coins) {
     if (coin <= a) table[a] = Math.min(table[a], table[a - coin] + 1);
+    // ^ Using this coin leaves a - coin to make, which we already know: table[a - coin].
+    //   Add 1 for the coin we just used, and keep the smallest total found so far.
   }
 }
-
 console.log("table:", table);
 console.log("fewest coins for", amount, "=", table[amount]);
 ```

@@ -47,22 +47,28 @@ These are **first guesses**, not rules. If one does not work, try the next.
 <Run title="Which speeds are fast enough?">
 
 ```python
+# math has useful maths functions, such as log2 (how many times can you halve a number?).
 import math
-
 limit = 100_000_000  # a rough budget of simple steps
-
 for n in [20, 5_000, 1_000_000]:
+    # The number of steps each kind of algorithm needs for this n.
+    # 2 ** min(n, 60) caps the power at 60, so the number does not get impossibly huge.
     costs = {"n": n, "n log n": n * math.log2(n), "n²": n * n, "2ⁿ": 2 ** min(n, 60)}
+    # Keep only the names whose step count fits inside the budget.
     fine = [name for name, steps in costs.items() if steps <= limit]
+    # :>9, right-aligns the number in 9 characters and adds thousands commas (1,000,000).
     print(f"n = {n:>9,}: affordable: {', '.join(fine)}")
 ```
 
 ```js
 const limit = 100_000_000; // a rough budget of simple steps
-
 for (const n of [20, 5000, 1000000]) {
+  // The number of steps each kind of algorithm needs for this n, as [name, steps] pairs.
+  // 2 ** Math.min(n, 60) caps the power at 60, so the number does not get impossibly huge.
   const costs = [["n", n], ["n log n", n * Math.log2(n)], ["n²", n * n], ["2ⁿ", 2 ** Math.min(n, 60)]];
+  // Keep only the names whose step count fits inside the budget. ([, steps] skips the name; [name] takes it.)
   const fine = costs.filter(([, steps]) => steps <= limit).map(([name]) => name);
+  // toLocaleString adds thousands commas (1,000,000). padStart(9) right-aligns it in 9 characters.
   console.log(`n = ${n.toLocaleString("en-US").padStart(9)}: affordable: ${fine.join(", ")}`);
 }
 ```

@@ -79,47 +79,57 @@ function fib(n, memo = new Map()) {
 <Run title="Count the calls, with and without a memo">
 
 ```python
+# We count how many times each version calls itself. calls is shared by both functions.
 calls = 0
 
+# Plain recursion: fib(n) = fib(n - 1) + fib(n - 2). The same small sub-problems get solved again and again.
 def plain(n):
-    global calls
+    global calls                             # "global" lets this function change the calls variable outside it
     calls += 1
+    # "A if condition else B": the answer is n itself when n < 2, otherwise the sum of two smaller answers.
     return n if n < 2 else plain(n - 1) + plain(n - 2)
 
+# Memoized: memo is a dictionary that remembers answers we have already worked out.
 def memoized(n, memo):
     global calls
     calls += 1
     if n < 2:
         return n
-    if n not in memo:
+    if n not in memo:                        # only do the work the FIRST time we see this n
         memo[n] = memoized(n - 1, memo) + memoized(n - 2, memo)
-    return memo[n]
+    return memo[n]                           # every later time, just look the answer up
 
+calls = 0                                    # reset the counter before each test
+print(plain(24), "plain calls:", calls)      # over 150,000 calls
 calls = 0
-print(plain(24), "plain calls:", calls)
-calls = 0
-print(memoized(24, {}), "memo calls: ", calls)
+print(memoized(24, {}), "memo calls: ", calls)   # {} is a new, empty memo. Only about 2n calls.
 ```
 
 ```js
+// We count how many times each version calls itself. calls is shared by both functions.
 let calls = 0;
 
+// Plain recursion: fib(n) = fib(n - 1) + fib(n - 2). The same small sub-problems get solved again and again.
 function plain(n) {
   calls++;
+  // "condition ? A : B": the answer is n itself when n < 2, otherwise the sum of two smaller answers.
   return n < 2 ? n : plain(n - 1) + plain(n - 2);
 }
 
+// Memoized: memo is a Map that remembers answers we have already worked out.
+// "memo = new Map()" means: if no memo is given, start with an empty one.
 function memoized(n, memo = new Map()) {
   calls++;
   if (n < 2) return n;
+  // Only do the work the FIRST time we see this n.
   if (!memo.has(n)) memo.set(n, memoized(n - 1, memo) + memoized(n - 2, memo));
-  return memo.get(n);
+  return memo.get(n);                        // every later time, just look the answer up
 }
 
+calls = 0;                                   // reset the counter before each test
+console.log(plain(24), "plain calls:", calls);       // over 150,000 calls
 calls = 0;
-console.log(plain(24), "plain calls:", calls);
-calls = 0;
-console.log(memoized(24), "memo calls: ", calls);
+console.log(memoized(24), "memo calls: ", calls);    // only about 2n calls
 ```
 
 </Run>

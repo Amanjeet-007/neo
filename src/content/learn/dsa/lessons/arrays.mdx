@@ -89,21 +89,23 @@ Swapping is the basic move for rearranging an array in place.
 <Run title="Swap">
 
 ```python
+# An array has four slots, numbered 0 to 3. We will swap the first and the last.
 items = ["a", "b", "c", "d"]
-
-i, j = 0, 3
+i, j = 0, 3                                # two assignments on one line: i is 0 and j is 3
+# The right side is worked out first, as a pair: (items[j], items[i]) is ("d", "a").
+# Then the pair is stored back into items[i] and items[j]. No temporary variable is needed.
 items[i], items[j] = items[j], items[i]   # swap in one line
-
-print(items)
+print(items)                               # ['d', 'b', 'c', 'a']
 ```
 
 ```js
+// An array has four slots, numbered 0 to 3. We will swap the first and the last.
 const items = ["a", "b", "c", "d"];
-
-const i = 0, j = 3;
+const i = 0, j = 3;                         // two variables declared on one line
+// The right side builds a new pair: [items[j], items[i]] is ["d", "a"].
+// The left side then unpacks that pair back into items[i] and items[j]. No temporary variable is needed.
 [items[i], items[j]] = [items[j], items[i]]; // swap in one line
-
-console.log(items);
+console.log(items);                          // [ 'd', 'b', 'c', 'a' ]
 ```
 
 </Run>

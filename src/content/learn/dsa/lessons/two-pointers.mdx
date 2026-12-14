@@ -113,25 +113,33 @@ To remove duplicates from a sorted list **in place**, "read" visits every item a
 <Run title="Reverse a word with two pointers">
 
 ```python
+# list("pointer") turns the word into a list of its letters: ['p', 'o', 'i', ...].
 letters = list("pointer")
+# L points at the first letter, R points at the last one.
 L, R = 0, len(letters) - 1
-while L < R:
+while L < R:                                           # stop when the pointers meet or cross
+    # Swap the two letters the pointers are on.
     letters[L], letters[R] = letters[R], letters[L]
-    L += 1
-    R -= 1
-print("".join(letters))
+    L += 1                                             # move the left pointer one step right
+    R -= 1                                             # move the right pointer one step left
+# "".join(letters) glues the letters back into one word.
+print("".join(letters))                                # retniop
 ```
 
 ```js
+// "pointer".split("") turns the word into an array of its letters: ["p", "o", "i", ...].
 const letters = "pointer".split("");
+// L points at the first letter, R points at the last one.
 let L = 0;
 let R = letters.length - 1;
-while (L < R) {
+while (L < R) {                                        // stop when the pointers meet or cross
+  // Swap the two letters the pointers are on.
   [letters[L], letters[R]] = [letters[R], letters[L]];
-  L++;
-  R--;
+  L++;                                                 // move the left pointer one step right
+  R--;                                                 // move the right pointer one step left
 }
-console.log(letters.join(""));
+// join("") glues the letters back into one word.
+console.log(letters.join(""));                         // retniop
 ```
 
 </Run>

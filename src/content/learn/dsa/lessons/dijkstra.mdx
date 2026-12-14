@@ -63,25 +63,28 @@ Every edge weight is non-negative. So once a node has the smallest distance of a
 <Run title="The cheapest way from the start to everywhere">
 
 ```python
+# heapq is Python's built-in heap: it always gives back the SMALLEST item first.
 import heapq
 
+# n = number of places. edges = roads as [from, to, cost]. src = where we start.
 def shortest_distances(n, edges, src):
+    # Adjacency list: graph[u] holds a (neighbour, cost) pair for each road leaving u.
     graph = [[] for _ in range(n)]
     for u, v, w in edges:
         graph[u].append((v, w))
-
-    dist = [float("inf")] * n
-    dist[src] = 0
-    heap = [(0, src)]
+    dist = [float("inf")] * n                # best known cost to each place: "infinity" = not reached yet
+    dist[src] = 0                            # it costs nothing to get to where we start
+    heap = [(0, src)]                        # (cost so far, place). Tuples are compared by the cost first.
     while heap:
-        d, node = heapq.heappop(heap)
+        d, node = heapq.heappop(heap)        # take the place with the smallest cost so far
         if d > dist[node]:
             continue  # a cheaper route to this node was already found
         for next_node, w in graph[node]:
-            new_dist = d + w
-            if new_dist < dist[next_node]:
+            new_dist = d + w                 # the cost of reaching next_node through this road
+            if new_dist < dist[next_node]:   # cheaper than anything found before? Then keep it.
                 dist[next_node] = new_dist
                 heapq.heappush(heap, (new_dist, next_node))
+    # Turn "infinity" (unreachable) into -1. The "for" inside [...] builds a new list from dist.
     return [d if d != float("inf") else -1 for d in dist]
 
 edges = [[0, 1, 4], [0, 2, 1], [2, 1, 2], [1, 3, 1], [2, 3, 5]]
@@ -90,27 +93,33 @@ print(shortest_distances(4, edges, 0))  # [0, 3, 1, 4]: 0→2→1→3 beats 0→
 
 ```js
 // JS has no built-in priority queue, so a tiny binary min-heap stands in for Python's heapq.
+// It always gives back the item with the SMALLEST first value (here: the cost). Items are [cost, place].
 class MinHeap {
   constructor() { this.items = []; }
-  get size() { return this.items.length; }
+  get size() { return this.items.length; }   // a getter: write heap.size (no brackets) to read it
+
+  // Add an item at the end, then swap it upwards while it is smaller than its parent.
   push(item) {
     this.items.push(item);
     let i = this.items.length - 1;
     while (i > 0) {
-      const parent = (i - 1) >> 1;
+      const parent = (i - 1) >> 1;           // >> 1 means "divide by 2 and drop the decimal part"
       if (this.items[parent][0] <= this.items[i][0]) break;
       [this.items[parent], this.items[i]] = [this.items[i], this.items[parent]];
       i = parent;
     }
   }
+
+  // Remove and return the smallest item (always at position 0). Move the last item to the top,
+  // then swap it downwards with its smaller child until it is in place.
   pop() {
     const top = this.items[0];
     const last = this.items.pop();
     if (this.items.length) {
       this.items[0] = last;
       let i = 0;
-      for (;;) {
-        const l = 2 * i + 1, r = 2 * i + 2;
+      for (;;) {                             // for (;;) loops forever, until the break below
+        const l = 2 * i + 1, r = 2 * i + 2;  // the positions of the left and right child
         let smallest = i;
         if (l < this.items.length && this.items[l][0] < this.items[smallest][0]) smallest = l;
         if (r < this.items.length && this.items[r][0] < this.items[smallest][0]) smallest = r;
@@ -123,25 +132,27 @@ class MinHeap {
   }
 }
 
+// n = number of places. edges = roads as [from, to, cost]. src = where we start.
 function shortestDistances(n, edges, src) {
+  // Adjacency list: graph[u] holds a [neighbour, cost] pair for each road leaving u.
   const graph = Array.from({ length: n }, () => []);
   for (const [u, v, w] of edges) graph[u].push([v, w]);
-
-  const dist = new Array(n).fill(Infinity);
-  dist[src] = 0;
+  const dist = new Array(n).fill(Infinity);  // best known cost to each place: Infinity = not reached yet
+  dist[src] = 0;                             // it costs nothing to get to where we start
   const heap = new MinHeap();
-  heap.push([0, src]);
+  heap.push([0, src]);                       // [cost so far, place]
   while (heap.size) {
-    const [d, node] = heap.pop();
+    const [d, node] = heap.pop();            // take the place with the smallest cost so far
     if (d > dist[node]) continue; // a cheaper route to this node was already found
     for (const [next, w] of graph[node]) {
-      const newDist = d + w;
-      if (newDist < dist[next]) {
+      const newDist = d + w;                 // the cost of reaching next through this road
+      if (newDist < dist[next]) {            // cheaper than anything found before? Then keep it.
         dist[next] = newDist;
         heap.push([newDist, next]);
       }
     }
   }
+  // Turn Infinity (unreachable) into -1.
   return dist.map((d) => (d === Infinity ? -1 : d));
 }
 

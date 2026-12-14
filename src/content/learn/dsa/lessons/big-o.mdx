@@ -51,39 +51,51 @@ Let's compare two ways of working through a list: one loop, and a loop inside a 
 <Run title="Counting steps">
 
 ```python
+# A function that counts the steps of ONE loop. n is how big the input is.
 def one_loop(n):
-    steps = 0
-    for i in range(n):
-        steps += 1
-    return steps
+    steps = 0                 # the step counter starts at zero
+    for i in range(n):        # range(n) gives 0, 1, ... n-1, so the loop runs n times
+        steps += 1            # count one step each time round
+    return steps              # hand the total back to the code that called the function
 
+# A loop inside a loop: the inner loop runs n times for EVERY round of the outer loop.
 def loop_in_a_loop(n):
     steps = 0
-    for i in range(n):
-        for j in range(n):
+    for i in range(n):        # outer loop: n rounds
+        for j in range(n):    # inner loop: n rounds each time, so n * n rounds in total
             steps += 1
     return steps
 
+# Try three input sizes. Each one is 10 times bigger than the one before.
 for n in [10, 100, 1000]:
+    # The f before the quotes makes this an f-string: each {...} is replaced by its value.
+    # The :>4 part means "right-align in a space 4 characters wide", so the columns line up.
     print(f"n = {n:>4}   one loop: {one_loop(n):>5} steps   loop in a loop: {loop_in_a_loop(n):>9} steps")
 ```
 
 ```js
+// A function that counts the steps of ONE loop. n is how big the input is.
 function oneLoop(n) {
-  let steps = 0;
-  for (let i = 0; i < n; i++) steps++;
-  return steps;
+  let steps = 0;                          // the step counter starts at zero
+  // This line reads: start i at 0, keep going while i < n, and add 1 to i each round (i++).
+  // So the loop runs n times.
+  for (let i = 0; i < n; i++) steps++;    // steps++ means "add 1 to steps"
+  return steps;                           // hand the total back to the code that called the function
 }
 
+// A loop inside a loop: the inner loop runs n times for EVERY round of the outer loop.
 function loopInALoop(n) {
   let steps = 0;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) steps++;
+  for (let i = 0; i < n; i++) {           // outer loop: n rounds
+    for (let j = 0; j < n; j++) steps++;  // inner loop: n rounds each time, so n * n in total
   }
   return steps;
 }
 
+// Try three input sizes. Each one is 10 times bigger than the one before.
 for (const n of [10, 100, 1000]) {
+  // The backticks make this a template string: each ${...} is replaced by its value.
+  // padStart(4) adds spaces on the left until the text is 4 characters wide, so the columns line up.
   console.log(`n = ${String(n).padStart(4)}   one loop: ${String(oneLoop(n)).padStart(5)} steps   loop in a loop: ${String(loopInALoop(n)).padStart(9)} steps`);
 }
 ```

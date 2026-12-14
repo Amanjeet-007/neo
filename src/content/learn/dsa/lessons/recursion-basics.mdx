@@ -106,28 +106,32 @@ For the total of a list: an empty list totals 0, and otherwise it is the first i
 <Run title="Going down and coming back">
 
 ```python
+# A recursive function calls itself. Each call gets a smaller n, until it reaches 0.
+# depth is only used to indent the printed lines, so you can see how deep each call is.
 def countdown(n, depth=0):
-    pad = "  " * depth
-    if n == 0:
+    pad = "  " * depth                       # two spaces for every level of depth
+    if n == 0:                               # base case: the stopping point. No more calls.
         print(pad + "lift off!")
         return
-    print(pad + "going in:", n)
-    countdown(n - 1, depth + 1)
-    print(pad + "coming back:", n)
+    print(pad + "going in:", n)              # this runs on the way DOWN
+    countdown(n - 1, depth + 1)              # the recursive call: the same job, with a smaller n
+    print(pad + "coming back:", n)           # this runs on the way back UP, after the inner call finishes
 
 countdown(3)
 ```
 
 ```js
+// A recursive function calls itself. Each call gets a smaller n, until it reaches 0.
+// depth is only used to indent the printed lines, so you can see how deep each call is.
 function countdown(n, depth = 0) {
-  const pad = "  ".repeat(depth);
-  if (n === 0) {
+  const pad = "  ".repeat(depth);            // two spaces for every level of depth
+  if (n === 0) {                            // base case: the stopping point. No more calls.
     console.log(pad + "lift off!");
     return;
   }
-  console.log(pad + "going in:", n);
-  countdown(n - 1, depth + 1);
-  console.log(pad + "coming back:", n);
+  console.log(pad + "going in:", n);        // this runs on the way DOWN
+  countdown(n - 1, depth + 1);              // the recursive call: the same job, with a smaller n
+  console.log(pad + "coming back:", n);     // this runs on the way back UP, after the inner call finishes
 }
 
 countdown(3);
@@ -164,27 +168,34 @@ A loop is simpler for a flat list. Recursion wins when the data is **nested** (f
 <Run title="Count the files in nested folders">
 
 ```python
+# Folders are dictionaries. A file is the text "file". A folder is a dictionary of more items.
 folder = {"notes": "file", "photos": {"a": "file", "b": "file", "old": {"c": "file"}}}
 
 def count_files(item):
-    if item == "file":
+    if item == "file":                       # base case: a single file counts as 1
         return 1
+    # Otherwise item is a folder. Count the files in each child (the recursive call) and add them up.
+    # item.values() gives everything inside the folder.
+    # "for child in ..." inside sum(...) builds one number per child, and sum adds them.
     return sum(count_files(child) for child in item.values())
 
-print(count_files(folder))
+print(count_files(folder))                   # 4
 ```
 
 ```js
+// Folders are objects. A file is the text "file". A folder is an object of more items.
 const folder = { notes: "file", photos: { a: "file", b: "file", old: { c: "file" } } };
 
 function countFiles(item) {
-  if (item === "file") return 1;
+  if (item === "file") return 1;             // base case: a single file counts as 1
+  // Otherwise item is a folder. Count the files in each child (the recursive call) and add them up.
   let total = 0;
+  // Object.values(item) gives everything inside the folder.
   for (const child of Object.values(item)) total += countFiles(child);
   return total;
 }
 
-console.log(countFiles(folder));
+console.log(countFiles(folder));             // 4
 ```
 
 </Run>

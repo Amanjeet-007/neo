@@ -122,40 +122,42 @@ For permutations, each step picks any item that is not used yet.
 <Run title="Every order of three letters">
 
 ```python
+# We want every order (permutation) of the letters a, b, c.
 letters = ["a", "b", "c"]
-path = []
+path = []                                    # the letters chosen so far, in order
 
 def explore():
+    # Base case: the path uses every letter, so it is a complete answer. Print it and go back.
     if len(path) == len(letters):
-        print("".join(path))
+        print("".join(path))                 # join glues the letters into one word
         return
     for letter in letters:
-        if letter not in path:
-            path.append(letter)  # choose
-            explore()            # explore
-            path.pop()           # un-choose
-
+        if letter not in path:               # skip letters we have already used
+            path.append(letter)  # choose: add the letter to the path
+            explore()            # explore: carry on choosing from here
+            path.pop()           # un-choose: remove it again, so the next letter gets a turn
 explore()
 ```
 
 ```js
+// We want every order (permutation) of the letters a, b, c.
 const letters = ["a", "b", "c"];
-const path = [];
+const path = [];                             // the letters chosen so far, in order
 
 function explore() {
+  // Base case: the path uses every letter, so it is a complete answer. Print it and go back.
   if (path.length === letters.length) {
-    console.log(path.join(""));
+    console.log(path.join(""));              // join glues the letters into one word
     return;
   }
   for (const letter of letters) {
-    if (!path.includes(letter)) {
-      path.push(letter); // choose
-      explore();         // explore
-      path.pop();        // un-choose
+    if (!path.includes(letter)) {            // skip letters we have already used
+      path.push(letter); // choose: add the letter to the path
+      explore();         // explore: carry on choosing from here
+      path.pop();        // un-choose: remove it again, so the next letter gets a turn
     }
   }
 }
-
 explore();
 ```
 

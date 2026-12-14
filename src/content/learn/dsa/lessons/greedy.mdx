@@ -43,42 +43,59 @@ You want as many meetings as possible in one room. Take the earliest start? The 
 <Run title="Three greedy ideas">
 
 ```python
+# We want to attend as many meetings as possible, with no two overlapping.
+# Each meeting is a pair (start, end). The "key" decides which meeting to try first.
 def choose(meetings, key):
-    taken = []
+    taken = []                               # the meetings we have agreed to attend
+    # sorted(..., key=key) puts the meetings in the order the greedy idea prefers.
     for start, end in sorted(meetings, key=key):
+        # all(...) is true only if EVERY check is true. Here: the new meeting does not overlap
+        # any taken one (it ends before it starts, or starts after it ends).
         if all(end <= s or start >= e for s, e in taken):
             taken.append((start, end))
     return len(taken)
 
+# Three greedy ideas, each one a tiny nameless function ("lambda") that scores a meeting m.
 ideas = {
-    "earliest start": lambda m: m[0],
-    "shortest": lambda m: m[1] - m[0],
-    "ends first": lambda m: m[1],
+    "earliest start": lambda m: m[0],        # score = the start time
+    "shortest": lambda m: m[1] - m[0],       # score = the length (end - start)
+    "ends first": lambda m: m[1],            # score = the end time
 }
 
+# Two example days. For each, see how many meetings each idea manages to fit in.
 for meetings in [[(0, 10), (1, 3), (4, 6), (7, 9)], [(0, 5), (4, 7), (6, 11)]]:
     print(meetings)
     for name, key in ideas.items():
+        # :<15 left-aligns the name in a space 15 characters wide, so the numbers line up.
         print(f"  {name:<15} {choose(meetings, key)}")
 ```
 
 ```js
+// We want to attend as many meetings as possible, with no two overlapping.
+// Each meeting is a pair [start, end]. The "key" decides which meeting to try first.
 function choose(meetings, key) {
-  const taken = [];
+  const taken = [];                          // the meetings we have agreed to attend
+  // [...meetings] copies the array, and sort puts the copy in the order the greedy idea prefers
+  // (a smaller key comes first).
   for (const [start, end] of [...meetings].sort((a, b) => key(a) - key(b))) {
+    // every(...) is true only if EVERY check is true. Here: the new meeting does not overlap
+    // any taken one (it ends before it starts, or starts after it ends).
     if (taken.every(([s, e]) => end <= s || start >= e)) taken.push([start, end]);
   }
   return taken.length;
 }
 
+// Three greedy ideas, each one a small function (m) => ... that scores a meeting m.
 const ideas = [
-  ["earliest start", (m) => m[0]],
-  ["shortest", (m) => m[1] - m[0]],
-  ["ends first", (m) => m[1]],
+  ["earliest start", (m) => m[0]],           // score = the start time
+  ["shortest", (m) => m[1] - m[0]],          // score = the length (end - start)
+  ["ends first", (m) => m[1]],               // score = the end time
 ];
 
+// Two example days. For each, see how many meetings each idea manages to fit in.
 for (const meetings of [[[0, 10], [1, 3], [4, 6], [7, 9]], [[0, 5], [4, 7], [6, 11]]]) {
   console.log(JSON.stringify(meetings));
+  // padEnd(15) adds spaces on the right until the name is 15 characters wide, so the numbers line up.
   for (const [name, key] of ideas) console.log(`  ${name.padEnd(15)} ${choose(meetings, key)}`);
 }
 ```

@@ -135,54 +135,71 @@ To insert a node after `prev`, first set `new.next = prev.next`, and only then `
 <Run title="Build a list, insert and delete">
 
 ```python
+# A class is a blueprint for making objects. Every Node object holds a value and a link to the next Node.
 class Node:
+    # __init__ runs automatically when you make a new Node. "self" means "the node being made".
     def __init__(self, value, next=None):
-        self.value = value
-        self.next = next
+        self.value = value          # the data this node stores
+        self.next = next            # the next node in the chain (None means: this is the last one)
 
+# Walk along the chain from the first node and print every value.
 def show(head):
     values = []
-    while head:
+    while head:                     # a node counts as true, None counts as false: stop at the end
         values.append(str(head.value))
-        head = head.next
+        head = head.next            # step to the next node
     print(" → ".join(values))
 
+# Build tea -> milk -> sugar. Each Node points at the one after it.
 head = Node("tea", Node("milk", Node("sugar")))
 show(head)
 
+# Insert at the front: the new node points at the old head, and becomes the new head.
 head = Node("water", head)                     # insert at the front
 show(head)
 
+# Insert after "tea": head is "water", head.next is "tea". The new node takes over what "tea" pointed at,
+# then "tea" is made to point at the new node.
 head.next.next = Node("ginger", head.next.next)  # insert after "tea"
 show(head)
 
+# Delete "tea": make "water" skip over it and point at the node after "tea".
 head.next = head.next.next                     # delete "tea"
 show(head)
 ```
 
 ```js
+// A class is a blueprint for making objects. Every Node object holds a value and a link to the next Node.
 class Node {
+  // The constructor runs automatically when you write "new Node(...)". "this" means "the node being made".
   constructor(value, next = null) {
-    this.value = value;
-    this.next = next;
+    this.value = value;             // the data this node stores
+    this.next = next;               // the next node in the chain (null means: this is the last one)
   }
 }
 
+// Walk along the chain from the first node and print every value.
 function show(head) {
   const values = [];
+  // Start at head. Keep going while node is not null. After each round, step to node.next.
   for (let node = head; node; node = node.next) values.push(node.value);
   console.log(values.join(" → "));
 }
 
+// Build tea -> milk -> sugar. Each Node points at the one after it.
 let head = new Node("tea", new Node("milk", new Node("sugar")));
 show(head);
 
+// Insert at the front: the new node points at the old head, and becomes the new head.
 head = new Node("water", head);                          // insert at the front
 show(head);
 
+// Insert after "tea": head is "water", head.next is "tea". The new node takes over what "tea" pointed at,
+// then "tea" is made to point at the new node.
 head.next.next = new Node("ginger", head.next.next);     // insert after "tea"
 show(head);
 
+// Delete "tea": make "water" skip over it and point at the node after "tea".
 head.next = head.next.next;                              // delete "tea"
 show(head);
 ```

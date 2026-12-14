@@ -55,36 +55,41 @@ The same stack-of-things-waiting idea can answer a different question: not "what
 <Run title="How far back does today reach?">
 
 ```python
+# The span of a day = how many days in a row, ending today, had a price <= today's price.
 def spans(prices):
     stack = []  # (price, span) pairs, decreasing price
-    out = []
+    out = []                                  # the answer for each day
     for p in prices:
-        span = 1
+        span = 1                              # today counts as 1 day
+        # While the price on top of the stack is <= today's, today "covers" that day:
+        # take its span for ourselves and remove it. stack[-1] is the top; [0] is its price.
         while stack and stack[-1][0] <= p:
-            span += stack.pop()[1]
-        stack.append((p, span))
+            span += stack.pop()[1]            # pop() removes the top pair; [1] is its span
+        stack.append((p, span))               # today goes on the stack with its span
         out.append(span)
     return out
 
-print(spans([100, 80, 60, 70, 60, 75, 85]))
+print(spans([100, 80, 60, 70, 60, 75, 85]))   # [1, 1, 1, 2, 1, 4, 6]
 ```
 
 ```js
+// The span of a day = how many days in a row, ending today, had a price <= today's price.
 function spans(prices) {
   const stack = []; // [price, span]
-  const out = [];
+  const out = [];                             // the answer for each day
   for (const p of prices) {
-    let span = 1;
+    let span = 1;                             // today counts as 1 day
+    // While the price on top of the stack is <= today's, today "covers" that day:
+    // take its span for ourselves and remove it. stack[stack.length - 1] is the top; [0] is its price.
     while (stack.length && stack[stack.length - 1][0] <= p) {
-      span += stack.pop()[1];
+      span += stack.pop()[1];                 // pop() removes the top pair; [1] is its span
     }
-    stack.push([p, span]);
+    stack.push([p, span]);                    // today goes on the stack with its span
     out.push(span);
   }
   return out;
 }
-
-console.log(spans([100, 80, 60, 70, 60, 75, 85]));
+console.log(spans([100, 80, 60, 70, 60, 75, 85]));   // [1, 1, 1, 2, 1, 4, 6]
 ```
 
 </Run>
