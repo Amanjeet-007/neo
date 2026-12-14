@@ -112,50 +112,57 @@ Writing `L < R` instead of `L <= R` (the last item is never checked). Writing `L
 <Run title="Count the steps: one by one vs halving">
 
 ```python
+# A sorted list of the numbers 1 to 1,000,000. (Underscores in numbers are just for reading.)
 nums = list(range(1, 1_000_001))
-target = 999_999
+target = 999_999                        # we are looking for this number, near the very end
 
+# Method 1: look at every number from the left, one by one.
 steps = 0
 for value in nums:
-    steps += 1
+    steps += 1                          # count each look
     if value == target:
-        break
+        break                           # found it: leave the loop early
 print("one by one:", steps, "steps")
 
+# Method 2: binary search. L and R are the ends of the part of the list that could still hold it.
 steps = 0
 L, R = 0, len(nums) - 1
 while L <= R:
     steps += 1
-    mid = (L + R) // 2
+    mid = (L + R) // 2                  # the middle position (// drops any decimal part)
     if nums[mid] == target:
-        break
+        break                           # found it
     if nums[mid] < target:
-        L = mid + 1
+        L = mid + 1                     # the middle is too small: throw away the left half
     else:
-        R = mid - 1
+        R = mid - 1                     # the middle is too big: throw away the right half
 print("halving:   ", steps, "steps")
 ```
 
 ```js
+// A sorted array of the numbers 1 to 1,000,000.
+// Array.from({ length: 1000000 }, (_, i) => i + 1) builds it: position i holds i + 1.
 const nums = Array.from({ length: 1000000 }, (_, i) => i + 1);
-const target = 999999;
+const target = 999999;                  // we are looking for this number, near the very end
 
+// Method 1: look at every number from the left, one by one.
 let steps = 0;
 for (const value of nums) {
-  steps++;
-  if (value === target) break;
+  steps++;                              // count each look
+  if (value === target) break;          // found it: leave the loop early
 }
 console.log("one by one:", steps, "steps");
 
+// Method 2: binary search. L and R are the ends of the part of the array that could still hold it.
 steps = 0;
 let L = 0;
 let R = nums.length - 1;
 while (L <= R) {
   steps++;
-  const mid = Math.floor((L + R) / 2);
-  if (nums[mid] === target) break;
-  if (nums[mid] < target) L = mid + 1;
-  else R = mid - 1;
+  const mid = Math.floor((L + R) / 2);  // the middle position (Math.floor drops any decimal part)
+  if (nums[mid] === target) break;      // found it
+  if (nums[mid] < target) L = mid + 1;  // the middle is too small: throw away the left half
+  else R = mid - 1;                     // the middle is too big: throw away the right half
 }
 console.log("halving:   ", steps, "steps");
 ```

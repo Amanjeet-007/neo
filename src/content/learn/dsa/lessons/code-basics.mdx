@@ -1,0 +1,584 @@
+export const loopSteps = (() => {
+  const array = [4, 7, 2, 9];
+  let total = 0;
+  const steps = [
+    { array, vars: { total }, note: "We start with total = 0. The loop will visit every item, from left to right, and add it to total." },
+  ];
+  for (let i = 0; i < array.length; i++) {
+    const before = total;
+    total += array[i];
+    steps.push({
+      array,
+      pointers: { i },
+      active: [i],
+      done: [...Array(i).keys()],
+      vars: { total },
+      note: `Round ${i + 1}: the loop is on ${array[i]}. total was ${before}, and ${before} + ${array[i]} = ${total}.`,
+    });
+  }
+  steps.push({ array, done: [...array.keys()], found: [], vars: { total }, note: `There are no items left, so the loop ends. total is ${total}.` });
+  return steps;
+})();
+
+Every program in this course is built from the same few pieces: **variables** to remember things, **lists** to hold many things, **if** to make a decision, and **loops** to repeat work. This lesson teaches just those, with small examples you can run and change. If you have coded before, skim the code and try the tasks at the end.
+
+You are learning with <Lang />. The ideas are the same in both languages; only the spelling changes.
+
+<KeyTerms
+  terms={[
+    { term: "Variable", def: "A name that points to a value, so you can use the value later." },
+    { term: "List / array", def: "Many values kept in order inside one variable. Python calls it a list, JavaScript an array." },
+    { term: "Index", def: "The position of an item in a list. Counting starts at 0, not 1." },
+    { term: "Condition", def: "A question with a True/False answer, like 'is this number bigger than 10?'." },
+    { term: "Loop", def: "A way to repeat the same code, for example once for every item in a list." },
+    { term: "Iteration", def: "One time around a loop." },
+  ]}
+/>
+
+## Variables hold values
+
+A variable is a label you stick on a value. You make one with `=`, which means "store this value under this name", and it does **not** mean "equal to" as in maths.
+
+<Py>In Python you just write the name: `price = 250`.</Py>
+<Js>In JavaScript you start with `let` for a value that will change later, or `const` for one that won't: `let price = 250;`.</Js>
+
+<Run title="Variables">
+
+```python
+# A variable is a name for a value. Here the name is price and the value is 250.
+price = 250
+
+# We can use the name instead of the number.
+print(price)
+
+# A variable can change. The old value is forgotten.
+price = price + 50      # take the old price (250), add 50, store 300 back in price
+print(price)
+
+# += is a shortcut for "add to itself". These two lines do the same job.
+price += 10             # same as: price = price + 10
+print(price)
+
+# Text goes between quotes. Joining text is done with +.
+student = "Asha"
+print("Hello, " + student)
+```
+
+```js
+// A variable is a name for a value. Here the name is price and the value is 250.
+// We use let because the value will change later.
+let price = 250;
+
+// We can use the name instead of the number.
+console.log(price);
+
+// A variable can change. The old value is forgotten.
+price = price + 50;     // take the old price (250), add 50, store 300 back in price
+console.log(price);
+
+// += is a shortcut for "add to itself". These two lines do the same job.
+price += 10;            // same as: price = price + 10
+console.log(price);
+
+// Text goes between quotes. Joining text is done with +.
+const student = "Asha";    // const, because this value will never change
+console.log("Hello, " + student);
+```
+
+</Run>
+
+## Lists: many values in one variable
+
+A list keeps many values in one variable, in a fixed order. Each item has a numbered position called its **index**, and the first index is **0**.
+
+<Run title="Lists and indexes">
+
+```python
+# A list is written with square brackets. These are five students' marks.
+marks = [72, 85, 90, 64, 88]
+
+# Each item has an index (its position). Counting starts at 0, not 1.
+print(marks[0])        # the first item: 72
+print(marks[2])        # the third item: 90
+
+# len() tells you how many items the list has.
+print(len(marks))      # 5
+
+# The last item is at index len - 1, which is 4 here.
+print(marks[len(marks) - 1])    # 88  (Python also lets you write marks[-1])
+
+# append() adds a new item at the end. The list changes itself.
+marks.append(95)
+print(marks)
+
+# You can also change one item by assigning to its index.
+marks[0] = 100
+print(marks)
+```
+
+```js
+// An array is written with square brackets. These are five students' marks.
+const marks = [72, 85, 90, 64, 88];
+
+// Each item has an index (its position). Counting starts at 0, not 1.
+console.log(marks[0]);       // the first item: 72
+console.log(marks[2]);       // the third item: 90
+
+// .length tells you how many items the array has.
+console.log(marks.length);   // 5
+
+// The last item is at index length - 1, which is 4 here.
+console.log(marks[marks.length - 1]);   // 88
+
+// push() adds a new item at the end. The array changes itself.
+marks.push(95);
+console.log(marks);
+
+// You can also change one item by assigning to its index.
+marks[0] = 100;
+console.log(marks);
+```
+
+</Run>
+
+<Callout type="mistake" title="Common mistake: counting from 1">
+The first item is at index **0**, so a list of 5 items has the indexes 0, 1, 2, 3 and 4. Asking for index 5 goes past the end<Py>: Python stops with an `IndexError`.</Py><Js>: JavaScript quietly gives you `undefined`.</Js> This "off by one" slip catches everyone, even experienced programmers. Almost every lesson in this course involves an index, so it is worth getting used to now.
+</Callout>
+
+## Making a decision with if
+
+An `if` runs some code **only when a condition is true**. Conditions compare things:
+
+| To ask | Write | Example | Result |
+| --- | --- | --- | --- |
+| Equal? | `==` | `5 == 5` | true |
+| Not equal? | `!=` | `5 != 5` | false |
+| Bigger / smaller? | `>` `<` | `7 > 3` | true |
+| Bigger or equal? | `>=` `<=` | `3 >= 3` | true |
+| Remainder after dividing | `%` | `7 % 2` | 1 |
+
+The remainder `%` is used a lot. A number is **even** when dividing it by 2 leaves a remainder of 0.
+
+<Run title="If and else">
+
+```python
+number = 7
+
+# % gives the remainder. 7 divided by 2 is 3, with 1 left over, so 7 % 2 is 1.
+# We ask: is the remainder 0? (== asks a question, = stores a value)
+if number % 2 == 0:
+    # This line is indented (moved right). That is how Python knows it belongs to the if.
+    print(number, "is even")
+else:
+    # else runs when the condition above was false.
+    print(number, "is odd")
+
+# You can check more than two cases with elif ("else if"). Python picks the first true one.
+if number > 10:
+    print("big")
+elif number > 5:
+    print("medium")
+else:
+    print("small")
+```
+
+```js
+const number = 7;
+
+// % gives the remainder. 7 divided by 2 is 3, with 1 left over, so 7 % 2 is 1.
+// We ask: is the remainder 0? (=== asks a question, = stores a value)
+if (number % 2 === 0) {
+  // The curly braces { } hold the code that belongs to the if.
+  console.log(number, "is even");
+} else {
+  // else runs when the condition above was false.
+  console.log(number, "is odd");
+}
+
+// You can check more than two cases with else if. JavaScript picks the first true one.
+if (number > 10) {
+  console.log("big");
+} else if (number > 5) {
+  console.log("medium");
+} else {
+  console.log("small");
+}
+```
+
+</Run>
+
+<Callout type="mistake" title="Common mistake: = and == are different">
+<Py>`=` **stores** a value (`x = 5`). `==` **asks** whether two values are equal (`x == 5`). Mixing them up is one of the most common beginner errors.</Py>
+<Js>`=` **stores** a value (`x = 5`). `===` **asks** whether two values are equal (`x === 5`). Always use three equals signs `===` in JavaScript for comparing. Mixing up `=` and `===` is one of the most common beginner errors.</Js>
+</Callout>
+
+## Repeating work with a loop
+
+A **for loop** runs the same code once for every item in a list. Here is how it adds up the marks. Press **Next** and watch `total` grow:
+
+<ArrayTrace title="A loop adding up a list" steps={loopSteps} />
+
+Now the same thing in code.
+
+<Run title="Loop over a list">
+
+```python
+marks = [4, 7, 2, 9]
+
+# total starts at 0 and grows as we add each mark to it.
+total = 0
+
+# "for mark in marks" means: take the items one at a time, and call the current one mark.
+for mark in marks:
+    # Everything indented under the for line runs once per item.
+    total += mark
+    print("added", mark, "so total is", total)
+
+# This line is not indented, so it runs once, after the loop has finished.
+print("final total:", total)
+```
+
+```js
+const marks = [4, 7, 2, 9];
+
+// total starts at 0 and grows as we add each mark to it.
+let total = 0;
+
+// "for (const mark of marks)" means: take the items one at a time, and call the current one mark.
+for (const mark of marks) {
+  // Everything inside the curly braces runs once per item.
+  total += mark;
+  console.log("added", mark, "so total is", total);
+}
+
+// This line is after the closing brace, so it runs once, after the loop has finished.
+console.log("final total:", total);
+```
+
+</Run>
+
+Sometimes you need the **index** as well as the item, for example to look at a neighbour. Then you loop over the positions 0, 1, 2, … instead:
+
+<Run title="Loop over the positions">
+
+```python
+marks = [72, 85, 90]
+
+# range(3) gives the numbers 0, 1, 2. It stops BEFORE 3.
+# len(marks) is 3, so range(len(marks)) gives one number for each position in the list.
+for i in range(len(marks)):
+    print("position", i, "holds", marks[i])
+
+# range(1, 4) starts at 1 and stops before 4: it gives 1, 2, 3.
+for i in range(1, 4):
+    print("i is", i)
+```
+
+```js
+const marks = [72, 85, 90];
+
+// This line has three parts, separated by semicolons:
+//   let i = 0           start with i at 0
+//   i < marks.length    keep going while i is smaller than the length (3)
+//   i += 1              after each round, add 1 to i
+// So i takes the values 0, 1, 2, and stops before 3.
+for (let i = 0; i < marks.length; i += 1) {
+  console.log("position", i, "holds", marks[i]);
+}
+
+// The same loop, starting at 1 and stopping before 4: it gives 1, 2, 3.
+for (let i = 1; i < 4; i += 1) {
+  console.log("i is", i);
+}
+```
+
+</Run>
+
+A **while loop** keeps going for as long as its condition stays true. It is the right tool when you do not know in advance how many rounds you need. For example: how many times can you halve 1000 before you reach 1?
+
+<Run title="While loop">
+
+```python
+n = 1000
+rounds = 0
+
+# Keep repeating while n is bigger than 1.
+while n > 1:
+    # // divides and drops the decimal part. 1000 // 2 is 500, and 15 // 2 is 7.
+    n = n // 2
+    rounds += 1
+
+# 9 rounds. Halving is very fast: this is where "log n" in Big-O comes from.
+print("halvings needed:", rounds)
+```
+
+```js
+let n = 1000;
+let rounds = 0;
+
+// Keep repeating while n is bigger than 1.
+while (n > 1) {
+  // Math.floor drops the decimal part. 1000 / 2 is 500, and 15 / 2 is 7.5, which becomes 7.
+  n = Math.floor(n / 2);
+  rounds += 1;
+}
+
+// 9 rounds. Halving is very fast: this is where "log n" in Big-O comes from.
+console.log("halvings needed:", rounds);
+```
+
+</Run>
+
+<Callout type="note" title="A while loop must be able to stop">
+If nothing inside the loop changes the condition, it runs forever and the page freezes. In the loop above, `n` gets smaller every round, so it must reach 1.
+</Callout>
+
+<Callout type="why">
+The loop that adds up a list, the one that visits positions, and the one that halves a number are the three shapes you will see in nearly every lesson that follows. Everything in this course, even trees and graphs, comes back to "repeat this, decide that, remember something in a variable".
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does this print?",
+      code: { python: "items = [10, 20, 30, 40]\nprint(items[1])", javascript: "const items = [10, 20, 30, 40];\nconsole.log(items[1]);" },
+      options: ["`10`", "`20`", "`30`", "An error"],
+      answer: 1,
+      why: "Indexes start at 0, so index 1 is the second item: 20.",
+    },
+    {
+      q: "A list has 8 items. What is the index of the last one?",
+      options: ["`8`", "`7`", "`9`", "`0`"],
+      answer: 1,
+      why: "The indexes go 0, 1, 2, ... 7. The last index is always the length minus 1.",
+    },
+    {
+      q: "How many times does the loop body run?",
+      code: { python: "total = 0\nfor x in [5, 5, 5]:\n    total += x\nprint(total)", javascript: "let total = 0;\nfor (const x of [5, 5, 5]) {\n  total += x;\n}\nconsole.log(total);" },
+      options: ["Once, and it prints `5`", "Three times, and it prints `15`", "Three times, and it prints `3`", "It never stops"],
+      answer: 1,
+      why: "The loop runs once for each of the 3 items, adding 5 each time, so total ends at 15.",
+    },
+    {
+      q: "What does this print?",
+      code: { python: "x = 9\nif x % 3 == 0:\n    print(\"yes\")\nelse:\n    print(\"no\")", javascript: "const x = 9;\nif (x % 3 === 0) {\n  console.log(\"yes\");\n} else {\n  console.log(\"no\");\n}" },
+      options: ["`yes`", "`no`", "Nothing", "An error"],
+      answer: 0,
+      why: "9 divided by 3 is exactly 3 with nothing left over, so 9 % 3 is 0 and the condition is true.",
+    },
+  ]}
+/>
+
+## Practice
+
+These tasks use only what you just learned. You will write your own **functions** in the next lesson. For now, a task gives you a list and asks you to fill in a variable. Type the loop yourself: do not just type the answer.
+
+<Task title="Add them up" level="easy">
+
+`prices` holds the prices of five items. Use a loop to add them all up, and keep the result in `total`.
+
+<Starter>
+
+```python
+prices = [120, 80, 45, 200, 15]
+
+# Start total at 0, then use a loop to add each price to it.
+total = 0
+```
+
+```js
+const prices = [120, 80, 45, 200, 15];
+
+// Start total at 0, then use a loop to add each price to it.
+let total = 0;
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert total == 460, f"total is {total}, but 120 + 80 + 45 + 200 + 15 = 460"
+```
+
+```js
+assert(total === 460, `total is ${total}, but 120 + 80 + 45 + 200 + 15 = 460`);
+```
+
+</Tests>
+
+<Hint>Look at the loop that adds up `marks` earlier in this lesson. You need the same shape.</Hint>
+
+<Hint>
+<Py>`for price in prices:` and, inside it, `total += price`. The line inside the loop must be indented.</Py>
+<Js>`for (const price of prices) { ... }` and, inside the braces, `total += price;`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+prices = [120, 80, 45, 200, 15]
+
+total = 0
+for price in prices:
+    total += price
+```
+
+```js
+const prices = [120, 80, 45, 200, 15];
+
+let total = 0;
+for (const price of prices) {
+  total += price;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Count the even numbers" level="medium">
+
+`numbers` is a list of whole numbers. Count how many of them are **even**, and keep the answer in `count`. Remember: a number is even when `n % 2` is 0.
+
+<Starter>
+
+```python
+numbers = [3, 8, 12, 5, 6, 7, 10]
+
+count = 0
+```
+
+```js
+const numbers = [3, 8, 12, 5, 6, 7, 10];
+
+let count = 0;
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert count == 4, f"count is {count}, but 8, 12, 6 and 10 are even, so the answer is 4"
+```
+
+```js
+assert(count === 4, `count is ${count}, but 8, 12, 6 and 10 are even, so the answer is 4`);
+```
+
+</Tests>
+
+<Hint>Loop over the numbers. Put an `if` inside the loop, so you only count the numbers that pass the even test.</Hint>
+
+<Hint>
+<Py>Inside the loop: `if n % 2 == 0:` and, indented under it, `count += 1`.</Py>
+<Js>Inside the loop: `if (n % 2 === 0) { count += 1; }`.</Js>
+</Hint>
+
+<Solution>
+
+```python
+numbers = [3, 8, 12, 5, 6, 7, 10]
+
+count = 0
+for n in numbers:
+    if n % 2 == 0:
+        count += 1
+```
+
+```js
+const numbers = [3, 8, 12, 5, 6, 7, 10];
+
+let count = 0;
+for (const n of numbers) {
+  if (n % 2 === 0) {
+    count += 1;
+  }
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Running totals" level="hard">
+
+A shop records how many items it sold each day: `sales`. Make a new list called `running` where each item is the **total so far**. For `[5, 3, 8]`, the running totals are `[5, 8, 16]`: 5, then 5 + 3, then 5 + 3 + 8.
+
+This idea comes back in the Prefix sums lesson, where it makes some problems very fast.
+
+<Starter>
+
+```python
+sales = [5, 3, 8, 2]
+
+running = []
+```
+
+```js
+const sales = [5, 3, 8, 2];
+
+const running = [];
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert isinstance(running, list), "running should be a list"
+assert running == [5, 8, 16, 18], f"running is {running}, but it should be [5, 8, 16, 18]"
+```
+
+```js
+assert(Array.isArray(running), "running should be an array");
+assert(JSON.stringify(running) === JSON.stringify([5, 8, 16, 18]), `running is [${running}], but it should be [5, 8, 16, 18]`);
+```
+
+</Tests>
+
+<Hint>Keep a variable called `total` that starts at 0. Then loop over `sales`. Each time round, add the item to `total`.</Hint>
+
+<Hint>After you add to `total`, add the new `total` to the end of `running`.</Hint>
+
+<Hint>
+<Py>`running.append(total)` adds one item to the end of a list.</Py>
+<Js>`running.push(total)` adds one item to the end of an array.</Js>
+</Hint>
+
+<Solution>
+
+```python
+sales = [5, 3, 8, 2]
+
+running = []
+total = 0
+for s in sales:
+    total += s
+    running.append(total)
+```
+
+```js
+const sales = [5, 3, 8, 2];
+
+const running = [];
+let total = 0;
+for (const s of sales) {
+  total += s;
+  running.push(total);
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **variable** is a name for a value. `=` stores a value, and <Py>`==`</Py><Js>`===`</Js> asks if two values are equal.
+- A <Py>**list**</Py><Js>**array**</Js> holds items in order. The first index is **0**, and the last is length − 1.
+- `if` runs code only when a condition is true. `%` gives a remainder, which is how you test even or odd.
+- A **for loop** visits every item. A **while loop** repeats until its condition turns false, so something inside it must change.
+
+</Callout>

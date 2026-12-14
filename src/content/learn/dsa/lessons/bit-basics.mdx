@@ -54,11 +54,14 @@ A few patterns come up again and again:
 <Run title="How many 1-bits does a number have?">
 
 ```python
+# Counts how many 1s a number has when written in binary (base 2).
 def count_bits(n):
     count = 0
-    while n:
+    while n:                 # a number is "true" while it is not 0, so this loops until n is 0
+        # &= is "AND with itself". n & (n - 1) switches off the lowest 1-bit of n.
+        # Example: 1011 & 1010 = 1010. One 1-bit is gone.
         n &= n - 1  # clear the lowest set bit
-        count += 1
+        count += 1           # so each round removes exactly one 1-bit, and we count it
     return count
 
 print(count_bits(11))  # 1011 → 3
@@ -67,15 +70,17 @@ print(count_bits(255)) # 11111111 → 8
 ```
 
 ```js
+// Counts how many 1s a number has when written in binary (base 2).
 function countBits(n) {
   let count = 0;
-  while (n) {
+  while (n) {              // a number is "true" while it is not 0, so this loops until n is 0
+    // &= is "AND with itself". n & (n - 1) switches off the lowest 1-bit of n.
+    // Example: 1011 & 1010 = 1010. One 1-bit is gone.
     n &= n - 1; // clear the lowest set bit
-    count++;
+    count++;               // so each round removes exactly one 1-bit, and we count it
   }
   return count;
 }
-
 console.log(countBits(11));  // 1011 → 3
 console.log(countBits(0));   // 0
 console.log(countBits(255)); // 11111111 → 8

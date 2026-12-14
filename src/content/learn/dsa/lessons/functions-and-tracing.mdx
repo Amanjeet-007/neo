@@ -1,0 +1,504 @@
+export const traceSteps = (() => {
+  const array = [4, 9, 2, 7];
+  const limit = 5;
+  let count = 0;
+  const steps = [
+    { array, vars: { limit, count }, note: `We call count_bigger([4, 9, 2, 7], ${limit}). It starts with count = 0, then checks each item: is it bigger than ${limit}?` },
+  ];
+  for (let i = 0; i < array.length; i++) {
+    const bigger = array[i] > limit;
+    if (bigger) count += 1;
+    steps.push({
+      array,
+      pointers: { i },
+      active: bigger ? [] : [i],
+      found: bigger ? [i] : [],
+      done: [...Array(i).keys()],
+      vars: { limit, count },
+      note: bigger
+        ? `${array[i]} is bigger than ${limit}, so count goes up to ${count}.`
+        : `${array[i]} is not bigger than ${limit}, so count stays at ${count}.`,
+    });
+  }
+  steps.push({ array, done: [...array.keys()], vars: { limit, count }, note: `The loop is finished. The function returns count, which is ${count}.` });
+  return steps;
+})();
+
+In the real world you will often be asked a question like "write a function that finds the largest number in a list". Nearly every problem in this course is exactly that: **write a function**. This lesson shows you what a function is, how the tasks check yours, and the most useful skill in all of programming: **reading code by hand** to see what it will do.
+
+You are learning with <Lang />. Both languages work in the same way.
+
+<KeyTerms
+  terms={[
+    { term: "Function", def: "A named block of code you can run whenever you want, like a small machine: input in, answer out." },
+    { term: "Parameter", def: "A name for an input of the function, written in its first line, like items or target." },
+    { term: "Argument", def: "The real value you give for a parameter when you call the function." },
+    { term: "Return value", def: "The answer a function hands back. The word return sends it." },
+    { term: "Call", def: "Running a function by writing its name with the arguments in brackets: add(3, 4)." },
+    { term: "Trace", def: "Following code step by step by hand, writing down each variable as it changes. Also called a dry run." },
+    { term: "Edge case", def: "An unusual input that often breaks code: an empty list, a single item, all items equal." },
+  ]}
+/>
+
+## A function is a machine: input in, answer out
+
+You build a function once, and use it as many times as you like. Here is the smallest useful one.
+
+<Run title="Your first function">
+
+```python
+# def starts a function. add is its name.
+# a and b are parameters: the names for the two inputs it expects.
+def add(a, b):
+    # return sends the answer back to the code that called the function.
+    return a + b
+
+# Calling the function: we give it real values (called arguments) and get an answer back.
+result = add(3, 4)
+print(result)        # 7
+
+# You can call it as many times as you like, with different inputs.
+print(add(10, 5))    # 15
+```
+
+```js
+// function starts a function. add is its name.
+// a and b are parameters: the names for the two inputs it expects.
+function add(a, b) {
+  // return sends the answer back to the code that called the function.
+  return a + b;
+}
+
+// Calling the function: we give it real values (called arguments) and get an answer back.
+const result = add(3, 4);
+console.log(result);       // 7
+
+// You can call it as many times as you like, with different inputs.
+console.log(add(10, 5));   // 15
+```
+
+</Run>
+
+A function can take a **list** as an input, and use a loop and an `if` inside. This one counts how many items are bigger than a limit.
+
+<Run title="A function that works on a list">
+
+```python
+# items is a list, and limit is a number.
+def count_bigger(items, limit):
+    count = 0                      # start counting from zero
+    for item in items:             # visit every item
+        if item > limit:           # only count the ones that pass the test
+            count += 1
+    # This return is NOT indented under the for, so it runs once, after the loop is over.
+    return count
+
+print(count_bigger([4, 9, 2, 7], 5))    # 9 and 7 are bigger than 5, so: 2
+print(count_bigger([], 5))              # an empty list has nothing bigger, so: 0
+```
+
+```js
+// items is an array, and limit is a number.
+function countBigger(items, limit) {
+  let count = 0;                       // start counting from zero
+  for (const item of items) {          // visit every item
+    if (item > limit) {                // only count the ones that pass the test
+      count += 1;
+    }
+  }
+  // This return is after the loop's closing brace, so it runs once, after the loop is over.
+  return count;
+}
+
+console.log(countBigger([4, 9, 2, 7], 5));   // 9 and 7 are bigger than 5, so: 2
+console.log(countBigger([], 5));             // an empty array has nothing bigger, so: 0
+```
+
+</Run>
+
+<Py>By convention, Python function names are written in `snake_case`: lowercase words joined by underscores, like `count_bigger`.</Py>
+<Js>By convention, JavaScript function names are written in `camelCase`: the first word is lowercase and the next words start with a capital letter, like `countBigger`.</Js>
+
+## return is not the same as print
+
+This one confuses almost every beginner. `print` shows something on the screen. `return` hands a value **back to the code that called the function**. A function can do both, one, or neither.
+
+<Run title="return versus print">
+
+```python
+def show_double(x):
+    print(x * 2)         # shows 10 on the screen, but gives nothing back
+
+def double(x):
+    return x * 2         # gives the answer back, and shows nothing
+
+a = show_double(5)       # this prints 10
+b = double(5)            # this prints nothing, but b now holds 10
+
+# show_double has no return, so a holds None: Python's word for "nothing".
+print("a is", a)
+print("b is", b)
+```
+
+```js
+function showDouble(x) {
+  console.log(x * 2);    // shows 10 on the screen, but gives nothing back
+}
+
+function double(x) {
+  return x * 2;          // gives the answer back, and shows nothing
+}
+
+const a = showDouble(5); // this prints 10
+const b = double(5);     // this prints nothing, but b now holds 10
+
+// showDouble has no return, so a holds undefined: JavaScript's word for "nothing".
+console.log("a is", a);
+console.log("b is", b);
+```
+
+</Run>
+
+<Callout type="mistake" title="Common mistake: printing the answer instead of returning it">
+In the tasks, the checker calls your function and looks at what it **returns**. It cannot see what you print. If your function prints the right number but the test says it got <Py>`None`</Py><Js>`undefined`</Js>, you forgot `return`.
+</Callout>
+
+## How the tasks in this course work
+
+Each task gives you a **starter**: the first line of a function with an empty body. You write the inside. When you press **Check**, the course calls your function with several example inputs and compares what you **return** with the right answer. If something is wrong, the message tells you what your function returned and what was expected.
+
+<Py>In Python, the starter body is just `pass`. It means "do nothing yet", and you replace it with your code.</Py>
+<Js>In JavaScript, the starter body is empty. You write your code between the curly braces.</Js>
+
+Hints are there when you need them, and each one is a little more revealing than the one before. Using a hint is not cheating. It is how people learn.
+
+## Reading code by hand
+
+When code gives a wrong answer, the quickest fix is to pretend to be the computer. Take a **small** input, and write down each variable after each round. This is called a **trace**.
+
+Here is `count_bigger([4, 9, 2, 7], 5)` from above, one round at a time:
+
+| Round | item | Is item > 5? | count after this round |
+| --- | --- | --- | --- |
+| start |  |  | 0 |
+| 1 | 4 | no | 0 |
+| 2 | 9 | yes | 1 |
+| 3 | 2 | no | 1 |
+| 4 | 7 | yes | 2 |
+
+The function returns the last count: **2**. Watch the same trace as an animation:
+
+<ArrayTrace title="Tracing count_bigger" steps={traceSteps} />
+
+You can also make the computer show you the trace. Adding a `print` inside the loop is the simplest debugging tool there is.
+
+<Run title="Peek inside with print">
+
+```python
+def count_bigger(items, limit):
+    count = 0
+    for item in items:
+        # Temporary line: show what is happening in each round.
+        print("looking at", item, "- count is", count)
+        if item > limit:
+            count += 1
+    return count
+
+print("answer:", count_bigger([4, 9, 2, 7], 5))
+```
+
+```js
+function countBigger(items, limit) {
+  let count = 0;
+  for (const item of items) {
+    // Temporary line: show what is happening in each round.
+    console.log("looking at", item, "- count is", count);
+    if (item > limit) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+console.log("answer:", countBigger([4, 9, 2, 7], 5));
+```
+
+</Run>
+
+## Edge cases: the inputs that break things
+
+A function that works on `[4, 9, 2, 7]` can still fail on strange inputs. Before you say "done", try these:
+
+- **An empty list.** There is nothing to loop over. Does your function still return something sensible?
+- **A single item.** Many loops compare neighbours, and one item has none.
+- **All items the same.** Ties are easy to get wrong: is "equal" bigger, or not?
+- **The first and last items.** Off-by-one mistakes hide at the ends.
+
+<Callout type="why">
+In interviews and in real software, most bugs live at the edges, not in the middle. The tests in this course check edge cases on purpose. Get into the habit of asking "what if the list is empty?" every time.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "What does this print?",
+      code: { python: "def f(x):\n    return x + 1\n\nprint(f(f(1)))", javascript: "function f(x) {\n  return x + 1;\n}\n\nconsole.log(f(f(1)));" },
+      options: ["`2`", "`3`", "`1`", "An error"],
+      answer: 1,
+      why: "The inner call f(1) gives 2. Then f(2) gives 3.",
+    },
+    {
+      q: "What does `result` hold after this runs?",
+      code: { python: "def g(x):\n    print(x)\n\nresult = g(5)", javascript: "function g(x) {\n  console.log(x);\n}\n\nconst result = g(5);" },
+      options: ["`5`", "Nothing useful: g never returns a value", "`10`", "The text \"5\""],
+      answer: 1,
+      why: "g prints 5 on the screen, but it has no return, so there is no answer to store. result holds None in Python, or undefined in JavaScript.",
+    },
+    {
+      q: "What does this return for the list [1, 5, 3, 8]?",
+      code: { python: "def f(items):\n    count = 0\n    for x in items:\n        if x > 3:\n            count += 1\n    return count", javascript: "function f(items) {\n  let count = 0;\n  for (const x of items) {\n    if (x > 3) {\n      count += 1;\n    }\n  }\n  return count;\n}" },
+      options: ["`1`", "`2`", "`3`", "`4`"],
+      answer: 1,
+      why: "Only 5 and 8 are bigger than 3, so count ends at 2. Trace it: 1 no, 5 yes (1), 3 no, 8 yes (2).",
+    },
+    {
+      q: "You wrote a function that finds the largest number in a list. Which extra test is the most useful?",
+      options: ["A list of 1,000 numbers", "An empty list", "A list with the number 7 in it", "A list in alphabetical order"],
+      answer: 1,
+      why: "An empty list has no largest number at all, so it shows whether your function can handle having nothing to look at.",
+    },
+  ]}
+/>
+
+## Practice
+
+<Task title="Even or odd?" level="easy">
+
+Write a function that returns <Py>`True`</Py><Js>`true`</Js> if a whole number is even, and <Py>`False`</Py><Js>`false`</Js> if it is odd. Remember: a number is even when `n % 2` is 0.
+
+<Py>Name it `is_even(n)`.</Py>
+<Js>Name it `isEven(n)`.</Js>
+
+<Starter>
+
+```python
+def is_even(n):
+    pass
+```
+
+```js
+function isEven(n) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert is_even(4) == True, "4 is even, so is_even(4) should return True"
+assert is_even(7) == False, "7 is odd, so is_even(7) should return False"
+assert is_even(0) == True, "0 is even"
+assert is_even(-2) == True, "-2 is even"
+assert is_even(-3) == False, "-3 is odd"
+```
+
+```js
+assert(isEven(4) === true, "4 is even, so isEven(4) should return true");
+assert(isEven(7) === false, "7 is odd, so isEven(7) should return false");
+assert(isEven(0) === true, "0 is even");
+assert(isEven(-2) === true, "-2 is even");
+assert(isEven(-3) === false, "-3 is odd");
+```
+
+</Tests>
+
+<Hint>You do not need an `if`. The condition itself is a True/False value, so you can return it directly.</Hint>
+
+<Hint>
+<Py>`return n % 2 == 0`</Py>
+<Js>`return n % 2 === 0;`</Js>
+</Hint>
+
+<Solution>
+
+```python
+def is_even(n):
+    return n % 2 == 0
+```
+
+```js
+function isEven(n) {
+  return n % 2 === 0;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Count a value" level="medium">
+
+Write a function that returns how many times `target` appears in the list. For `[2, 5, 2, 7, 2]` and the target `2`, the answer is `3`. Write the loop yourself, without a built-in counting method.
+
+<Py>Name it `count_target(items, target)`.</Py>
+<Js>Name it `countTarget(items, target)`.</Js>
+
+<Starter>
+
+```python
+def count_target(items, target):
+    pass
+```
+
+```js
+function countTarget(items, target) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert count_target([2, 5, 2, 7, 2], 2) == 3, "2 appears three times in [2, 5, 2, 7, 2]"
+assert count_target([2, 5, 2, 7, 2], 9) == 0, "9 is not in the list, so the answer is 0"
+assert count_target([], 1) == 0, "an empty list contains no 1s, so the answer is 0"
+assert count_target(["a", "b", "a"], "a") == 2, "'a' appears twice. Words work as well as numbers"
+assert count_target([4], 4) == 1, "a one-item list that matches should give 1"
+```
+
+```js
+assert(countTarget([2, 5, 2, 7, 2], 2) === 3, "2 appears three times in [2, 5, 2, 7, 2]");
+assert(countTarget([2, 5, 2, 7, 2], 9) === 0, "9 is not in the array, so the answer is 0");
+assert(countTarget([], 1) === 0, "an empty array contains no 1s, so the answer is 0");
+assert(countTarget(["a", "b", "a"], "a") === 2, "'a' appears twice. Words work as well as numbers");
+assert(countTarget([4], 4) === 1, "a one-item array that matches should give 1");
+```
+
+</Tests>
+
+<Hint>Look at `count_bigger` above. The only difference is the test inside the loop: you check for **equal to target** instead of bigger than the limit.</Hint>
+
+<Hint>Start `count` at 0 before the loop. Return it after the loop, not inside it. An empty list will then give 0 without any extra work.</Hint>
+
+<Solution>
+
+```python
+def count_target(items, target):
+    count = 0
+    for item in items:
+        if item == target:
+            count += 1
+    return count
+```
+
+```js
+function countTarget(items, target) {
+  let count = 0;
+  for (const item of items) {
+    if (item === target) {
+      count += 1;
+    }
+  }
+  return count;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Task title="Is it sorted?" level="hard">
+
+Write a function that returns <Py>`True`</Py><Js>`true`</Js> if the list is in order from smallest to largest, and <Py>`False`</Py><Js>`false`</Js> if not. Equal neighbours are fine, so `[1, 2, 2, 3]` counts as sorted. An empty list, and a list with one item, are sorted too.
+
+To do this you need to compare **each item with the one next to it**. That means looping over the **positions**, not just the items.
+
+<Py>Name it `is_sorted(items)`.</Py>
+<Js>Name it `isSorted(items)`.</Js>
+
+<Starter>
+
+```python
+def is_sorted(items):
+    pass
+```
+
+```js
+function isSorted(items) {
+
+}
+```
+
+</Starter>
+
+<Tests>
+
+```python
+assert is_sorted([1, 2, 3, 4]) == True, "[1, 2, 3, 4] is in order"
+assert is_sorted([1, 2, 2, 3]) == True, "equal neighbours are fine: [1, 2, 2, 3] is sorted"
+assert is_sorted([3, 1, 2]) == False, "[3, 1, 2] is not in order (3 comes before 1)"
+assert is_sorted([1, 3, 2, 4]) == False, "[1, 3, 2, 4] breaks in the middle (3 comes before 2)"
+assert is_sorted([1, 2, 3, 2]) == False, "[1, 2, 3, 2] breaks at the very end"
+assert is_sorted([]) == True, "an empty list counts as sorted"
+assert is_sorted([5]) == True, "a single item counts as sorted"
+```
+
+```js
+assert(isSorted([1, 2, 3, 4]) === true, "[1, 2, 3, 4] is in order");
+assert(isSorted([1, 2, 2, 3]) === true, "equal neighbours are fine: [1, 2, 2, 3] is sorted");
+assert(isSorted([3, 1, 2]) === false, "[3, 1, 2] is not in order (3 comes before 1)");
+assert(isSorted([1, 3, 2, 4]) === false, "[1, 3, 2, 4] breaks in the middle (3 comes before 2)");
+assert(isSorted([1, 2, 3, 2]) === false, "[1, 2, 3, 2] breaks at the very end");
+assert(isSorted([]) === true, "an empty array counts as sorted");
+assert(isSorted([5]) === true, "a single item counts as sorted");
+```
+
+</Tests>
+
+<Hint>Compare `items[i]` with `items[i + 1]`. If the first one is bigger, the list is out of order, so you can return <Py>`False`</Py><Js>`false`</Js> straight away.</Hint>
+
+<Hint>
+<Py>Loop with `for i in range(len(items) - 1):`. The `- 1` matters: on the last position, `items[i + 1]` would be past the end of the list.</Py>
+<Js>Loop with `for (let i = 0; i < items.length - 1; i += 1)`. The `- 1` matters: on the last position, `items[i + 1]` would be past the end of the array.</Js>
+</Hint>
+
+<Hint>Only return <Py>`True`</Py><Js>`true`</Js> **after** the loop, once no pair has been out of order. This also gives the right answer for empty and one-item lists, because the loop does nothing for them.</Hint>
+
+<Solution>
+
+```python
+def is_sorted(items):
+    for i in range(len(items) - 1):
+        if items[i] > items[i + 1]:
+            return False
+    return True
+```
+
+```js
+function isSorted(items) {
+  for (let i = 0; i < items.length - 1; i += 1) {
+    if (items[i] > items[i + 1]) {
+      return false;
+    }
+  }
+  return true;
+}
+```
+
+</Solution>
+
+</Task>
+
+<Callout type="recap">
+
+- A **function** takes inputs (parameters), does some work, and hands back an answer with `return`.
+- `return` gives a value back to the caller. `print` only shows it on the screen. The tasks check what you return.
+- To understand code, **trace** it by hand on a small input, or add `print` lines to watch the variables change.
+- Always test the **edge cases**: an empty list, a single item, equal items, and the first and last positions.
+- You are ready for the rest of the course. The next lesson, Big-O, shows how to count the steps your code takes.
+
+</Callout>

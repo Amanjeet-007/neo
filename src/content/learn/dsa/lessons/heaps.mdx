@@ -83,45 +83,51 @@ JavaScript has no built-in heap, so you write a small one. This is worth being a
 <Run title="Keep the three best scores">
 
 ```python
+# heapq is Python's built-in heap. It keeps a list arranged so that the SMALLEST item is always first.
 import heapq
 
 scores = [41, 88, 12, 95, 67, 73, 99, 30]
 best = []  # a min-heap holding at most 3 scores
-
 for score in scores:
-    heapq.heappush(best, score)
+    heapq.heappush(best, score)              # add the score; the heap re-arranges itself
     if len(best) > 3:
+        # heappop removes the smallest item. So after 4 scores, we drop the weakest,
+        # and the 3 biggest scores so far are left.
         heapq.heappop(best)  # drop the weakest of the four
-
 print("top three:", sorted(best, reverse=True))
-print("third best:", best[0])
+print("third best:", best[0])                # best[0] is always the smallest item in the heap
 ```
 
 ```js
+// JavaScript has no built-in heap, so here are two small helpers that do the same job as Python's heapq.
+// A heap is stored in an array where the children of position i are at 2i+1 and 2i+2.
+
+// push: add the value at the end, then "bubble it up" while it is smaller than its parent.
 function push(heap, value) {
   heap.push(value);
-  let i = heap.length - 1;
+  let i = heap.length - 1;                   // the position of the new value
   while (i > 0) {
-    const parent = Math.floor((i - 1) / 2);
-    if (heap[parent] <= heap[i]) break;
-    [heap[parent], heap[i]] = [heap[i], heap[parent]];
+    const parent = Math.floor((i - 1) / 2);  // the parent's position
+    if (heap[parent] <= heap[i]) break;      // the parent is smaller or equal: the heap is in order
+    [heap[parent], heap[i]] = [heap[i], heap[parent]];   // otherwise swap them and go up one level
     i = parent;
   }
 }
 
+// pop: remove and return the smallest value, which is always at position 0.
 function pop(heap) {
   const smallest = heap[0];
-  const last = heap.pop();
+  const last = heap.pop();                   // take the last item off the end
   if (heap.length) {
-    heap[0] = last;
+    heap[0] = last;                          // put it at the top, then "sink it down"
     let i = 0;
     while (true) {
-      let small = i;
+      let small = i;                         // the position of the smallest of: this item and its two children
       for (const child of [2 * i + 1, 2 * i + 2]) {
         if (child < heap.length && heap[child] < heap[small]) small = child;
       }
-      if (small === i) break;
-      [heap[i], heap[small]] = [heap[small], heap[i]];
+      if (small === i) break;                // this item is smaller than both children: it is in place
+      [heap[i], heap[small]] = [heap[small], heap[i]];   // otherwise swap with the smaller child
       i = small;
     }
   }
@@ -130,14 +136,14 @@ function pop(heap) {
 
 const scores = [41, 88, 12, 95, 67, 73, 99, 30];
 const best = []; // a min-heap holding at most 3 scores
-
 for (const score of scores) {
   push(best, score);
+  // After 4 scores, remove the smallest: we drop the weakest and keep the 3 biggest so far.
   if (best.length > 3) pop(best); // drop the weakest of the four
 }
-
+// [...best] makes a copy, so sorting does not disturb the heap.
 console.log("top three:", [...best].sort((a, b) => b - a).join(", "));
-console.log("third best:", best[0]);
+console.log("third best:", best[0]);        // best[0] is always the smallest item in the heap
 ```
 
 </Run>

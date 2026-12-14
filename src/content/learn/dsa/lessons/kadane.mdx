@@ -66,28 +66,40 @@ best = Math.max(best, current);
 <Run title="The best run of days">
 
 ```python
+# Daily change in a stock price. We want the best total gain over some run of days in a row.
 changes = [3, -2, 5, -6, 4, 2]
 
+# current = the best total of a run that ENDS at today. best = the best total seen anywhere.
+# Both start at the first day. (a = b = value sets both variables to the same value.)
 current = best = changes[0]
-for x in changes[1:]:
-    current = max(x, current + x)
-    best = max(best, current)
-    print("change", x, "| current", current, "| best", best)
 
+# changes[1:] means "everything except the first item", because day 0 is already counted.
+for x in changes[1:]:
+    # Two choices: extend the run (current + x), or start a new run at today (x).
+    # We keep whichever is bigger. A run with a negative total is never worth keeping.
+    current = max(x, current + x)
+    best = max(best, current)            # remember the best run seen so far
+    print("change", x, "| current", current, "| best", best)
 print("largest total gain:", best)
 ```
 
 ```js
+// Daily change in a stock price. We want the best total gain over some run of days in a row.
 const changes = [3, -2, 5, -6, 4, 2];
 
+// current = the best total of a run that ENDS at today. best = the best total seen anywhere.
+// Both start at the first day.
 let current = changes[0];
 let best = changes[0];
+
+// changes.slice(1) means "everything except the first item", because day 0 is already counted.
 for (const x of changes.slice(1)) {
+  // Two choices: extend the run (current + x), or start a new run at today (x).
+  // We keep whichever is bigger. A run with a negative total is never worth keeping.
   current = Math.max(x, current + x);
-  best = Math.max(best, current);
+  best = Math.max(best, current);        // remember the best run seen so far
   console.log("change", x, "| current", current, "| best", best);
 }
-
 console.log("largest total gain:", best);
 ```
 

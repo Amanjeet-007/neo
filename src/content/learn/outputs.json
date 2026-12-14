@@ -5,6 +5,12 @@
    "text": "Search 'lots of action, some sci-fi': [ 'Star Raid', 'Iron Storm', 'Speed Chase' ]\nYou liked Star Raid and Robot Hearts, try: [ 'Iron Storm', 'Galaxy Kids', 'Speed Chase' ]\n"
   }
  ],
+ "012c832d8bb5ae3e48384793586629092aef1eda": [
+  {
+   "kind": "stdout",
+   "text": "3\n3\n"
+  }
+ ],
  "039bc9de230c94f361450e6cb09949e67cc55b8e": [
   {
    "kind": "stdout",
@@ -17,52 +23,16 @@
    "text": "120\nPune\n{ size: 120, rooms: 3, city: 'Pune', price: 90, hasGarden: true }\n"
   }
  ],
- "060f1b690a589fde7760dbbb5095e2457c32d87d": [
-  {
-   "kind": "stdout",
-   "text": "typed: 'Hello'\ntyped: 'Hello big'\ntyped: 'Hello big wide'\ntyped: 'Hello big wide world'\nundo:  'Hello big wide'\nundo:  'Hello big'\n"
-  }
- ],
  "06402ae0885154e5d3a047c251a928f6c0ebea69": [
   {
    "kind": "stdout",
    "text": "Total: 399\nLowest: 64\nHighest: 90\nAverage: 79.8\n"
   }
  ],
- "0717b93a61fda502033a5584b0c198a20a297abb": [
-  {
-   "kind": "stdout",
-   "text": "mixed order:  3\nsorted order: 7\n"
-  }
- ],
- "0761ca8eb7e3879eca668ba380b1f75533889cf0": [
-  {
-   "kind": "stdout",
-   "text": "['d', 'b', 'c', 'a']\n"
-  }
- ],
  "081bc7d20d845aa1cdbc55a1036959c31c7cd65e": [
   {
    "kind": "stdout",
    "text": "Hello, learner\n2 + 3 = 5\n"
-  }
- ],
- "0892449bf75589569dc5be265b15560601aa1a0e": [
-  {
-   "kind": "stdout",
-   "text": "table: [0, 1, 2, 1, 1, 2, 2, 2, 2, 3, 3]\nfewest coins for 10 = 3\n"
-  }
- ],
- "08ad15361c3bd78a0665c8d834f8021429190b27": [
-  {
-   "kind": "stdout",
-   "text": "True\nFalse\nTrue\nFalse\n"
-  }
- ],
- "08d7da846f45b7e5d5b2cdd76b9c256b6fc76e5f": [
-  {
-   "kind": "stdout",
-   "text": "table: [ 0, 1, 2, 1, 1, 2, 2, 2, 2, 3, 3 ]\nfewest coins for 10 = 3\n"
   }
  ],
  "09b503e0cce5b963a822ac0ac4683a7db974c17c": [
@@ -83,6 +53,12 @@
    "text": "temperature 0.5: mat 88%, sofa 12%, moon 1%\ntemperature 1.0: mat 69%, sofa 25%, moon 6%\ntemperature 3.0: mat 46%, sofa 33%, moon 20%\n"
   }
  ],
+ "0a111813def9e970993d9ecfe516fe255a11d16a": [
+  {
+   "kind": "stdout",
+   "text": "true\nfalse\ntrue\nfalse\n"
+  }
+ ],
  "0b210fdfa29fcf3ad69b51409d166905bead7960": [
   {
    "kind": "stdout",
@@ -95,16 +71,22 @@
    "text": "threshold 0.9:  precision 1.00  recall 0.40  F1 0.57\nthreshold 0.7:  precision 0.75  recall 0.60  F1 0.67\nthreshold 0.5:  precision 0.67  recall 0.80  F1 0.73\nthreshold 0.2:  precision 0.56  recall 1.00  F1 0.71\n"
   }
  ],
+ "0ba9c10908f2873608f0d14ff07d61cb0f2578db": [
+  {
+   "kind": "stdout",
+   "text": "prefix: 0, 120, 200, 400, 550, 640\ndays 1 to 5 -> 640\ndays 2 to 4 -> 430\ndays 3 to 3 -> 200\n"
+  }
+ ],
  "0bbd31595d0c5ba97852a48b615556a73f03a70b": [
   {
    "kind": "stdout",
    "text": "  0°   134.5  #############\n 15°   207.2  ####################\n 30°   263.3  ##########################\n 45°   287.6  ############################\n 60°   273.8  ###########################\n 75°   225.4  ######################\n 90°   155.5  ###############\n105°    82.8  ########\n120°    26.7  ##\n135°     2.4  \n150°    16.2  #\n165°    64.6  ######\n"
   }
  ],
- "0ce1fdb492008ad855d246a37ae09036a8e4674e": [
+ "0bd0a0ae27b1f59fbb599683ac8d290e85f1bb77": [
   {
    "kind": "stdout",
-   "text": "Unique emails: 3\nIs b@x.com there? True\nIs z@x.com there? False\n"
+   "text": "250\n300\n310\nHello, Asha\n"
   }
  ],
  "0d2f80ad321c66637a57ed08b8b2e55e77f03110": [
@@ -119,16 +101,16 @@
    "text": "round 1: groups [0, 1, 0, 1, 1, 1, 1, 1]  centres (1.00, 1.50)  (6.00, 6.00)\nround 2: groups [0, 0, 0, 0, 1, 1, 1, 1]  centres (1.50, 1.75)  (8.00, 8.00)\nnothing changed, so we are done\n"
   }
  ],
- "10483522d0a18eb5a159303a5a9528116b087787": [
-  {
-   "kind": "stdout",
-   "text": "change -2 | current 1 | best 3\nchange 5 | current 6 | best 6\nchange -6 | current 0 | best 6\nchange 4 | current 4 | best 6\nchange 2 | current 6 | best 6\nlargest total gain: 6\n"
-  }
- ],
  "13086e8b8ceb0c6ab2cb237e7f3c55ee7ae73576": [
   {
    "kind": "stdout",
    "text": "X = [[1065, 2], [1390, 3], [1905, 4]]\ny = [29800, 38500, 40200]\n"
+  }
+ ],
+ "13109c48ca0367f23fc466e7095130497f415c34": [
+  {
+   "kind": "stdout",
+   "text": "going in: 3\n  going in: 2\n    going in: 1\n      lift off!\n    coming back: 1\n  coming back: 2\ncoming back: 3\n"
   }
  ],
  "14553df23ca1aae87ade1361a98eb34f305edd80": [
@@ -141,6 +123,18 @@
   {
    "kind": "stdout",
    "text": "lambda   train    validation   biggest weight\n0        0.0001   0.0565       10.15\n0.001    0.0050   0.0092       3.64\n0.01     0.0115   0.0018       1.53\n0.1      0.0197   0.0078       0.79\n1        0.0422   0.0369       0.29\n10       0.1076   0.1057       0.08\n"
+  }
+ ],
+ "1555fdd656465d5729287579fc89ecd40ac367a2": [
+  {
+   "kind": "stdout",
+   "text": "[0, 1, 2, 3]\nNone\n"
+  }
+ ],
+ "156519229e8ea2b532d84668127cc98931db04ac": [
+  {
+   "kind": "stdout",
+   "text": "BFS: A B C D E F\nDFS: A B D F E C\n"
   }
  ],
  "15c22ee2bdcbd236f881b0799d12e678c9e03f0a": [
@@ -161,6 +155,12 @@
    "text": "group A: 86% approved\ngroup B: 11% approved\n"
   }
  ],
+ "173d107808a2b0b80aa0fb1fc5b3bac6e9cd14d2": [
+  {
+   "kind": "stdout",
+   "text": "3\n-1\n"
+  }
+ ],
  "17f62ae2641685c7bba4c60c10838311f59cb824": [
   {
    "kind": "stdout",
@@ -179,16 +179,16 @@
    "text": "  5000–9999  | █ 1\n 10000–14999 | ██ 2\n 15000–19999 | ██ 2\n 20000–24999 | ██ 2\n 25000–29999 |  0\n 30000–34999 | ███ 3\n"
   }
  ],
- "1aad73c09ff1d0bb56897cf1b74000b633ad650d": [
-  {
-   "kind": "stdout",
-   "text": "essay printed 2 left 3\nticket printed 1 left 0\nphotos printed 2 left 2\nessay printed 2 left 1\nphotos printed 2 left 0\nessay printed 1 left 0\n"
-  }
- ],
  "1abe9d961ebc764210a84bf70805776929ff91a2": [
   {
    "kind": "stdout",
    "text": "Pune → 85 lakh\nNagpur → 40 lakh\nPune → 150 lakh\nAverage price: 91.66666666666667\n"
+  }
+ ],
+ "1b860a9b9406a49f7f881015f03c97b6d9e8c130": [
+  {
+   "kind": "stdout",
+   "text": "split [ 8, 3, 5, 1 ]\n  split [ 8, 3 ]\n  merged [ 3, 8 ]\n  split [ 5, 1 ]\n  merged [ 1, 5 ]\nmerged [ 1, 3, 5, 8 ]\n"
   }
  ],
  "1ba6c9e8dfe587a9c3cc3ef74d7ac097884eb447": [
@@ -215,16 +215,22 @@
    "text": "naive MAE   : 29.62\nseasonal MAE: 16.54\n"
   }
  ],
- "1e666b4878097ddb5250c245bd3f98ab1fb449af": [
+ "1e2b0aa2d843b5848fe0baec87bc60acf9262b85": [
   {
    "kind": "stdout",
-   "text": "8\n"
+   "text": "4\n"
   }
  ],
  "1f1bd748bb9019e0f167bfc07bbfccf2ec062fca": [
   {
    "kind": "stdout",
    "text": "Areas: [ ' old town', 'Hillside', 'LAKEVIEW', 'Lakeview', 'Old Town', 'Riverside', 'Station Road' ]\nMissing size_sqft: 1\nMissing rent: 1\n"
+  }
+ ],
+ "1f8b6a4011cbad8bc288b2203831660ea941fc02": [
+  {
+   "kind": "stdout",
+   "text": "slow: false, 499500\nfast: false, 1000\n"
   }
  ],
  "200a812a195233708f46fd7f592bf68d08197b25": [
@@ -251,10 +257,34 @@
    "text": "sunny, near  sum +2.5 -> cycle\nrainy, near  sum -3.5 -> take the bus\nsunny, far   sum +1.5 -> cycle\ndull, far    sum -0.5 -> take the bus\n"
   }
  ],
+ "20ce7c453c1378c11556920561dda5ef31b7ffc0": [
+  {
+   "kind": "stdout",
+   "text": "10\na is None\nb is 10\n"
+  }
+ ],
+ "224f2ec26c60729521f7c9a567de501c6621cded": [
+  {
+   "kind": "stdout",
+   "text": "72\n90\n5\n88\n[ 72, 85, 90, 64, 88, 95 ]\n[ 100, 85, 90, 64, 88, 95 ]\n"
+  }
+ ],
  "22e3c64af0948d8a7d9cd6662bf0773165449fe1": [
   {
    "kind": "stdout",
    "text": "added 72 -> total is now 72\nadded 85 -> total is now 157\nadded 90 -> total is now 247\nadded 64 -> total is now 311\nadded 88 -> total is now 399\nFinal total: 399\n"
+  }
+ ],
+ "2461a43855ab43f16793582137a2cb2e5b65e910": [
+  {
+   "kind": "stdout",
+   "text": "typed: 'Hello'\ntyped: 'Hello big'\ntyped: 'Hello big wide'\ntyped: 'Hello big wide world'\nundo:  'Hello big wide'\nundo:  'Hello big'\n"
+  }
+ ],
+ "248593920657a549099421d9427df7f751f4a304": [
+  {
+   "kind": "stdout",
+   "text": "2\n0\n"
   }
  ],
  "24b01d737bb850781f2ed616fdbc778a3877bffe": [
@@ -263,10 +293,16 @@
    "text": "Prediction: pass\n"
   }
  ],
- "24ea64a10819833b7863ede242e5620835b52742": [
+ "24de307ef44142ec299dc74f7a0d850f1d42b450": [
   {
    "kind": "stdout",
-   "text": "{'tea': 3, 'coffee': 2, 'juice': 1}\nWinner: tea\n"
+   "text": "n =        20: affordable: n, n log n, n², 2ⁿ\nn =     5,000: affordable: n, n log n, n²\nn = 1,000,000: affordable: n, n log n\n"
+  }
+ ],
+ "251d046dd0c6358bc37cd6566d112611d971fb58": [
+  {
+   "kind": "stdout",
+   "text": "7 is odd\nmedium\n"
   }
  ],
  "257b9d0928cea22bfd4c42abf26f8d11eedad846": [
@@ -323,16 +359,28 @@
    "text": "user 0 vs user 1: similarity 0.999\nuser 0 vs user 2: similarity 0.423\nuser 0 vs user 3: similarity 0.428\nuser 0 vs user 4: similarity 0.537\n"
   }
  ],
+ "2a863c6c17c3a12266b69a48667dcffb7c428df5": [
+  {
+   "kind": "stdout",
+   "text": "[1, 1, 1, 2, 1, 4, 6]\n"
+  }
+ ],
+ "2a9c3df63f7c71d0464e6a39e44e7bdc1b7914e8": [
+  {
+   "kind": "stdout",
+   "text": "tea → milk → sugar\nwater → tea → milk → sugar\nwater → tea → ginger → milk → sugar\nwater → ginger → milk → sugar\n"
+  }
+ ],
  "2b54e212a290231dcdf435e1b7d7f51bbd266e09": [
   {
    "kind": "stdout",
    "text": "epoch    0  loss 0.3065\nepoch  400  loss 0.0038\nepoch  800  loss 0.0012\nepoch 1200  loss 0.0007\nepoch 1600  loss 0.0005\nepoch 2000  loss 0.0004\n0 0 -> 0.02  (wanted 0)\n0 1 -> 0.98  (wanted 1)\n1 0 -> 0.98  (wanted 1)\n1 1 -> 0.02  (wanted 0)\n"
   }
  ],
- "2bdc97e53cd851c030194b4c06839f662d19b9cf": [
+ "2c7e548e226248d3d66d7fcae560a719fe6cbb0a": [
   {
    "kind": "stdout",
-   "text": "tea → milk → sugar\nwater → tea → milk → sugar\nwater → tea → ginger → milk → sugar\nwater → ginger → milk → sugar\n"
+   "text": "72\n90\n5\n88\n[72, 85, 90, 64, 88, 95]\n[100, 85, 90, 64, 88, 95]\n"
   }
  ],
  "2c921e6d0f13d354411a29abdbe581c28b7da7e5": [
@@ -365,12 +413,6 @@
    "text": "2 hours  ->  4% chance of passing\n4 hours  ->  35% chance of passing\n5 hours  ->  65% chance of passing\n7 hours  ->  96% chance of passing\n50% point: 4.5 hours\n"
   }
  ],
- "2fee91b7cbbd7f87daf613cbc840dd87c08570fe": [
-  {
-   "kind": "stdout",
-   "text": "3\n3\n"
-  }
- ],
  "30d7bb29c86e7e457684a9ba20ceb36843353dbb": [
   {
    "kind": "stdout",
@@ -383,10 +425,10 @@
    "text": "a + b = [8, 9]\n2 × a = [4, 12]\nwith NumPy: [8 9] [ 4 12]\n"
   }
  ],
- "31f10ebdcac948f24a586f6fcc81b0d440d4a3e1": [
+ "3258ebc15e4bb092fa1370c71c754dc621a56813": [
   {
    "kind": "stdout",
-   "text": "8\n"
+   "text": "one by one: 999999 steps\nhalving:    19 steps\n"
   }
  ],
  "32bc6e936805e3405a300631ca79f2d82f88f7e7": [
@@ -413,16 +455,10 @@
    "text": "five small  MAE 2.0   MSE 4.0\none big     MAE 2.0   MSE 20.0\n"
   }
  ],
- "3414caf233b424866da82d95fa47ef9334f5ab8a": [
+ "3488d4822ff89ee2d6cef8044f198be6c0354907": [
   {
    "kind": "stdout",
-   "text": "[ 0, 3, 1, 4 ]\n"
-  }
- ],
- "34bfb96282475379aa9f8bebb82953cd01f06afa": [
-  {
-   "kind": "stdout",
-   "text": "BFS: A B C D E F\nDFS: A B D F E C\n"
+   "text": "n =        20: affordable: n, n log n, n², 2ⁿ\nn =     5,000: affordable: n, n log n, n²\nn = 1,000,000: affordable: n, n log n\n"
   }
  ],
  "357aa64ad594248fa571a3f0624f932834858891": [
@@ -443,40 +479,22 @@
    "text": "after episode 1: Q(right) at each state = [ 0, 0, 0, 0.5, 0 ]\nafter episode 2: Q(right) at each state = [ 0, 0, 0.225, 0.75, 0 ]\nafter episode 3: Q(right) at each state = [ 0, 0.101, 0.45, 0.875, 0 ]\nafter episode 4: Q(right) at each state = [ 0.046, 0.253, 0.619, 0.938, 0 ]\n"
   }
  ],
- "36bb980a0f76a04db03ac625d307b573922be57c": [
-  {
-   "kind": "stdout",
-   "text": "[10]\n[0, 1, 2, 3]\n"
-  }
- ],
  "3777f854b1de867c11948e0a933173534eeb9ed6": [
   {
    "kind": "stdout",
    "text": "score -4  ->  probability 0.018\nscore -2  ->  probability 0.119\nscore  0  ->  probability 0.500\nscore  2  ->  probability 0.881\nscore  4  ->  probability 0.982\n"
   }
  ],
- "37df4a2bca36663e27e9c1b86df9df0bd081db50": [
+ "3783d7abe98ec48adeb1b6d6c27e07176ba86fd2": [
   {
    "kind": "stdout",
-   "text": "slow: 600000\nfast: 300\n"
+   "text": "8\n"
   }
  ],
  "37edb33ae0355d347a7486393c11aca160312244": [
   {
    "kind": "stdout",
    "text": "Answer using only the sources below, and give the source number.\nIf the sources do not contain the answer, say \"I don't know\".\n\nSources:\n[1] Gift cards are valid for one year and cannot be returned.\n[2] Returns are accepted within 7 days with a receipt.\n\nQuestion: Can I return a gift card?\n"
-  }
- ],
- "380cef8af381ecc383755cf76b0020f3c62542e2": [
-  {
-   "kind": "stdout",
-   "text": "4\n"
-  }
- ],
- "3866bc8d8828b1745c569eeae16d0179be91f76d": [
-  {
-   "kind": "stdout",
-   "text": "Asha -> Ben, Chen\nBen -> Asha, Chen\nChen -> Asha, Ben, Divya\nDivya -> Chen\nmost friends: Chen\n"
   }
  ],
  "3887bf6688c3c0230527313ce7db5c547e23e88a": [
@@ -491,22 +509,28 @@
    "text": "[ 118.    295.     47.2  1178.82]\n[ 118.    295.     47.2  1178.82]\n"
   }
  ],
- "3a1ca4a3154a85c6d118dc217abcc77e1648a300": [
+ "3aea3d9615e11b2d3d007851bf88b7c51505828e": [
   {
    "kind": "stdout",
-   "text": "3\n0\n8\n"
+   "text": "[ 100, 25, 40, 9 ]\n[ 9, 25, 40, 100 ]\n[ 100, 40, 25, 9 ]\n[ 'fig', 'apple', 'banana' ]\n"
   }
  ],
- "3af5a0f4c6a42e243e043b00669d99ee829f469e": [
+ "3aee07d686f884fd19caf9663686e81fac5c1b4e": [
   {
    "kind": "stdout",
-   "text": "9\n"
+   "text": "slow: (False, 499500)\nfast: (False, 1000)\n"
   }
  ],
  "3b05b59475d96b51a999223e31a825e2245862b4": [
   {
    "kind": "stdout",
    "text": "Pune 31.5 false 42\nnumber\n"
+  }
+ ],
+ "3b2da496f3c8c0232df4bc61400cfcd14a5a845b": [
+  {
+   "kind": "stdout",
+   "text": "prefix: [0, 120, 200, 400, 550, 640]\ndays 1 to 5 -> 640\ndays 2 to 4 -> 430\ndays 3 to 3 -> 200\n"
   }
  ],
  "3c43030b12374c22d0f465a7e4c36d54bb7f2a62": [
@@ -527,10 +551,10 @@
    "text": "AUC = 0.88\n"
   }
  ],
- "3f2bb1949044f93a1f61d4f83c189005484af3ca": [
+ "3f307b000ae33e341236c754e41cb230d990d032": [
   {
    "kind": "stdout",
-   "text": "[0, 3, 1, 4]\n"
+   "text": "9\n"
   }
  ],
  "3f81c9ef1f36440165cb7171cba8454802b76071": [
@@ -545,10 +569,22 @@
    "text": "length of [3, 4] = 5.0\nlength of [1, 2, 2] = 3.0\n"
   }
  ],
+ "408d0304c974c73c2ade9def83048bc9732255aa": [
+  {
+   "kind": "stdout",
+   "text": "10\na is undefined\nb is 10\n"
+  }
+ ],
  "40a99d350952e478e69ec41017ee232c10cce553": [
   {
    "kind": "stdout",
    "text": "user 1's predicted rating for movie 1: 1.82\n"
+  }
+ ],
+ "41f587f2852d6d7f20c71635ff621c6c8566b2b9": [
+  {
+   "kind": "stdout",
+   "text": "abc\nacb\nbac\nbca\ncab\ncba\n"
   }
  ],
  "42205e9cba9e9e7e4bc9fba29886fecd201f7469": [
@@ -569,40 +605,22 @@
    "text": "count:  10\nmin:    9500\nmax:    33000\nmean:   21000\nmedian: 20250\n"
   }
  ],
- "42f37670f41562cc9a8c88424df5ea996bff2755": [
-  {
-   "kind": "stdout",
-   "text": "n =   10   one loop:    10 steps   loop in a loop:       100 steps\nn =  100   one loop:   100 steps   loop in a loop:     10000 steps\nn = 1000   one loop:  1000 steps   loop in a loop:   1000000 steps\n"
-  }
- ],
  "443f4c10f2dd0dc5104abadfdc86b612030efa79": [
   {
    "kind": "stdout",
    "text": "Passing marks: [ 82, 40, 67, 90 ]\nIs each mark passing? [ false, true, true, false, true, true ]\n"
   }
  ],
+ "44434f547ac3d4f84c358849276fe583de5f8255": [
+  {
+   "kind": "stdout",
+   "text": "slow: 600000\nfast: 300\n"
+  }
+ ],
  "44eef0dcbf36a934ebab172bac46ba76660535d7": [
   {
    "kind": "stdout",
    "text": " x   no activation   with ReLU\n 0              -1    0 \n 1               5    1 ####\n 2              11    2 ########\n 3              17    1 ####\n 4              23    0 \n 5              29    0 \n 6              35    0 \n"
-  }
- ],
- "45307dab8ca6c648e7a8252d32a3701001ed3483": [
-  {
-   "kind": "stdout",
-   "text": "[1, 1, 1, 2, 1, 4, 6]\n"
-  }
- ],
- "45f882758727154f036525ea241dac98c437b3ba": [
-  {
-   "kind": "stdout",
-   "text": "after placing 4 -> [ 4, 9, 7, 1, 6 ]\nafter placing 7 -> [ 4, 7, 9, 1, 6 ]\nafter placing 1 -> [ 1, 4, 7, 9, 6 ]\nafter placing 6 -> [ 1, 4, 6, 7, 9 ]\n"
-  }
- ],
- "45faa0c12a6709c4680cc0af34fb8fb54346fd27": [
-  {
-   "kind": "stdout",
-   "text": "n =   10   one loop:    10 steps   loop in a loop:       100 steps\nn =  100   one loop:   100 steps   loop in a loop:     10000 steps\nn = 1000   one loop:  1000 steps   loop in a loop:   1000000 steps\n"
   }
  ],
  "46559f8bb876a45ef32e65cce3df68c74be0d3bc": [
@@ -617,10 +635,10 @@
    "text": "best direction: 47°\n(150, 148) ->  -26.6 -> (149.5, 148.5)\n(155, 157) ->  -16.7 -> (156.3, 155.8)\n(160, 158) ->  -12.5 -> (159.1, 158.8)\n(165, 167) ->   -2.5 -> (165.9, 166.2)\nspread kept: 99.3%\n"
   }
  ],
- "468213dca6f389e2e2657143e5bf3c771891bcd9": [
+ "47a02f7a380d3d83e623c70adbcb6e77f4536bda": [
   {
    "kind": "stdout",
-   "text": "retniop\n"
+   "text": "Unique emails: 3\nIs b@x.com there? true\nIs z@x.com there? false\n"
   }
  ],
  "4803fc16a42887a3f118ab675a42323e70a1f243": [
@@ -653,16 +671,22 @@
    "text": "(5, 5)\narea           str\nsize_sqft    int64\nbedrooms     int64\nfurnished      str\nrent         int64\ndtype: object\n[30000, 13000, 21000, 24000, 9500]\n       area  size_sqft  bedrooms furnished   rent\n0  Lakeview       1200         2       yes  30000\n3  Hillside       1100         2       yes  24000\n"
   }
  ],
- "4b378f8e7e84e6d5a509d5414041f662a9bf3761": [
-  {
-   "kind": "stdout",
-   "text": "[ 1, 1, 1, 2, 1, 4, 6 ]\n"
-  }
- ],
  "4bb266cd668db0bb44b50aea482a2324505fa757": [
   {
    "kind": "stdout",
    "text": "vocabulary: 18 words\nmost spammy: now, free, cash, won\n\nok    100% spam  claim your free cash prize\nok     65% spam  you won a cheap phone\nWRONG  24% spam  limited deal click here\nok      0% spam  see you at lunch\nok      2% spam  send me the report today\nok     37% spam  call me when you are free\n"
+  }
+ ],
+ "4bb7e5d1e6a2ef88a24611cd2117c50762eb94f5": [
+  {
+   "kind": "stdout",
+   "text": "one by one: 999999 steps\nhalving:    19 steps\n"
+  }
+ ],
+ "4bc67315bc5441a0db635f8c32e3f01d309c3b95": [
+  {
+   "kind": "stdout",
+   "text": "split [8, 3, 5, 1]\n  split [8, 3]\n  merged [3, 8]\n  split [5, 1]\n  merged [1, 5]\nmerged [1, 3, 5, 8]\n"
   }
  ],
  "4bc95d66b7f1ca8d330f39c49f1ff5d732597d58": [
@@ -675,6 +699,12 @@
   {
    "kind": "stdout",
    "text": "           area  size_sqft     rent\n0      Lakeview     1200.0  30000.0\n1      Old Town      650.0  13000.0\n2     Riverside      925.0  21000.0\n3      Lakeview     1600.0  33000.0\n6  Station Road      500.0   9500.0\n7      Hillside      925.0  24000.0\n"
+  }
+ ],
+ "4dc2025843506ed351741987f8995c9ec44ac028": [
+  {
+   "kind": "stdout",
+   "text": "[(0, 10), (1, 3), (4, 6), (7, 9)]\n  earliest start  1\n  shortest        3\n  ends first      3\n[(0, 5), (4, 7), (6, 11)]\n  earliest start  2\n  shortest        1\n  ends first      2\n"
   }
  ],
  "4df8a81a2637ef55c27b093016c5a7018ffb4ab9": [
@@ -719,16 +749,22 @@
    "text": "1. 20 listings. Typical (median) rent: ₹20,250\n2. Most expensive area: Lakeview (mean ₹32,250)\n3. Furnished flats cost ₹6,200 more on average\n4. Best value: 1200 sq ft in Station Road at ₹15.83 per sq ft\n5. Size vs rent correlation: 0.92\n"
   }
  ],
+ "51274911a7d4fae2e07eab255b07c6b72cb53a78": [
+  {
+   "kind": "stdout",
+   "text": "change -2 | current 1 | best 3\nchange 5 | current 6 | best 6\nchange -6 | current 0 | best 6\nchange 4 | current 4 | best 6\nchange 2 | current 6 | best 6\nlargest total gain: 6\n"
+  }
+ ],
  "51407069bc285486decb5ceccfa133cb73c1aad9": [
   {
    "kind": "stdout",
    "text": "Rents: [ 30000, 13000, 21000, 24000 ]\nFurnished: [ 'Lakeview', 'Hillside' ]\n"
   }
  ],
- "516d5df3fe76d6512f76e9d354e2379cd4770147": [
+ "5148d78891de108b294dfd8721cd0a832b9a4156": [
   {
    "kind": "stdout",
-   "text": "split [ 8, 3, 5, 1 ]\n  split [ 8, 3 ]\n  merged [ 3, 8 ]\n  split [ 5, 1 ]\n  merged [ 1, 5 ]\nmerged [ 1, 3, 5, 8 ]\n"
+   "text": "3\n"
   }
  ],
  "5251e75e17399882b07dc3a0fbda48afe6a2d4eb": [
@@ -743,10 +779,28 @@
    "text": "Asha is 1 away\nBen is 4.24 away\nChitra is 1 away\n"
   }
  ],
+ "5314d830c260714f0a70e6d6b67e1e9b43dab6cf": [
+  {
+   "kind": "stdout",
+   "text": "[9, 25, 40, 100]\n[100, 40, 25, 9]\n['fig', 'apple', 'banana']\n"
+  }
+ ],
+ "53cabc314fa19ba4d250ee425b7a85eb81d43302": [
+  {
+   "kind": "stdout",
+   "text": "top three: [99, 95, 88]\nthird best: 88\n"
+  }
+ ],
  "53f4f3b576d951b4ebc1c13cce984272acec19c3": [
   {
    "kind": "stdout",
    "text": "5 rows\n{ area: 'Lakeview', size_sqft: '1200', bedrooms: '2', furnished: 'yes', rent: '30000' }\n"
+  }
+ ],
+ "54833ec6757bf6ded7d55887a6784e9e2bbdd869": [
+  {
+   "kind": "stdout",
+   "text": "BFS: A B C D E F\nDFS: A B D F E C\n"
   }
  ],
  "54ddc48506515df49bb519f1c71865aaa3737d29": [
@@ -755,22 +809,16 @@
    "text": "w=2, b=2:  MAE 0.50   MSE 0.50   RMSE 0.71\nw=1.5, b=6:  MAE 1.25   MSE 2.46   RMSE 1.57\nw=0, b=20.5:  MAE 5.50   MSE 41.58   RMSE 6.45\n"
   }
  ],
- "55132d3e00d80ace84ae4c60d2ad609106de9dec": [
+ "54e6743129777ba5bc61c4d4c741708c332c82a9": [
   {
    "kind": "stdout",
-   "text": "n =        20: affordable: n, n log n, n², 2ⁿ\nn =     5,000: affordable: n, n log n, n²\nn = 1,000,000: affordable: n, n log n\n"
+   "text": "9\n"
   }
  ],
  "55b566bc58d08083f5fd7d750d7e242198501963": [
   {
    "kind": "stdout",
    "text": "one tree  train 100%   test 79%\nforest    train 100%   test 87%\nboosting  train 96%   test 86%\n"
-  }
- ],
- "563008a55aac0788ee3cefb5b61502c54c06b5b0": [
-  {
-   "kind": "stdout",
-   "text": "slow: false, 499500\nfast: false, 1000\n"
   }
  ],
  "572de8b0782ad2156829ddb40d04f0b2798f2640": [
@@ -785,34 +833,28 @@
    "text": "mean 8.89, std dev 11.16\n   2: z = -0.62\n   4: z = -0.44\n   4: z = -0.44\n   4: z = -0.44\n   5: z = -0.35\n   5: z = -0.35\n   7: z = -0.17\n   9: z =  0.01\n  40: z =  2.79  <-- anomaly\n"
   }
  ],
+ "57b6347d6ab86669f5ab7e0ce9f343345a6c2312": [
+  {
+   "kind": "stdout",
+   "text": "[ 'd', 'b', 'c', 'a' ]\n"
+  }
+ ],
  "57d2c478c8ab56a071dc7e2a03667d68d080a400": [
   {
    "kind": "stdout",
    "text": "train rows: 18  test rows: 6\nerror on training rows: 4825\nerror on test rows:     5977\n"
   }
  ],
- "5866c03ab2c2fe9ba9f10b9b857f883b900720a8": [
+ "599072a29bb27180cd3c7c35d611bcde6321408a": [
   {
    "kind": "stdout",
-   "text": "46368 plain calls: 150049\n46368 memo calls:  47\n"
+   "text": "3\n0\n8\n"
   }
  ],
  "5993971520c168572ce946daa2a53823f1c2b74b": [
   {
    "kind": "stdout",
    "text": "P(spam)        = 4 / 10 = 0.4\nP(spam | free) = 3 / 5 = 0.6\nP(free | spam) = 3 / 4 = 0.75\n"
-  }
- ],
- "5ae817a4fe4d185aa760ea7e83f6a2577dcdd1c0": [
-  {
-   "kind": "stdout",
-   "text": "3\n3\n"
-  }
- ],
- "5b3ef919ce7ae0f11ff5cbd5c32fa8d7327deb8a": [
-  {
-   "kind": "stdout",
-   "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
   }
  ],
  "5bd05b7ad1d0c11ff5707a4e63b0b19a3ef9700d": [
@@ -827,10 +869,10 @@
    "text": "x = 0   error =  9   slope = -6.00\nx = 1   error =  4   slope = -4.00\nx = 2   error =  1   slope = -2.00\nx = 3   error =  0   slope = +0.00\nx = 4   error =  1   slope = +2.00\nx = 5   error =  4   slope = +4.00\n"
   }
  ],
- "5d5a13cd03d130cdc853f11f816147ebee58a761": [
+ "5d9c1c15a40763536b6e7fbf447218419b408c9b": [
   {
    "kind": "stdout",
-   "text": "prefix: 0, 120, 200, 400, 550, 640\ndays 1 to 5 -> 640\ndays 2 to 4 -> 430\ndays 3 to 3 -> 200\n"
+   "text": "7 is odd\nmedium\n"
   }
  ],
  "5d9cb88f3fe8df18cb152833b8d99a2a5e2cb132": [
@@ -851,16 +893,10 @@
    "text": "after 100 steps: w = 1.947, b = 20.499\nin original sizes: rent = 1.947 * size + 2.007\n"
   }
  ],
- "5ef3b0ceb62cffe710ef190073763ba623dc345b": [
+ "5f1ddd6f24dbf5738d2b16b19b3836e3fe7a6f5e": [
   {
    "kind": "stdout",
-   "text": "split [8, 3, 5, 1]\n  split [8, 3]\n  merged [3, 8]\n  split [5, 1]\n  merged [1, 5]\nmerged [1, 3, 5, 8]\n"
-  }
- ],
- "5f09d3d07286705003d9256b89c5756bfb566c56": [
-  {
-   "kind": "stdout",
-   "text": "essay printed 2 left 3\nticket printed 1 left 0\nphotos printed 2 left 2\nessay printed 2 left 1\nphotos printed 2 left 0\nessay printed 1 left 0\n"
+   "text": "inorder: [ 1, 3, 6, 8, 10, 14 ]\n[ 8 ]\n[ 3, 10 ]\n[ 1, 6, 14 ]\n"
   }
  ],
  "5f78a240d76f8e8c4ceec0d94410e6ca5157d91b": [
@@ -869,16 +905,22 @@
    "text": "learned rate per sq ft: 23.35\n1200 sq ft by rule:     24000\n1200 sq ft by learning: 28017\n"
   }
  ],
- "60c807dea0758ba7f0ff1a50ba35ef26b232ef94": [
+ "61b6c98b434903065e5a168d2c6ebee6cfc8a2b9": [
   {
    "kind": "stdout",
-   "text": "one by one: 999999 steps\nhalving:    19 steps\n"
+   "text": "looking at 4 - count is 0\nlooking at 9 - count is 0\nlooking at 2 - count is 1\nlooking at 7 - count is 1\nanswer: 2\n"
   }
  ],
- "63cbb1ed93e1cec1ab9201ac6c14a65663efd9a3": [
+ "640e430deabcb553b19cc7d90c68aa5a3692830c": [
   {
    "kind": "stdout",
-   "text": "typed: \"Hello\"\ntyped: \"Hello big\"\ntyped: \"Hello big wide\"\ntyped: \"Hello big wide world\"\nundo:  \"Hello big wide\"\nundo:  \"Hello big\"\n"
+   "text": "[10]\n[0, 1, 2, 3]\n"
+  }
+ ],
+ "66211c5ee63014b790d1939f4e7a4e57f80168dc": [
+  {
+   "kind": "stdout",
+   "text": "mixed order:  3\nsorted order: 7\n"
   }
  ],
  "663c25d5790efa0231089d1c0105833f862b35bf": [
@@ -893,10 +935,28 @@
    "text": "priors: { ham: 0.5, spam: 0.5 }\ncash seen in spam: 2\ncash seen in ham: 0\n"
   }
  ],
+ "671ff8c14bcec7b84cd703075f97239a8c2a7f53": [
+  {
+   "kind": "stdout",
+   "text": "250\n300\n310\nHello, Asha\n"
+  }
+ ],
+ "6adc64686a6e45c0caf0e61b1e6abe6ed2122049": [
+  {
+   "kind": "stdout",
+   "text": "7\n15\n"
+  }
+ ],
  "6b5422a2af881620989f44c0f473095ae2405a29": [
   {
    "kind": "stdout",
    "text": "per 1000 sq ft: 58.9 lakh\ncentre: +30.2   suburb: +11.3   (compared with the outskirts)\naverage miss on unseen houses: model 1.5 lakh, guessing 35.7 lakh\n"
+  }
+ ],
+ "6ba56292571db497bfac1f3ea57e9b8cae8c8654": [
+  {
+   "kind": "stdout",
+   "text": "{'tea': 3, 'coffee': 2, 'juice': 1}\nWinner: tea\n"
   }
  ],
  "6bec3a5dd64fd60072dd64748919c2d838b28fb6": [
@@ -905,16 +965,16 @@
    "text": "after 100 steps: w = 1.947, b = 20.499\nin original sizes: rent = 1.947 * size + 2.007\n"
   }
  ],
+ "6c4dcccb21733b0fd43e7c57eeb194b677776ee5": [
+  {
+   "kind": "stdout",
+   "text": "position 0 holds 72\nposition 1 holds 85\nposition 2 holds 90\ni is 1\ni is 2\ni is 3\n"
+  }
+ ],
  "6cbbe68f2d6126735a61b83f7768c842333b91d1": [
   {
    "kind": "stdout",
    "text": "raw    : [ 20, 35, 18, 42, 19, 50, 21, 22, 38, 20, 44, 20, 52, 23 ]\nsmooth : [ 24.3, 31.7, 26.3, 37, 30, 31, 27, 26.7, 34, 28, 38.7, 31.7 ]\n"
-  }
- ],
- "6d3c580e94fe704c901ec0ee0d9f2310a105f6bc": [
-  {
-   "kind": "stdout",
-   "text": "after placing 4 -> [4, 9, 7, 1, 6]\nafter placing 7 -> [4, 7, 9, 1, 6]\nafter placing 1 -> [1, 4, 7, 9, 6]\nafter placing 6 -> [1, 4, 6, 7, 9]\n"
   }
  ],
  "6d6ca01af80140f75258993ce6610c3d4165253e": [
@@ -929,12 +989,6 @@
    "text": "k = 1: inertia  180.4  #######################\nk = 2: inertia   77.7  ##########\nk = 3: inertia    4.0  \nk = 4: inertia    3.2  \nk = 5: inertia    2.3  \n"
   }
  ],
- "700273bab82214fcf725b9ad4a2bea4b0be9a872": [
-  {
-   "kind": "stdout",
-   "text": "slow: 600000\nfast: 300\n"
-  }
- ],
  "70a65ef600d40488ee242dfc84a6de2635eeb2cf": [
   {
    "kind": "stdout",
@@ -945,12 +999,6 @@
   {
    "kind": "stdout",
    "text": "errors: [2000, 3000, 500]\nMAE:    1833\n"
-  }
- ],
- "731ac4625318a7f58b29c5ce3a48174e5a0eb05a": [
-  {
-   "kind": "stdout",
-   "text": "going in: 3\n  going in: 2\n    going in: 1\n      lift off!\n    coming back: 1\n  coming back: 2\ncoming back: 3\n"
   }
  ],
  "7447c03b261728c7ed2513ca0566e0497f2530fb": [
@@ -971,16 +1019,16 @@
    "text": "k= 1: 5 of 6 correct\nk= 3: 6 of 6 correct\nk= 5: 6 of 6 correct\nk=11: 2 of 6 correct\n"
   }
  ],
- "7626865e7ec95de08e49fa1026971acf48746bf0": [
-  {
-   "kind": "stdout",
-   "text": "inorder: [1, 3, 6, 8, 10, 14]\n[8]\n[3, 10]\n[1, 6, 14]\n"
-  }
- ],
  "77019814fb2c41726aabedb2ae844d457d07b8f9": [
   {
    "kind": "stdout",
    "text": "errors: [ 2000, 3000, 500 ]\nMAE:    1833\n"
+  }
+ ],
+ "7764f13d385b5c8eb578a2ffc6f87010ed0257b8": [
+  {
+   "kind": "stdout",
+   "text": "slow: 600000\nfast: 300\n"
   }
  ],
  "781eb999f9fb5b142e2609557a8b5efe7ef05924": [
@@ -989,22 +1037,28 @@
    "text": "best setting: {'n_neighbors': 9}\ncross-validation score: 96%\ntest score:             97%\n"
   }
  ],
+ "793744f17ccc29eb0a6ec6867432843888da29df": [
+  {
+   "kind": "stdout",
+   "text": "[[0,10],[1,3],[4,6],[7,9]]\n  earliest start  1\n  shortest        3\n  ends first      3\n[[0,5],[4,7],[6,11]]\n  earliest start  2\n  shortest        1\n  ends first      2\n"
+  }
+ ],
  "7ae2270b1a34c39a7900b463aeb24f4a38bd9280": [
   {
    "kind": "stdout",
    "text": "count       10.00000\nmean     21000.00000\nstd       8293.23687\nmin       9500.00000\n25%      14000.00000\n50%      20250.00000\n75%      28500.00000\nmax      33000.00000\nName: rent, dtype: float64\narea\nStation Road    11500.0\nOld Town        16250.0\nHillside        19750.0\nRiverside       26000.0\nLakeview        31500.0\nName: rent, dtype: float64\n0.9609746232875608\n"
   }
  ],
+ "7b47055a4beeeddde81a67e34dfcf91d0abd3835": [
+  {
+   "kind": "stdout",
+   "text": "3\n0\n8\n"
+  }
+ ],
  "7cd9117385aea86f84ec80f66b67652f13826cb2": [
   {
    "kind": "stdout",
    "text": "9500\n3000013000\n30000\n43000\n"
-  }
- ],
- "7d290ae6485005944688adffd50aaaa33a12b2db": [
-  {
-   "kind": "stdout",
-   "text": "prefix: [0, 120, 200, 400, 550, 640]\ndays 1 to 5 -> 640\ndays 2 to 4 -> 430\ndays 3 to 3 -> 200\n"
   }
  ],
  "7d294c7e257350ec6c879ccfd30920ac865b79c1": [
@@ -1019,10 +1073,16 @@
    "text": "[0, 0] -> core (4 points within eps)\n[0, 1] -> core (4 points within eps)\n[1, 0] -> core (4 points within eps)\n[1, 1] -> core (4 points within eps)\n[10, 10] -> core (4 points within eps)\n[10, 11] -> core (4 points within eps)\n[11, 10] -> core (4 points within eps)\n[11, 11] -> core (4 points within eps)\n[5, 5] -> noise (1 points within eps)\n"
   }
  ],
- "7f1b4a89a2765444976b19aa2ffaeb3bf64fe6a5": [
+ "7f2199148ebfa8da97d0f6bc2a878ed3a116a401": [
   {
    "kind": "stdout",
-   "text": "3\n"
+   "text": "table: [ 0, 1, 2, 1, 1, 2, 2, 2, 2, 3, 3 ]\nfewest coins for 10 = 3\n"
+  }
+ ],
+ "7f62c216d4bb43d2839699171345ab1776046b7b": [
+  {
+   "kind": "stdout",
+   "text": "going in: 3\n  going in: 2\n    going in: 1\n      lift off!\n    coming back: 1\n  coming back: 2\ncoming back: 3\n"
   }
  ],
  "7f81748aee1c8331d01c31049a7f4e264e2039aa": [
@@ -1037,10 +1097,16 @@
    "text": "vocabulary: 18 words\nmost spammy: now, free, cash, won\n\nok    100% spam  claim your free cash prize\nok     65% spam  you won a cheap phone\nWRONG  24% spam  limited deal click here\nok      0% spam  see you at lunch\nok      2% spam  send me the report today\nok     37% spam  call me when you are free\n"
   }
  ],
- "82483a4cdcb54f1ad986eb51a882ce60f084539b": [
+ "81de24fb44e6f9e669d629e68bea9563c071128d": [
   {
    "kind": "stdout",
-   "text": "Unique emails: 3\nIs b@x.com there? true\nIs z@x.com there? false\n"
+   "text": "retniop\n"
+  }
+ ],
+ "82cd670ecaba00ebe220f82748cb0a59c595d715": [
+  {
+   "kind": "stdout",
+   "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
   }
  ],
  "8368b791c48a66db8fa5088cff5c7ef48a1bd33f": [
@@ -1067,22 +1133,10 @@
    "text": "Hello, learner\n2 + 3 = 5\n"
   }
  ],
- "859f80fa423838891b5437df30e26a47acfdeb6a": [
-  {
-   "kind": "stdout",
-   "text": "one by one: 999999 steps\nhalving:    19 steps\n"
-  }
- ],
  "8678ce312e0384effca0caa85fb03156163849ef": [
   {
    "kind": "stdout",
    "text": "10 listings, 4 columns: ['area', 'size_sqft', 'furnished', 'rent']\n"
-  }
- ],
- "867b381e1b94443eb7b559d0feb308fc920c7018": [
-  {
-   "kind": "stdout",
-   "text": "abc\nacb\nbac\nbca\ncab\ncba\n"
   }
  ],
  "86ca855cdc91074381b58fa56ac22b54c439ded9": [
@@ -1097,10 +1151,16 @@
    "text": "baseline (average)   validation error 7,719\nrate per sq ft       validation error 4,347\n3 neighbours         validation error 4,233\n5 neighbours         validation error 4,100\n\nchosen: 5 neighbours\ntest error: 3,410\n"
   }
  ],
- "899a6b8c10c0d6df226d70b4588ebdbe8237c591": [
+ "8a2f79d2d2a7613bce73684e15f5c62c98ca50b4": [
   {
    "kind": "stdout",
-   "text": "[(0, 10), (1, 3), (4, 6), (7, 9)]\n  earliest start  1\n  shortest        3\n  ends first      3\n[(0, 5), (4, 7), (6, 11)]\n  earliest start  2\n  shortest        1\n  ends first      2\n"
+   "text": "retniop\n"
+  }
+ ],
+ "8a3c0cf303c4854f0d73840d91170347e3352553": [
+  {
+   "kind": "stdout",
+   "text": "2\n0\n"
   }
  ],
  "8a45e90f4351a8d8b0f13fca3ea039bbe8f6d8a4": [
@@ -1121,12 +1181,6 @@
    "text": "Name     Average  Grade\n-----------------------\nAsha        85.0  A\nBilal       63.3  C\nChen        90.7  A\nDivya       45.7  F\nEitan       73.3  B\nFarah       82.7  B\n"
   }
  ],
- "8c243318eb6cea51762c14f904a99441293faa21": [
-  {
-   "kind": "stdout",
-   "text": "[0, 1, 2, 3]\nNone\n"
-  }
- ],
  "8d393fc2cc589f7a757b5a57c10b9a6f68d0d699": [
   {
    "kind": "stdout",
@@ -1137,6 +1191,12 @@
   {
    "kind": "stdout",
    "text": "Prediction: pass\n"
+  }
+ ],
+ "8e9d523f250b86832cc7786c8cb7eb12c940cdca": [
+  {
+   "kind": "stdout",
+   "text": "Unique emails: 3\nIs b@x.com there? True\nIs z@x.com there? False\n"
   }
  ],
  "8f10df6283766fd1114083567c090bbeba55ab1b": [
@@ -1211,12 +1271,6 @@
    "text": "size 50: predicted 35, actual 38, off by 3\nsize 80: predicted 50, actual 47, off by 3\nsize 120: predicted 70, actual 75, off by 5\n"
   }
  ],
- "95ef3013a1e2f9b1c089ee256a447c2776594bc0": [
-  {
-   "kind": "stdout",
-   "text": "top three: [99, 95, 88]\nthird best: 88\n"
-  }
- ],
  "962b8db29b4163bc4ef503c245cc0161e54f14ec": [
   {
    "kind": "stdout",
@@ -1235,34 +1289,28 @@
    "text": "Feature (size): [ 120, 65, 200 ]\nLabel (price):  [ 85, 40, 150 ]\n"
   }
  ],
- "986d451b3b678e055d6d22009c792c6cd286b9f0": [
-  {
-   "kind": "stdout",
-   "text": "3\n-1\n"
-  }
- ],
- "98fa77c6db739da5e1d8d79f721d5452f057a564": [
-  {
-   "kind": "stdout",
-   "text": "[ 0, 1, 2, 3 ]\nnull\n"
-  }
- ],
  "9998e70faf77f924a6bdb90b4a01c762bf1ea175": [
   {
    "kind": "stdout",
    "text": "40.0\n60.0\n"
   }
  ],
- "9a3b9babde06c84b4efa236091b9c41ad70aa8e2": [
+ "9d2589e8317f8c7dfcf383d96995b4bfc54587fc": [
   {
    "kind": "stdout",
-   "text": "n =        20: affordable: n, n log n, n², 2ⁿ\nn =     5,000: affordable: n, n log n, n²\nn = 1,000,000: affordable: n, n log n\n"
+   "text": "46368 plain calls: 150049\n46368 memo calls:  47\n"
   }
  ],
- "9a5799c877eaf51cbe18ca1011e6d7a2e1697c2b": [
+ "9d97305cee833ef75e1812cf6541ce60c671751e": [
   {
    "kind": "stdout",
-   "text": "top three: 99, 95, 88\nthird best: 88\n"
+   "text": "46368 plain calls: 150049\n46368 memo calls:  47\n"
+  }
+ ],
+ "a09442d6e26085ba8016d57bff4d1335882de297": [
+  {
+   "kind": "stdout",
+   "text": "[ 0, 3, 1, 4 ]\n"
   }
  ],
  "a145b06fc42b59bd0356ebe4f6d10fed79089fd0": [
@@ -1289,10 +1337,16 @@
    "text": "hours <= 1.5?  score 0.429\nhours <= 2.5?  score 0.333\nhours <= 3.5?  score 0.200\nhours <= 4.5?  score 0.375\nhours <= 5.5?  score 0.200\nhours <= 6.5?  score 0.333\n"
   }
  ],
- "a3e758d849aa629b92cd45e1a59e0e12f1c56d8c": [
+ "a40680c94d4178d7fb499f6a398c35e8b72cfbeb": [
   {
    "kind": "stdout",
-   "text": "[ 100, 25, 40, 9 ]\n[ 9, 25, 40, 100 ]\n[ 100, 40, 25, 9 ]\n[ 'fig', 'apple', 'banana' ]\n"
+   "text": "change -2 | current 1 | best 3\nchange 5 | current 6 | best 6\nchange -6 | current 0 | best 6\nchange 4 | current 4 | best 6\nchange 2 | current 6 | best 6\nlargest total gain: 6\n"
+  }
+ ],
+ "a40d89cee3a735ab97ac55ec2fc0ecc0bdd7fc70": [
+  {
+   "kind": "stdout",
+   "text": "looking at 4 - count is 0\nlooking at 9 - count is 0\nlooking at 2 - count is 1\nlooking at 7 - count is 1\nanswer: 2\n"
   }
  ],
  "a4c25c4845fb2f7e2f0776ccce92a873efc61595": [
@@ -1307,22 +1361,16 @@
    "text": "fold 1: 100%\nfold 2: 67%\nfold 3: 33%\nfold 4: 100%\naverage: 75%   from 33% to 100%\n"
   }
  ],
- "a62c43055a6853745eda9a7f703b969d81a0445a": [
+ "a639bf7379ec6770435e36c8d0b524d72af06f4c": [
   {
    "kind": "stdout",
-   "text": "Map(3) { 'tea' => 3, 'coffee' => 2, 'juice' => 1 }\nWinner: tea\n"
+   "text": "table: [0, 1, 2, 1, 1, 2, 2, 2, 2, 3, 3]\nfewest coins for 10 = 3\n"
   }
  ],
  "a6636ede47c338bf40d939d8f1558ad097bbc2cd": [
   {
    "kind": "stdout",
    "text": "cat   and dog    0.75\ncar   and bus    1.00\nmilk  and water  0.50\ncat   and car    0.00\n"
-  }
- ],
- "a69e8f3d0300907f69ca68b3ea65d4483e57440c": [
-  {
-   "kind": "stdout",
-   "text": "mixed order:  3\nsorted order: 7\n"
   }
  ],
  "a75ec40ffe45f3741306018b7b5a4d10c749ec2e": [
@@ -1349,12 +1397,6 @@
    "text": "studied 4+  88%\nslept 7+    88%\n2+ tests    75%\nvote        100%\n"
   }
  ],
- "a9a91e174cf00e97051afef2ebc52e630c03d53d": [
-  {
-   "kind": "stdout",
-   "text": "inorder: [ 1, 3, 6, 8, 10, 14 ]\n[ 8 ]\n[ 3, 10 ]\n[ 1, 6, 14 ]\n"
-  }
- ],
  "a9e46ad8b6b5f2e2e352b60f68dba64d70201725": [
   {
    "kind": "stdout",
@@ -1367,10 +1409,22 @@
    "text": "90\n75\n"
   }
  ],
- "ab633adbb331ea5a228560852338bb74bafb4c7a": [
+ "aa6eab624d89d8c3d6b3f76c71117d39e6c9ee8e": [
   {
    "kind": "stdout",
-   "text": "[10]\n[0, 1, 2, 3]\n"
+   "text": "essay printed 2 left 3\nticket printed 1 left 0\nphotos printed 2 left 2\nessay printed 2 left 1\nphotos printed 2 left 0\nessay printed 1 left 0\n"
+  }
+ ],
+ "aaf576c327d04c6a68d42352560a293ca18550c6": [
+  {
+   "kind": "stdout",
+   "text": "[ 0, 1, 2, 3 ]\nnull\n"
+  }
+ ],
+ "ac66b86dc686b9ee30ffb39300e9d440c441f27f": [
+  {
+   "kind": "stdout",
+   "text": "typed: \"Hello\"\ntyped: \"Hello big\"\ntyped: \"Hello big wide\"\ntyped: \"Hello big wide world\"\nundo:  \"Hello big wide\"\nundo:  \"Hello big\"\n"
   }
  ],
  "ae59b424338ea720b625c20f18c54a84ece10d6b": [
@@ -1385,16 +1439,22 @@
    "text": "AND  best neuron gets 4 of 4\nOR   best neuron gets 4 of 4\nXOR  best neuron gets 3 of 4\n"
   }
  ],
+ "afb5e6f2a0bc09e14a03cbbcb9c58d3a14407944": [
+  {
+   "kind": "stdout",
+   "text": "[ 10 ]\n[ 0, 1, 2, 3 ]\n"
+  }
+ ],
+ "b0222b1967ddebd09a2b40f49a299c806b057b02": [
+  {
+   "kind": "stdout",
+   "text": "3\n-1\n"
+  }
+ ],
  "b3028253a492bac5396221a95f6561902686ba43": [
   {
    "kind": "stdout",
    "text": "tokens: the cat sat the cat ran\nvocabulary: the=0, cat=1, sat=2, ran=3\nas numbers: 0 1 2 0 1 3\n"
-  }
- ],
- "b36e07fe0329072de0cf50dc3fca5f11aa5c5b21": [
-  {
-   "kind": "stdout",
-   "text": "9\n"
   }
  ],
  "b3809e7e2ad73e6d88a1ad1efbe1653200dfb446": [
@@ -1445,6 +1505,12 @@
    "text": "40\n60\n"
   }
  ],
+ "b9410a42a2cd332f6fbad138af8cc701ca8c157a": [
+  {
+   "kind": "stdout",
+   "text": "tea → milk → sugar\nwater → tea → milk → sugar\nwater → tea → ginger → milk → sugar\nwater → ginger → milk → sugar\n"
+  }
+ ],
  "b941d63672fdc7187c1d1ff3910412fd99295232": [
   {
    "kind": "stdout",
@@ -1455,6 +1521,18 @@
   {
    "kind": "stdout",
    "text": "user 0 vs user 1: similarity 0.999\nuser 0 vs user 2: similarity 0.423\nuser 0 vs user 3: similarity 0.428\nuser 0 vs user 4: similarity 0.537\n"
+  }
+ ],
+ "ba52c712b0c78148550640df95ff6f497c327a75": [
+  {
+   "kind": "stdout",
+   "text": "[ 10 ]\n[ 0, 1, 2, 3 ]\n"
+  }
+ ],
+ "ba712256df22202105b384783710fca4005c5db9": [
+  {
+   "kind": "stdout",
+   "text": "n =   10   one loop:    10 steps   loop in a loop:       100 steps\nn =  100   one loop:   100 steps   loop in a loop:     10000 steps\nn = 1000   one loop:  1000 steps   loop in a loop:   1000000 steps\n"
   }
  ],
  "bbd70827071ace98f1dd19ebc0633e0c2a8dd508": [
@@ -1469,10 +1547,10 @@
    "text": "Q1 3, Q3 9, IQR 6  ->  normal range [-6, 18]\n   1\n   2\n   3\n   4\n   5\n   6\n   7\n   8\n   9\n  10\n 100  <-- anomaly\n"
   }
  ],
- "bee9f3a624e147cf7d8bf16a1a9b2e4ee9f72013": [
+ "be53b864e8251d8fec017f6c09c45a1180e37ead": [
   {
    "kind": "stdout",
-   "text": "4\n"
+   "text": "halvings needed: 9\n"
   }
  ],
  "bf22b279fa2ad2bbcf7421317bec2400c92730ac": [
@@ -1487,10 +1565,16 @@
    "text": "0 0 -> hidden (0, 0) -> output 0\n0 1 -> hidden (1, 0) -> output 1\n1 0 -> hidden (1, 0) -> output 1\n1 1 -> hidden (1, 1) -> output 0\n"
   }
  ],
- "bf9de0274d5513a5140cc0d8ae64cd56ededcd5f": [
+ "c025150e1bd13866e3ca76463df049f32971162f": [
   {
    "kind": "stdout",
-   "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
+   "text": "halvings needed: 9\n"
+  }
+ ],
+ "c04a5e0f3ac1330f469c9d4d41f9fe370861f458": [
+  {
+   "kind": "stdout",
+   "text": "n =   10   one loop:    10 steps   loop in a loop:       100 steps\nn =  100   one loop:   100 steps   loop in a loop:     10000 steps\nn = 1000   one loop:  1000 steps   loop in a loop:   1000000 steps\n"
   }
  ],
  "c180ad9bb26b237ab159eee6fbbcaaba493a2788": [
@@ -1499,10 +1583,10 @@
    "text": "merge 1: distance 1  cluster sizes [1,1,1,1,2]\nmerge 2: distance 1  cluster sizes [1,1,1,3]\nmerge 3: distance 1  cluster sizes [1,3,2]\nmerge 4: distance 1  cluster sizes [3,3]\nmerge 5: distance 128  cluster sizes [6]\n"
   }
  ],
- "c2659d12f81aac9236eb26892eca413dd21c77a8": [
+ "c19540a2a39a561b13b144aa5c1682a83efdbec3": [
   {
    "kind": "stdout",
-   "text": "going in: 3\n  going in: 2\n    going in: 1\n      lift off!\n    coming back: 1\n  coming back: 2\ncoming back: 3\n"
+   "text": "[10]\n[0, 1, 2, 3]\n"
   }
  ],
  "c42bfa80427c95834b82c3b68a9ae68ba8277018": [
@@ -1529,28 +1613,22 @@
    "text": "  5000–9999  | █ 1\n 10000–14999 | ██ 2\n 15000–19999 | ██ 2\n 20000–24999 | ██ 2\n 25000–29999 |  0\n 30000–34999 | ███ 3\n"
   }
  ],
+ "c628a626e31a04ff121815598d974f9a299d2086": [
+  {
+   "kind": "stdout",
+   "text": "abc\nacb\nbac\nbca\ncab\ncba\n"
+  }
+ ],
  "c66bb4151026969a0d6b553c1dc87f58477c1874": [
   {
    "kind": "stdout",
    "text": "  0  27  27   0\n  0  27  27   0\n  0  18  18   0\n  0   9   9   0\n"
   }
  ],
- "c6ea9740132c560ce211db48e101da81a17129b7": [
-  {
-   "kind": "stdout",
-   "text": "3\n-1\n"
-  }
- ],
  "c743b345f9759a64a37c89ba39afa2ac41c8058e": [
   {
    "kind": "stdout",
    "text": "hours <= 3.5?\n  -> fail  (3 students)\n  hours <= 5.5?\n    hours <= 4.5?\n      -> pass  (1 students)\n      -> fail  (1 students)\n    -> pass  (3 students)\n"
-  }
- ],
- "c7bd6affcbe430f1e758a86fae53dea25fa150e2": [
-  {
-   "kind": "stdout",
-   "text": "[ 'd', 'b', 'c', 'a' ]\n"
   }
  ],
  "c7da1a275095db9658df5c000f1d39136370813b": [
@@ -1571,6 +1649,12 @@
    "text": "Pune 31.5 False 42\n<class 'float'>\n"
   }
  ],
+ "cab83b55ca0df5ef813b130790ba589bdd641f4c": [
+  {
+   "kind": "stdout",
+   "text": "after placing 4 -> [ 4, 9, 7, 1, 6 ]\nafter placing 7 -> [ 4, 7, 9, 1, 6 ]\nafter placing 1 -> [ 1, 4, 7, 9, 6 ]\nafter placing 6 -> [ 1, 4, 6, 7, 9 ]\n"
+  }
+ ],
  "cb2a8f176641b50601d5497e3e4660d23e26ee85": [
   {
    "kind": "stdout",
@@ -1583,22 +1667,16 @@
    "text": "Raw numbers:\n  group 1: 11 shoppers,  7.1 visits, bill 326\n  group 2:  2 shoppers,  2.0 visits, bill 3250\n  group 3:  3 shoppers,  1.7 visits, bill 2733\nScaled to 0..1:\n  group 1:  6 shoppers, 11.5 visits, bill 330\n  group 2:  5 shoppers,  1.8 visits, bill 2940\n  group 3:  5 shoppers,  1.8 visits, bill 322\n"
   }
  ],
- "cbd86f87e7a83a1f8dc6ef056701060cded2fff5": [
-  {
-   "kind": "stdout",
-   "text": "[ 10 ]\n[ 0, 1, 2, 3 ]\n"
-  }
- ],
- "cc73c954b9b9d52085d646006c690a180dbbfb44": [
-  {
-   "kind": "stdout",
-   "text": "3\n"
-  }
- ],
  "cda22ac426d78c105d534dcad5e95ab391b24e2e": [
   {
    "kind": "stdout",
    "text": "added 72 -> total is now 72\nadded 85 -> total is now 157\nadded 90 -> total is now 247\nadded 64 -> total is now 311\nadded 88 -> total is now 399\nFinal total: 399\n"
+  }
+ ],
+ "cdba2280194fa03d090713fc24db2ca0eabe61aa": [
+  {
+   "kind": "stdout",
+   "text": "top three: 99, 95, 88\nthird best: 88\n"
   }
  ],
  "cf9564219ee4fa5680232226656c0f3bf08b4189": [
@@ -1613,10 +1691,22 @@
    "text": "search: what should I eat?\n  by word:    nothing\n  by meaning: Recipe: rice with dal for dinner; Buy milk, bread and eggs\nsearch: holiday\n  by word:    nothing\n  by meaning: Book train tickets to Goa; Pack passport and charger for the flight\nsearch: rent\n  by word:    nothing\n  by meaning: Pay the electricity bill before Friday; Salary arrives soon, move money to savings\nsearch: my leg hurts\n  by word:    nothing\n  by meaning: nothing\n"
   }
  ],
+ "d028fe09e76a2bda5919d3bfd98964fa1c0c6c91": [
+  {
+   "kind": "stdout",
+   "text": "mixed order:  3\nsorted order: 7\n"
+  }
+ ],
  "d0e5df588a41db9951449bae2579fa45ab2ee4fb": [
   {
    "kind": "stdout",
    "text": "baseline (average)   validation error 7719\nrate per sq ft       validation error 4347\n3 neighbours         validation error 4233\n5 neighbours         validation error 4100\n\nchosen: 5 neighbours\ntest error: 3410\n"
+  }
+ ],
+ "d17574667307b5a5a6199815fbfe3488a13a1292": [
+  {
+   "kind": "stdout",
+   "text": "3\n"
   }
  ],
  "d39ac6edd158dfaf90059bd913dd8eef293f1a98": [
@@ -1649,28 +1739,28 @@
    "text": "Percent: 78.0\n7 // 2 = 3\nround(2.567, 1) = 2.6\n"
   }
  ],
+ "d684560e5bb09d0617477107189aef7e6a3ca771": [
+  {
+   "kind": "stdout",
+   "text": "True\nFalse\nTrue\nFalse\n"
+  }
+ ],
  "d69e4781cba7ab4ea57a38ae56882de701bdb0fc": [
   {
    "kind": "stdout",
    "text": "'bank' in 'the river bank'\n  attention: the 5%, river 77%, bank 19%\n  new meaning: water 3.26, money 0.19\n'bank' in 'the loan bank'\n  attention: the 5%, loan 77%, bank 19%\n  new meaning: water 0.19, money 3.26\n"
   }
  ],
- "d72d8cd89e7b6646cf01ae8257634524a1c68762": [
-  {
-   "kind": "stdout",
-   "text": "true\nfalse\ntrue\nfalse\n"
-  }
- ],
- "d7379f0b2254c09b6fcb8157e284e8b088de400e": [
-  {
-   "kind": "stdout",
-   "text": "[ 10 ]\n[ 0, 1, 2, 3 ]\n"
-  }
- ],
  "d7491d1d9f16dec2d515b9f8d3fbfbe23e4fd230": [
   {
    "kind": "stdout",
    "text": "\"30000\" → 30000\n\"₹21,000\" → 21000\n\" 9500 \" → 9500\n\"\" → null\n"
+  }
+ ],
+ "da5d3c9a3f59937d0108548aeba89d73baa84f7e": [
+  {
+   "kind": "stdout",
+   "text": "4\n"
   }
  ],
  "de0ff113c88a86fb025f43c1a996b89ad51be8b9": [
@@ -1685,16 +1775,16 @@
    "text": "k = 1: inertia  180.4  #######################\nk = 2: inertia   77.7  ##########\nk = 3: inertia    4.0  \nk = 4: inertia    3.2  \nk = 5: inertia    2.3  \n"
   }
  ],
- "df1c7e51eeb1e94af5f04655bbe9bd52ab5d26d2": [
-  {
-   "kind": "stdout",
-   "text": "3\n0\n8\n"
-  }
- ],
  "df38549f0e17454f9268decaf6b9db1cffcc1098": [
   {
    "kind": "stdout",
    "text": "never fails   accuracy 75%  precision 0%  recall 0%\nhot rule      accuracy 71%  precision 44%  recall 67%\n3 neighbours  accuracy 92%  precision 83%  recall 83%\n"
+  }
+ ],
+ "df4d391c7c953bb288024c4f440019f30a64ca67": [
+  {
+   "kind": "stdout",
+   "text": "7\n15\n"
   }
  ],
  "e0bfa8a7a808b9a523200c7e17621c9673af99eb": [
@@ -1703,10 +1793,22 @@
    "text": "after  1 trees: average error 3.55\nafter  2 trees: average error 2.35\nafter  5 trees: average error 0.71\nafter 10 trees: average error 0.26\nafter 30 trees: average error 0.14\n"
   }
  ],
+ "e13042a4e59245425761a4bd10108259594465f6": [
+  {
+   "kind": "stdout",
+   "text": "Asha -> Ben, Chen\nBen -> Asha, Chen\nChen -> Asha, Ben, Divya\nDivya -> Chen\nmost friends: Chen\n"
+  }
+ ],
  "e1a73078a6f14b9574d87fde7f7e7d39b22f9f7f": [
   {
    "kind": "stdout",
    "text": "tokens: the cat sat the cat ran\nvocabulary: the=0, cat=1, sat=2, ran=3\nas numbers: 0 1 2 0 1 3\n"
+  }
+ ],
+ "e226d1e6400ad700ffa9e383610139752cb78862": [
+  {
+   "kind": "stdout",
+   "text": "inorder: [1, 3, 6, 8, 10, 14]\n[8]\n[3, 10]\n[1, 6, 14]\n"
   }
  ],
  "e2abeba5c464252d73f08fdcfe24542a37e48dcc": [
@@ -1715,16 +1817,16 @@
    "text": "Q1 3, Q3 9, IQR 6  ->  normal range [-6.0, 18.0]\n   1\n   2\n   3\n   4\n   5\n   6\n   7\n   8\n   9\n  10\n 100  <-- anomaly\n"
   }
  ],
+ "e3921b405d7515ffe519427d94f8fa377cf10b0c": [
+  {
+   "kind": "stdout",
+   "text": "3\n3\n"
+  }
+ ],
  "e54577c369787823d0889b25483583bb3bb8eebc": [
   {
    "kind": "stdout",
    "text": " x   no activation   with ReLU\n 0              -1    0 \n 1               5    1 ####\n 2              11    2 ########\n 3              17    1 ####\n 4              23    0 \n 5              29    0 \n 6              35    0 \n"
-  }
- ],
- "e59d912a76bcc277be73b89758f20d7d334e593d": [
-  {
-   "kind": "stdout",
-   "text": "46368 plain calls: 150049\n46368 memo calls:  47\n"
   }
  ],
  "e5bce5086c07d6802a5ae596441e1f5eb8b7046c": [
@@ -1739,10 +1841,22 @@
    "text": "best direction: 47°\n(150, 148) ->  -26.6 -> (149.5, 148.5)\n(155, 157) ->  -16.7 -> (156.3, 155.8)\n(160, 158) ->  -12.5 -> (159.1, 158.8)\n(165, 167) ->   -2.5 -> (165.9, 166.2)\nspread kept: 99.3%\n"
   }
  ],
- "e6c6a7a75ee9e3be702d18d60c886ad6d73ce6ea": [
+ "e6c58515a65040f78d718b0cf5c4b5643232c803": [
   {
    "kind": "stdout",
-   "text": "Asha -> Ben, Chen\nBen -> Asha, Chen\nChen -> Asha, Ben, Divya\nDivya -> Chen\nmost friends: Chen\n"
+   "text": "after placing 4 -> [4, 9, 7, 1, 6]\nafter placing 7 -> [4, 7, 9, 1, 6]\nafter placing 1 -> [1, 4, 7, 9, 6]\nafter placing 6 -> [1, 4, 6, 7, 9]\n"
+  }
+ ],
+ "e76cde756ed28e2ecfc2134f06fd88fa1577c0a7": [
+  {
+   "kind": "stdout",
+   "text": "added 4 so total is 4\nadded 7 so total is 11\nadded 2 so total is 13\nadded 9 so total is 22\nfinal total: 22\n"
+  }
+ ],
+ "e77857d189c6f791391a1e52c18fadf002475a57": [
+  {
+   "kind": "stdout",
+   "text": "['d', 'b', 'c', 'a']\n"
   }
  ],
  "e7c76a337f99b2fb24b45cc8f849c0dbd96126fa": [
@@ -1755,6 +1869,12 @@
   {
    "kind": "stdout",
    "text": "after 'the': cat   33%\nafter 'the': mat   17%\nafter 'the': fish  17%\ngenerated: the cat sat on the cat sat on the cat\n"
+  }
+ ],
+ "e840d8a9be0652988a3bab30e66dda6185f7820a": [
+  {
+   "kind": "stdout",
+   "text": "8\n"
   }
  ],
  "e892148ec5fecd1a6d058790fcd0d163ebd713e9": [
@@ -1781,10 +1901,10 @@
    "text": "k=1: apple  votes { apple: 1 }\nk=3: apple  votes { apple: 3 }\nk=5: apple  votes { apple: 3, orange: 2 }\n"
   }
  ],
- "ec166383212f48308ceabd13e4bc80cc4bd54af5": [
+ "ebfbd6bf33b3473514803b507f4f0bc3bc52a81e": [
   {
    "kind": "stdout",
-   "text": "abc\nacb\nbac\nbca\ncab\ncba\n"
+   "text": "[0, 3, 1, 4]\n"
   }
  ],
  "ec1742acd52f9488e68a287064b69897ff0ef314": [
@@ -1793,10 +1913,10 @@
    "text": "k = 1\n  neighbours: [(1065, 29800)]\n  prediction for 1100 sq ft: 29800\nk = 3\n  neighbours: [(1065, 29800), (1390, 38500), (745, 18300)]\n  prediction for 1100 sq ft: 28867\n"
   }
  ],
- "eca380eeecd3287bc26132a640dfe605acfec205": [
+ "ec28f6fd7bbe7ec288df3b74f2b2666615c42c7e": [
   {
    "kind": "stdout",
-   "text": "slow: (False, 499500)\nfast: (False, 1000)\n"
+   "text": "essay printed 2 left 3\nticket printed 1 left 0\nphotos printed 2 left 2\nessay printed 2 left 1\nphotos printed 2 left 0\nessay printed 1 left 0\n"
   }
  ],
  "ecaaec2130f0d1aac798ffa9e810aec4207d6645": [
@@ -1805,22 +1925,10 @@
    "text": "5 rows\n{'area': 'Lakeview', 'size_sqft': '1200', 'bedrooms': '2', 'furnished': 'yes', 'rent': '30000'}\n"
   }
  ],
- "ecae2b19ad252cc597c05729cfbcf198a4fa027a": [
-  {
-   "kind": "stdout",
-   "text": "retniop\n"
-  }
- ],
  "ee7900057cafa75559799557a535141bcb24ab8c": [
   {
    "kind": "stdout",
    "text": "after 'the': cat   33%\nafter 'the': mat   17%\nafter 'the': fish  17%\ngenerated: the cat sat on the cat sat on the cat\n"
-  }
- ],
- "f08c00b11680aa4f022cf60e38e93ba4bd70eb3a": [
-  {
-   "kind": "stdout",
-   "text": "tea → milk → sugar\nwater → tea → milk → sugar\nwater → tea → ginger → milk → sugar\nwater → ginger → milk → sugar\n"
   }
  ],
  "f12055b818b9a7355ffcaea1f4f898b2802565de": [
@@ -1847,6 +1955,18 @@
    "text": "step  1:  x = 0.6000   error = 5.7600\nstep  2:  x = 1.0800   error = 3.6864\nstep  3:  x = 1.4640   error = 2.3593\nstep  4:  x = 1.7712   error = 1.5099\nstep  5:  x = 2.0170   error = 0.9664\nstep 10:  x = 2.6779   error = 0.1038\nstep 15:  x = 2.8944   error = 0.0111\nstep 20:  x = 2.9654   error = 0.0012\n"
   }
  ],
+ "f45d5151621b2ca8e50a732f586d86d193b40f09": [
+  {
+   "kind": "stdout",
+   "text": "[ 1, 1, 1, 2, 1, 4, 6 ]\n"
+  }
+ ],
+ "f52ec305f2864f86af13ada02c01f4e4cb73ad58": [
+  {
+   "kind": "stdout",
+   "text": "Map(3) { 'tea' => 3, 'coffee' => 2, 'juice' => 1 }\nWinner: tea\n"
+  }
+ ],
  "f57101a5699435b22b1323e57688c2d502ddb58c": [
   {
    "kind": "stdout",
@@ -1871,10 +1991,10 @@
    "text": "threshold 0.9:  precision 1.00  recall 0.40  F1 0.57\nthreshold 0.7:  precision 0.75  recall 0.60  F1 0.67\nthreshold 0.5:  precision 0.67  recall 0.80  F1 0.73\nthreshold 0.2:  precision 0.56  recall 1.00  F1 0.71\n"
   }
  ],
- "f80960e7e08ab27041cecd2b2ce20a6581fa6306": [
+ "f80f3174e2ef0979fda42b0062e25819a8207dc7": [
   {
    "kind": "stdout",
-   "text": "BFS: A B C D E F\nDFS: A B D F E C\n"
+   "text": "days 2 to 4 -> 430\ndays 3 to 5 -> 440\ndays 4 to 6 -> 450\ndays 5 to 7 -> 470\nbest 3 days: 470\n"
   }
  ],
  "f8ea342fec168a7b522ff4d37fb21abdca202a3b": [
@@ -1895,34 +2015,34 @@
    "text": "Lakeview     ████████████████████████████████ 31,500\nRiverside    ██████████████████████████ 26,000\nHillside     ████████████████████ 19,750\nOld Town     ████████████████ 16,250\nStation Road ████████████ 11,500\n"
   }
  ],
- "f97a5f7f9a9b09b014c5a882735ee2e96fbb69da": [
-  {
-   "kind": "stdout",
-   "text": "[[0,10],[1,3],[4,6],[7,9]]\n  earliest start  1\n  shortest        3\n  ends first      3\n[[0,5],[4,7],[6,11]]\n  earliest start  2\n  shortest        1\n  ends first      2\n"
-  }
- ],
- "f9ec94f28ff0a4abc63ad02e053a5dbb69c1eea9": [
-  {
-   "kind": "stdout",
-   "text": "change -2 | current 1 | best 3\nchange 5 | current 6 | best 6\nchange -6 | current 0 | best 6\nchange 4 | current 4 | best 6\nchange 2 | current 6 | best 6\nlargest total gain: 6\n"
-  }
- ],
  "fa51d180d7e3efdc478692bec950713462a4a36b": [
   {
    "kind": "stdout",
    "text": "w=2, b=2:  MAE 0.50   MSE 0.50   RMSE 0.71\nw=1.5, b=6:  MAE 1.25   MSE 2.46   RMSE 1.57\nw=0, b=20.5:  MAE 5.50   MSE 41.58   RMSE 6.45\n"
   }
  ],
- "fb7a4c97aab7624aeb96b86a82a6f310d088eedc": [
+ "fba095ee1f958341c2bb47a51bdfe8d60435c4d8": [
   {
    "kind": "stdout",
-   "text": "[9, 25, 40, 100]\n[100, 40, 25, 9]\n['fig', 'apple', 'banana']\n"
+   "text": "Asha -> Ben, Chen\nBen -> Asha, Chen\nChen -> Asha, Ben, Divya\nDivya -> Chen\nmost friends: Chen\n"
   }
  ],
  "fbb5d6c330d43fcc8bea45b763cb135fa1cd68e8": [
   {
    "kind": "stdout",
    "text": "every 5th row: [ 'Station Road', 'Station Road', 'Station Road', 'Station Road' ]\nafter shuffling: [ 'Old Town', 'Lakeview', 'Lakeview', 'Riverside', 'Old Town' ]\n"
+  }
+ ],
+ "fc970e77652575ebb8c2591270e03bec766b3ec9": [
+  {
+   "kind": "stdout",
+   "text": "position 0 holds 72\nposition 1 holds 85\nposition 2 holds 90\ni is 1\ni is 2\ni is 3\n"
+  }
+ ],
+ "fe0264bc10d26ba72c2b8294c43fffee9f520dad": [
+  {
+   "kind": "stdout",
+   "text": "added 4 so total is 4\nadded 7 so total is 11\nadded 2 so total is 13\nadded 9 so total is 22\nfinal total: 22\n"
   }
  ]
 }

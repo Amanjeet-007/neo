@@ -74,23 +74,28 @@ Change the queue to a stack and the same idea goes deep first.
 <Run title="Both searches side by side">
 
 ```python
+# deque is a list that is fast to remove from the front. We use it as the queue for BFS.
 from collections import deque
 
+# The graph: for each place, the places it connects to.
 graph = {"A": ["B", "C"], "B": ["A", "D"], "C": ["A", "E"],
          "D": ["B", "F"], "E": ["C", "F"], "F": ["D", "E"]}
 
+# BFS (breadth-first): visit everything 1 step away, then 2 steps away, and so on.
 def bfs(start):
-    order, seen = [], {start}
-    queue = deque([start])
+    order, seen = [], {start}                # order = the visiting order. seen = places already found.
+    queue = deque([start])                   # the line of places waiting to be visited
     while queue:
-        node = queue.popleft()
+        node = queue.popleft()               # take the one at the FRONT of the line
         order.append(node)
         for nxt in graph[node]:
-            if nxt not in seen:
+            if nxt not in seen:              # skip places already found, or we would go round in circles
                 seen.add(nxt)
-                queue.append(nxt)
+                queue.append(nxt)            # join the BACK of the line
     return order
 
+# DFS (depth-first): go as deep as you can along one path, then come back and try the next.
+# It calls itself (recursion), so the "line" is the chain of function calls.
 def dfs(node, seen):
     seen.append(node)
     for nxt in graph[node]:
@@ -98,31 +103,37 @@ def dfs(node, seen):
             dfs(nxt, seen)
     return seen
 
+# " ".join(...) glues the names together with a space between them.
 print("BFS:", " ".join(bfs("A")))
 print("DFS:", " ".join(dfs("A", [])))
 ```
 
 ```js
+// The graph: for each place, the places it connects to.
 const graph = { A: ["B", "C"], B: ["A", "D"], C: ["A", "E"],
                 D: ["B", "F"], E: ["C", "F"], F: ["D", "E"] };
 
+// BFS (breadth-first): visit everything 1 step away, then 2 steps away, and so on.
 function bfs(start) {
-  const order = [];
-  const seen = new Set([start]);
-  const queue = [start];
+  const order = [];                          // the visiting order
+  const seen = new Set([start]);             // places already found
+  const queue = [start];                     // the line of places waiting to be visited
+  // head is the position of the FRONT of the line. Moving it forward "removes" a place from the queue.
   for (let head = 0; head < queue.length; head++) {
-    const node = queue[head];
+    const node = queue[head];                // the one at the FRONT of the line
     order.push(node);
     for (const next of graph[node]) {
-      if (!seen.has(next)) {
+      if (!seen.has(next)) {                 // skip places already found, or we would go round in circles
         seen.add(next);
-        queue.push(next);
+        queue.push(next);                    // join the BACK of the line
       }
     }
   }
   return order;
 }
 
+// DFS (depth-first): go as deep as you can along one path, then come back and try the next.
+// It calls itself (recursion), so the "line" is the chain of function calls.
 function dfs(node, seen = []) {
   seen.push(node);
   for (const next of graph[node]) {
@@ -131,6 +142,7 @@ function dfs(node, seen = []) {
   return seen;
 }
 
+// join(" ") glues the names together with a space between them.
 console.log("BFS:", bfs("A").join(" "));
 console.log("DFS:", dfs("A").join(" "));
 ```

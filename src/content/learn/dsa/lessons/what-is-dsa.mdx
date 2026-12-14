@@ -1,0 +1,169 @@
+export const SHELF = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59];
+
+export const oneByOne = (() => {
+  const array = SHELF;
+  const target = 39;
+  const steps = [
+    { array, vars: { looking_for: target, checks: 0 }, note: `A sorted shelf of 15 numbers. We want to know where ${target} is. Method 1: start at the left and look at every number, one by one.` },
+  ];
+  for (let i = 0; i < array.length; i++) {
+    const hit = array[i] === target;
+    steps.push({
+      array,
+      pointers: { i },
+      active: hit ? [] : [i],
+      found: hit ? [i] : [],
+      done: [...Array(i).keys()],
+      vars: { looking_for: target, checks: i + 1 },
+      note: hit
+        ? `${array[i]}! Found it after ${i + 1} checks.`
+        : `${array[i]} is not ${target}. Next one.`,
+    });
+    if (hit) break;
+  }
+  return steps;
+})();
+
+export const halving = (() => {
+  const array = SHELF;
+  const target = 39;
+  let lo = 0;
+  let hi = array.length - 1;
+  let checks = 0;
+  const steps = [
+    { array, vars: { looking_for: target, checks: 0 }, note: `The same shelf, the same question. Method 2 uses one extra fact: the numbers are in order. So we look at the middle one, and throw away half of the shelf each time.` },
+  ];
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    checks++;
+    const dim = [...array.keys()].filter((k) => k < lo || k > hi);
+    if (array[mid] === target) {
+      steps.push({ array, pointers: { mid }, found: [mid], dim, vars: { looking_for: target, checks }, note: `The middle is ${array[mid]}. Found it after only ${checks} checks.` });
+      break;
+    }
+    if (array[mid] < target) {
+      steps.push({ array, pointers: { mid }, active: [mid], dim, vars: { looking_for: target, checks }, note: `The middle is ${array[mid]}, which is smaller than ${target}. So ${target} must be on the right. Everything on the left can be thrown away.` });
+      lo = mid + 1;
+    } else {
+      steps.push({ array, pointers: { mid }, active: [mid], dim, vars: { looking_for: target, checks }, note: `The middle is ${array[mid]}, which is bigger than ${target}. So ${target} must be on the left. Everything on the right can be thrown away.` });
+      hi = mid - 1;
+    }
+  }
+  return steps;
+})();
+
+You use **data structures and algorithms** every day without a name for them. The **undo** button in your notes app, the **waiting line** for a printer, the **contacts** search that finds "Aman" after you type two letters, the **map** that finds a route: each one is a small, clever idea that someone worked out. This course teaches those ideas. This first lesson has **no code**, only pictures and everyday examples, so you can see why they matter before you write any.
+
+<KeyTerms
+  terms={[
+    { term: "Data", def: "Information your program works with: numbers, names, messages, prices." },
+    { term: "Data structure", def: "A way of organising data so that some jobs become easy and fast. A list, a stack and a tree are all data structures." },
+    { term: "Algorithm", def: "A step-by-step method for solving a problem, like a recipe." },
+    { term: "Step", def: "One small piece of work, such as looking at one item or comparing two numbers." },
+    { term: "Efficient", def: "Solving the problem in few steps, and without needing lots of memory." },
+  ]}
+/>
+
+## A data structure is a way to organise things
+
+Imagine 1,000 books.
+
+- **In a heap on the floor.** To find one book, you may have to look at every book.
+- **On a shelf, sorted by title.** You can jump near the right place, and ignore most of the books.
+- **On a shelf, with a card index** that says which shelf each title is on. You find the book in two moves.
+
+It is the **same books** each time. Only the **organisation** changed, and with it, how long the job takes. That is all a data structure is: a choice of how to arrange your data, made so the jobs you care about are quick.
+
+## An algorithm is a recipe
+
+An algorithm is the method you follow on that data. A recipe for tea is an algorithm: boil water, add leaves, wait three minutes, pour, add milk. It has clear steps, it always finishes, and the same ingredients give the same tea.
+
+A good algorithm for a computer problem is the same: **clear steps, always finishes, and gives the right answer**. Then comes the question this whole course keeps asking: *how many steps does it take?*
+
+## Same question, two methods
+
+Here is a shelf of 15 numbers, already sorted. We want to find where **39** is. First, the slow way: look at every number from the left. Press **Next** (or **Play**) and watch the `checks` counter.
+
+<ArrayTrace title="Method 1: look at every number" steps={oneByOne} />
+
+That took 10 checks. With 15 numbers it is not a big deal. But now imagine a shelf of **one million** numbers: this method could take a million checks.
+
+Now the second way. It uses the fact that the shelf is sorted.
+
+<ArrayTrace title="Method 2: look in the middle, throw away half" steps={halving} />
+
+Only **3 checks**, for the same answer. And this idea scales in a way that feels like magic: on a shelf of one million numbers, it needs only **about 20 checks**, because each check throws away half of what is left.
+
+Nothing about the computer changed. The only thing that changed was **how we thought about the problem**. That is the skill you are here to build. (You will write this method yourself in the Binary search lesson.)
+
+## You already meet these ideas
+
+Each idea in this course matches something you have already seen:
+
+| In real life | The idea behind it | Where you will learn it |
+| --- | --- | --- |
+| Numbered lockers in a corridor | **Array**: jump to any slot by its number | Arrays |
+| A dictionary: look up a word, get its meaning | **Hash map**: find anything in one step | Hash maps and sets |
+| A stack of plates: you take the top one | **Stack**: last in, first out (undo buttons) | Stacks |
+| A queue at a ticket counter | **Queue**: first in, first out | Queues |
+| Folders inside folders | **Tree**: a hierarchy | Trees |
+| A map of cities and roads | **Graph**: things and the links between them | Graphs |
+| Typing "pi" and seeing "pizza" | **Trie**: a tree of shared beginnings | Tries |
+
+<Callout type="why">
+Computers are fast, but data can be huge. A method that needs a million steps is instant. A method that needs a trillion steps takes hours. Choosing the right structure and algorithm is how apps like search, maps and messaging stay quick for millions of people. It is also what most coding interviews test.
+</Callout>
+
+## How this course works
+
+Every lesson follows the same shape, so you always know what to expect:
+
+1. **Key terms** at the top: plain-language meanings, so no word is a surprise.
+2. **A picture and an animation** you can step through with Next and Back.
+3. **Code you can run** right in your browser, in Python or JavaScript. Change it and run it again.
+4. **A short quiz** to check you understood.
+5. **Three tasks**, easy, medium and hard, checked automatically, with hints if you get stuck.
+
+You do **not** need to know how to code before starting. The next two lessons teach just enough Python or JavaScript to follow everything else.
+
+<Callout type="mistake" title="Common mistake: trying to memorise answers">
+Many people try to memorise solutions to hundreds of problems. It does not work: a new problem looks slightly different, and the memory is no use. Learn the **idea** behind each pattern instead. Once you see why "halve the shelf" works, you can use it on problems you have never met.
+</Callout>
+
+<Quiz
+  questions={[
+    {
+      q: "In the book example, what stayed the same and what changed?",
+      options: ["The books changed, the shelf stayed", "The books stayed the same, only the organisation changed", "Nothing changed, it is just faster to find books", "The books and the organisation both changed"],
+      answer: 1,
+      why: "It is the same 1,000 books each time. A data structure is a choice about how to organise the same data.",
+    },
+    {
+      q: "Which of these is an algorithm?",
+      options: ["A list of 100 names", "The steps for finding the largest number in a list", "A computer screen", "The number 42"],
+      answer: 1,
+      why: "An algorithm is a method, a series of steps. A list is data, so a list is closer to a data structure.",
+    },
+    {
+      q: "Method 2 found 39 in 3 checks, while Method 1 needed 10. What made Method 2 faster?",
+      options: ["The computer ran faster", "It used the fact that the numbers were sorted to throw away half the shelf each time", "It got lucky", "It skipped the number 39"],
+      answer: 1,
+      why: "The sorted order lets one check rule out half the numbers. Method 1 knew nothing about the order, so it had to look at each number.",
+    },
+    {
+      q: "Which everyday thing works like a stack?",
+      options: ["A queue at a ticket counter", "A pile of plates where you take the top one", "A dictionary", "A map of roads"],
+      answer: 1,
+      why: "A stack is last in, first out: the last plate you put on top is the first one you take off.",
+    },
+  ]}
+/>
+
+<Callout type="recap">
+
+- A **data structure** is a way of organising data. An **algorithm** is a method for solving a problem.
+- The same data can be quick or slow to work with, depending on how it is organised and which method you use.
+- Looking at every item can take a million steps for a million items. Throwing away half each time takes about 20.
+- You do not need coding experience. The next two lessons teach just enough code to continue.
+
+</Callout>

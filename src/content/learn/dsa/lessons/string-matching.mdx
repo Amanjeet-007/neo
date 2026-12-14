@@ -58,38 +58,42 @@ Notice `i` (the position in the **text**) never moves backward — only `j` (the
 <Run title="Search with KMP">
 
 ```python
+# Step 1: for each position in the pattern, work out the "longest proper prefix that is also a suffix"
+# of the pattern up to there (the lps table). It tells us how far to fall back after a mismatch.
+# Example: for "ababd" the table is [0, 0, 1, 2, 0].
 def build_lps(pattern):
-    lps = [0] * len(pattern)
+    lps = [0] * len(pattern)                 # a table of zeros, one slot per pattern letter
     length = 0  # length of the current matching prefix/suffix
-    i = 1
+    i = 1                                    # start at the second letter (a single letter has nothing to match)
     while i < len(pattern):
-        if pattern[i] == pattern[length]:
+        if pattern[i] == pattern[length]:    # the letter continues the match: the matching part grows by 1
             length += 1
             lps[i] = length
             i += 1
         elif length != 0:
             length = lps[length - 1]  # fall back, don't give up
-        else:
+        else:                                # nothing to fall back to: no match here
             lps[i] = 0
             i += 1
     return lps
 
+# Step 2: search the text. i walks along the text and NEVER goes backwards. j is how many pattern letters match so far.
 def kmp_search(text, pattern):
     if not pattern:
-        return [0]
+        return [0]                           # an empty pattern matches at the start
     lps = build_lps(pattern)
-    matches = []
-    i = j = 0
+    matches = []                             # the positions where the pattern starts
+    i = j = 0                                # set both i and j to 0
     while i < len(text):
-        if text[i] == pattern[j]:
+        if text[i] == pattern[j]:            # the letters match: move both along
             i += 1
             j += 1
-            if j == len(pattern):
+            if j == len(pattern):            # the whole pattern matched
                 matches.append(i - j)  # found one — keep looking for more
-                j = lps[j - 1]
+                j = lps[j - 1]               # reuse the overlap, so overlapping matches are found too
         elif j != 0:
             j = lps[j - 1]  # fall back using what we already know
-        else:
+        else:                                # mismatch with nothing matched so far: move on in the text
             i += 1
     return matches
 
@@ -98,18 +102,21 @@ print(kmp_search("aaaaa", "aa"))                # [0, 1, 2, 3]: overlapping matc
 ```
 
 ```js
+// Step 1: for each position in the pattern, work out the "longest proper prefix that is also a suffix"
+// of the pattern up to there (the lps table). It tells us how far to fall back after a mismatch.
+// Example: for "ababd" the table is [0, 0, 1, 2, 0].
 function buildLps(pattern) {
-  const lps = new Array(pattern.length).fill(0);
+  const lps = new Array(pattern.length).fill(0);   // a table of zeros, one slot per pattern letter
   let length = 0; // length of the current matching prefix/suffix
-  let i = 1;
+  let i = 1;                                 // start at the second letter (a single letter has nothing to match)
   while (i < pattern.length) {
-    if (pattern[i] === pattern[length]) {
+    if (pattern[i] === pattern[length]) {    // the letter continues the match: the matching part grows by 1
       length++;
       lps[i] = length;
       i++;
     } else if (length !== 0) {
       length = lps[length - 1]; // fall back, don't give up
-    } else {
+    } else {                                 // nothing to fall back to: no match here
       lps[i] = 0;
       i++;
     }
@@ -117,23 +124,24 @@ function buildLps(pattern) {
   return lps;
 }
 
+// Step 2: search the text. i walks along the text and NEVER goes backwards. j is how many pattern letters match so far.
 function kmpSearch(text, pattern) {
-  if (pattern.length === 0) return [0];
+  if (pattern.length === 0) return [0];      // an empty pattern matches at the start
   const lps = buildLps(pattern);
-  const matches = [];
+  const matches = [];                        // the positions where the pattern starts
   let i = 0;
   let j = 0;
   while (i < text.length) {
-    if (text[i] === pattern[j]) {
+    if (text[i] === pattern[j]) {            // the letters match: move both along
       i++;
       j++;
-      if (j === pattern.length) {
+      if (j === pattern.length) {            // the whole pattern matched
         matches.push(i - j); // found one — keep looking for more
-        j = lps[j - 1];
+        j = lps[j - 1];                      // reuse the overlap, so overlapping matches are found too
       }
     } else if (j !== 0) {
       j = lps[j - 1]; // fall back using what we already know
-    } else {
+    } else {                                 // mismatch with nothing matched so far: move on in the text
       i++;
     }
   }
@@ -153,27 +161,35 @@ Instead of comparing characters, Rabin-Karp hashes the pattern once, then slides
 <Run title="The rolling hash, step by step">
 
 ```python
+# Rabin-Karp: turn each window of text into one number (a hash). Comparing two numbers is quick,
+# and the hash of the next window can be worked out from the last one in a few steps.
+# base is like the "10" in decimal numbers. mod keeps the numbers from growing too big
+# (x % mod is the remainder after dividing by mod).
 def rabin_karp_search(text, pattern, base=256, mod=1_000_000_007):
-    n, m = len(text), len(pattern)
+    n, m = len(text), len(pattern)           # n = text length, m = pattern length
     if m == 0:
         return [0]
     if m > n:
-        return []
-
+        return []                            # the pattern is longer than the text: it cannot fit
     pattern_hash = 0
-    text_hash = 0
+    text_hash = 0                            # the hash of the current window of text
     high_power = 1  # base^(m - 1) mod, used to "remove" the leaving character
     for _ in range(m - 1):
         high_power = (high_power * base) % mod
+    # Hash the pattern, and the first window of the text (the first m letters), letter by letter.
+    # ord(letter) turns a letter into its number code.
     for i in range(m):
         pattern_hash = (pattern_hash * base + ord(pattern[i])) % mod
         text_hash = (text_hash * base + ord(text[i])) % mod
-
     matches = []
-    for i in range(n - m + 1):
+    for i in range(n - m + 1):               # one window for each possible starting position
+        # Equal hashes SUGGEST a match. Two different strings can share a hash (a collision),
+        # so we check the letters too.
         if pattern_hash == text_hash and text[i:i + m] == pattern:  # verify: hashes can collide
             matches.append(i)
         if i < n - m:
+            # Roll the window one letter right: remove the letter leaving on the left,
+            # shift the rest up one place, and add the letter entering on the right.
             text_hash = (text_hash - ord(text[i]) * high_power) * base + ord(text[i + m])
             text_hash %= mod
     return matches
@@ -183,26 +199,35 @@ print(rabin_karp_search("aaaaa", "aa"))                 # [0, 1, 2, 3]
 ```
 
 ```js
+// Rabin-Karp: turn each window of text into one number (a hash). Comparing two numbers is quick,
+// and the hash of the next window can be worked out from the last one in a few steps.
+// base is like the "10" in decimal numbers. mod keeps the numbers from growing too big
+// (x % mod is the remainder after dividing by mod).
 function rabinKarpSearch(text, pattern, base = 256, mod = 1_000_000_007) {
-  const n = text.length;
-  const m = pattern.length;
+  const n = text.length;                     // n = text length
+  const m = pattern.length;                  // m = pattern length
   if (m === 0) return [0];
-  if (m > n) return [];
-
+  if (m > n) return [];                      // the pattern is longer than the text: it cannot fit
   let patternHash = 0;
-  let textHash = 0;
+  let textHash = 0;                          // the hash of the current window of text
   let highPower = 1; // base^(m - 1) mod, used to "remove" the leaving character
   for (let i = 0; i < m - 1; i++) highPower = (highPower * base) % mod;
+  // Hash the pattern, and the first window of the text (the first m letters), letter by letter.
+  // charCodeAt(i) turns the letter at position i into its number code.
   for (let i = 0; i < m; i++) {
     patternHash = (patternHash * base + pattern.charCodeAt(i)) % mod;
     textHash = (textHash * base + text.charCodeAt(i)) % mod;
   }
-
   const matches = [];
-  for (let i = 0; i <= n - m; i++) {
+  for (let i = 0; i <= n - m; i++) {         // one window for each possible starting position
+    // Equal hashes SUGGEST a match. Two different strings can share a hash (a collision),
+    // so we check the letters too.
     if (patternHash === textHash && text.slice(i, i + m) === pattern) matches.push(i); // verify: hashes can collide
     if (i < n - m) {
+      // Roll the window one letter right: remove the letter leaving on the left,
+      // shift the rest up one place, and add the letter entering on the right.
       textHash = (textHash - text.charCodeAt(i) * highPower) * base + text.charCodeAt(i + m);
+      // In JavaScript, % can give a negative result, so this adds mod and takes % again to make it positive.
       textHash = ((textHash % mod) + mod) % mod; // keep it positive
     }
   }

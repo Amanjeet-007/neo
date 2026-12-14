@@ -46,11 +46,14 @@ You've already met dynamic programming twice: memoization (cache answers to sub-
 
 ```python
 def coin_change(coins, amount):
+    # dp[a] = the fewest coins that make the amount a. Infinity means "not possible (yet)".
     dp = [0] + [float("inf")] * amount
     for a in range(1, amount + 1):
         for c in coins:
+            # Use coin c if it fits, and if it gives a better answer than what we have for a.
             if c <= a and dp[a - c] + 1 < dp[a]:
                 dp[a] = dp[a - c] + 1
+    # If the amount is still infinity, no combination worked: return -1 to say so.
     return dp[amount] if dp[amount] != float("inf") else -1
 
 print(coin_change([1, 2, 5], 11))  # 3: 5 + 5 + 1
@@ -59,16 +62,18 @@ print(coin_change([2], 3))          # -1: no combination of 2s makes an odd numb
 
 ```js
 function coinChange(coins, amount) {
+  // dp[a] = the fewest coins that make the amount a. Infinity means "not possible (yet)".
   const dp = new Array(amount + 1).fill(Infinity);
-  dp[0] = 0;
+  dp[0] = 0;                                 // zero coins make the amount 0
   for (let a = 1; a <= amount; a++) {
     for (const c of coins) {
+      // Use coin c if it fits, and if it gives a better answer than what we have for a.
       if (c <= a && dp[a - c] + 1 < dp[a]) dp[a] = dp[a - c] + 1;
     }
   }
+  // If the amount is still Infinity, no combination worked: return -1 to say so.
   return dp[amount] === Infinity ? -1 : dp[amount];
 }
-
 console.log(coinChange([1, 2, 5], 11)); // 3: 5 + 5 + 1
 console.log(coinChange([2], 3));          // -1: no combination of 2s makes an odd number
 ```
@@ -82,14 +87,18 @@ console.log(coinChange([2], 3));          // -1: no combination of 2s makes an o
 <Run title="Pack the most value into a weight limit">
 
 ```python
+# Knapsack: each item can be taken once or left. Get the most value without going over the weight limit.
 def knapsack(weights, values, capacity):
     n = len(weights)
+    # dp[i][cap] = the best value using only the first i items with a weight limit of cap.
+    # This builds a grid of n + 1 rows and capacity + 1 columns, all starting at 0.
     dp = [[0] * (capacity + 1) for _ in range(n + 1)]
     for i in range(1, n + 1):
-        w, v = weights[i - 1], values[i - 1]
+        w, v = weights[i - 1], values[i - 1]     # the weight and value of item i (lists start at 0, so i - 1)
         for cap in range(capacity + 1):
             dp[i][cap] = dp[i - 1][cap]  # option 1: skip item i
-            if w <= cap:
+            if w <= cap:                         # option 2 is only possible if the item fits
+                # Take it: its value, plus the best we could do with the remaining space.
                 dp[i][cap] = max(dp[i][cap], dp[i - 1][cap - w] + v)  # option 2: take it
     return dp[n][capacity]
 
@@ -97,20 +106,24 @@ print(knapsack([1, 3, 4, 5], [1, 4, 5, 7], 7))  # 9: items weighing 3 and 4, wor
 ```
 
 ```js
+// Knapsack: each item can be taken once or left. Get the most value without going over the weight limit.
 function knapsack(weights, values, capacity) {
   const n = weights.length;
+  // dp[i][cap] = the best value using only the first i items with a weight limit of cap.
+  // This builds a grid of n + 1 rows and capacity + 1 columns, all starting at 0.
   const dp = Array.from({ length: n + 1 }, () => new Array(capacity + 1).fill(0));
   for (let i = 1; i <= n; i++) {
-    const w = weights[i - 1];
-    const v = values[i - 1];
+    const w = weights[i - 1];                // the weight of item i (arrays start at 0, so i - 1)
+    const v = values[i - 1];                 // the value of item i
     for (let cap = 0; cap <= capacity; cap++) {
       dp[i][cap] = dp[i - 1][cap]; // option 1: skip item i
+      // Option 2 is only possible if the item fits. Take it: its value, plus the best we could do
+      // with the remaining space.
       if (w <= cap) dp[i][cap] = Math.max(dp[i][cap], dp[i - 1][cap - w] + v); // option 2: take it
     }
   }
   return dp[n][capacity];
 }
-
 console.log(knapsack([1, 3, 4, 5], [1, 4, 5, 7], 7)); // 9: items weighing 3 and 4, worth 4 + 5
 ```
 
@@ -130,34 +143,43 @@ Both compare two strings/sequences with a 2D table, `dp[i][j]` describing "using
 <Run title="Compare two strings, character by character">
 
 ```python
+# Longest common subsequence: the longest run of letters that appears, in order, in both strings.
+# The letters do not have to be next to each other.
 def lcs(a, b):
     n, m = len(a), len(b)
+    # dp[i][j] = the answer for the first i letters of a and the first j letters of b.
+    # A grid of zeros, with an extra row and column for "no letters at all".
     dp = [[0] * (m + 1) for _ in range(n + 1)]
     for i in range(1, n + 1):
         for j in range(1, m + 1):
-            if a[i - 1] == b[j - 1]:
+            if a[i - 1] == b[j - 1]:             # the letters match: extend the best answer so far by 1
                 dp[i][j] = dp[i - 1][j - 1] + 1
-            else:
+            else:                                # no match: drop one letter from a OR from b, keep the better
                 dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
-    return dp[n][m]
+    return dp[n][m]                              # the bottom-right cell holds the answer for the whole strings
 
 print(lcs("abcde", "ace"))  # 3: "ace" appears in order in both
 ```
 
 ```js
+// Longest common subsequence: the longest run of letters that appears, in order, in both strings.
+// The letters do not have to be next to each other.
 function lcs(a, b) {
   const n = a.length;
   const m = b.length;
+  // dp[i][j] = the answer for the first i letters of a and the first j letters of b.
+  // A grid of zeros, with an extra row and column for "no letters at all".
   const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
   for (let i = 1; i <= n; i++) {
     for (let j = 1; j <= m; j++) {
+      // The letters match: extend the best answer so far by 1.
       if (a[i - 1] === b[j - 1]) dp[i][j] = dp[i - 1][j - 1] + 1;
+      // No match: drop one letter from a OR from b, and keep the better answer.
       else dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
     }
   }
-  return dp[n][m];
+  return dp[n][m];                           // the bottom-right cell holds the answer for the whole strings
 }
-
 console.log(lcs("abcde", "ace")); // 3: "ace" appears in order in both
 ```
 

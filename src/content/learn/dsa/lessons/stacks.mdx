@@ -134,31 +134,33 @@ Every change is pushed. Undo pops the latest one.
 <Run title="Undo the last change">
 
 ```python
-history = []
+# A stack is a list where we only touch the END: append() adds to the top, pop() removes from the top.
+history = []                       # each past version of the text, newest last
 text = ""
-
 for word in ["Hello", " big", " wide", " world"]:
-    history.append(text)   # remember how it looked
-    text += word
+    history.append(text)   # remember how it looked (push onto the stack)
+    text += word           # then change the text
+    # repr() shows the text with quotes around it, so you can see the spaces.
     print("typed:", repr(text))
-
-for _ in range(2):
-    text = history.pop()   # go back one change
+# Undo twice. The last change saved is the first one we take back: last in, first out.
+for _ in range(2):         # _ is a name for "a loop variable I do not need"
+    text = history.pop()   # go back one change (pop removes AND returns the top item)
     print("undo: ", repr(text))
 ```
 
 ```js
-const history = [];
+// A stack is an array where we only touch the END: push() adds to the top, pop() removes from the top.
+const history = [];                // each past version of the text, newest last
 let text = "";
-
 for (const word of ["Hello", " big", " wide", " world"]) {
-  history.push(text); // remember how it looked
-  text += word;
+  history.push(text); // remember how it looked (push onto the stack)
+  text += word;       // then change the text
+  // The backticks and ${text} put quote marks around the text, so you can see the spaces.
   console.log("typed:", `"${text}"`);
 }
-
+// Undo twice. The last change saved is the first one we take back: last in, first out.
 for (let i = 0; i < 2; i++) {
-  text = history.pop(); // go back one change
+  text = history.pop(); // go back one change (pop removes AND returns the top item)
   console.log("undo: ", `"${text}"`);
 }
 ```

@@ -24,22 +24,28 @@ That one idea — store a little extra per element so a question you'll ask late
 <Run title="A stack that also tracks its own minimum">
 
 ```python
+# A stack that can also tell you its smallest value instantly.
+# The trick: every entry stores the value AND the smallest value at or below it in the stack.
+# A class is a blueprint; __init__ runs when you make a MinStack, and "self" is the object being made.
 class MinStack:
     def __init__(self):
         self.stack = []  # each entry: (value, minimum so far)
 
+    # Add a value on top, along with the smallest value seen so far.
     def push(self, val):
+        # If the stack is empty, val is the minimum. Otherwise it is the smaller of val and the minimum below.
+        # self.stack[-1] is the top entry, and [1] is its stored minimum.
         current_min = val if not self.stack else min(val, self.stack[-1][1])
         self.stack.append((val, current_min))
 
     def pop(self):
-        self.stack.pop()
+        self.stack.pop()                     # the stored minimum goes away with the entry
 
     def top(self):
-        return self.stack[-1][0]
+        return self.stack[-1][0]             # [0] is the value on the top entry
 
     def get_min(self):
-        return self.stack[-1][1]
+        return self.stack[-1][1]             # one lookup: the top entry already knows the minimum
 
 ms = MinStack()
 ms.push(5)
@@ -51,22 +57,32 @@ print(ms.get_min())  # still 3
 ```
 
 ```js
+// A stack that can also tell you its smallest value instantly.
+// The trick: every entry stores the value AND the smallest value at or below it in the stack.
+// A class is a blueprint; the constructor runs when you write "new MinStack()", and "this" is the object.
 class MinStack {
   constructor() {
     this.stack = []; // each entry: [value, minimum so far]
   }
+
+  // Add a value on top, along with the smallest value seen so far.
   push(val) {
+    // If the stack is empty, val is the minimum. Otherwise it is the smaller of val and the minimum below.
+    // this.stack[this.stack.length - 1] is the top entry, and [1] is its stored minimum.
     const currentMin = this.stack.length === 0 ? val : Math.min(val, this.stack[this.stack.length - 1][1]);
     this.stack.push([val, currentMin]);
   }
+
   pop() {
-    this.stack.pop();
+    this.stack.pop();                        // the stored minimum goes away with the entry
   }
+
   top() {
-    return this.stack[this.stack.length - 1][0];
+    return this.stack[this.stack.length - 1][0];   // [0] is the value on the top entry
   }
+
   getMin() {
-    return this.stack[this.stack.length - 1][1];
+    return this.stack[this.stack.length - 1][1];   // one lookup: the top entry already knows the minimum
   }
 }
 

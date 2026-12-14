@@ -125,27 +125,37 @@ The files print in the order they arrived. A big file is printed a few pages at 
 <Run title="Sharing a printer fairly">
 
 ```python
+# deque (say "deck") is a list that is fast to remove from the FRONT as well as the back.
+# We need that for a queue. It comes from Python's collections module.
 from collections import deque
 
+# Each job is a pair (name, number of pages). A tuple is a small fixed group of values.
 jobs = deque([("essay", 5), ("ticket", 1), ("photos", 4)])
 
-while jobs:
-    name, pages = jobs.popleft()
-    printed = min(2, pages)
-    left = pages - printed
+# The printer prints at most 2 pages of a job per turn, so everyone gets a fair go.
+while jobs:                              # keep going while the queue is not empty
+    name, pages = jobs.popleft()         # take the job at the FRONT of the line
+    printed = min(2, pages)              # print 2 pages, or fewer if the job is smaller
+    left = pages - printed               # pages still to print
     print(name, "printed", printed, "left", left)
     if left > 0:
         jobs.append((name, left))  # back of the line
 ```
 
 ```js
+// Each job is a pair [name, number of pages].
 const jobs = [["essay", 5], ["ticket", 1], ["photos", 4]];
+
+// head is the position of the FRONT of the queue. Moving head forward "removes" a job
+// without the slow work of shifting every other item along.
 let head = 0;
 
-while (head < jobs.length) {
+// The printer prints at most 2 pages of a job per turn, so everyone gets a fair go.
+while (head < jobs.length) {             // keep going while there are jobs we have not served
+  // [name, pages] unpacks the pair into two variables. head++ then moves the front along.
   const [name, pages] = jobs[head++];
-  const printed = Math.min(2, pages);
-  const left = pages - printed;
+  const printed = Math.min(2, pages);    // print 2 pages, or fewer if the job is smaller
+  const left = pages - printed;          // pages still to print
   console.log(name, "printed", printed, "left", left);
   if (left > 0) jobs.push([name, left]); // back of the line
 }

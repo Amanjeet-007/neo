@@ -112,29 +112,37 @@ If the list is already almost in order, each item only moves a little, so insert
 <Run title="Watch insertion sort work">
 
 ```python
+# Insertion sort works like sorting playing cards in your hand.
 cards = [9, 4, 7, 1, 6]
 
+# The cards before position i are already sorted. Each round takes the next card
+# (position i) and slides it left into its right place.
 for i in range(1, len(cards)):
-    card = cards[i]
-    j = i - 1
+    card = cards[i]                    # the card we are placing
+    j = i - 1                          # j looks at the cards to its left, starting next to it
+    # Keep going while there is a card to the left (j >= 0) and it is bigger than our card.
     while j >= 0 and cards[j] > card:
         cards[j + 1] = cards[j]  # shift the bigger card right
-        j -= 1
-    cards[j + 1] = card
+        j -= 1                         # look one card further left
+    cards[j + 1] = card                # the gap is now in the right spot: put the card there
     print("after placing", card, "->", cards)
 ```
 
 ```js
+// Insertion sort works like sorting playing cards in your hand.
 const cards = [9, 4, 7, 1, 6];
 
+// The cards before position i are already sorted. Each round takes the next card
+// (position i) and slides it left into its right place.
 for (let i = 1; i < cards.length; i++) {
-  const card = cards[i];
-  let j = i - 1;
+  const card = cards[i];               // the card we are placing
+  let j = i - 1;                       // j looks at the cards to its left, starting next to it
+  // Keep going while there is a card to the left (j >= 0) and it is bigger than our card.
   while (j >= 0 && cards[j] > card) {
     cards[j + 1] = cards[j]; // shift the bigger card right
-    j--;
+    j--;                               // look one card further left
   }
-  cards[j + 1] = card;
+  cards[j + 1] = card;                 // the gap is now in the right spot: put the card there
   console.log("after placing", card, "->", cards);
 }
 ```
@@ -149,20 +157,25 @@ You write these sorts to learn. In real programs, use the one that comes with th
 
 ```python
 scores = [100, 25, 9, 40]
+# sorted() does not change the original list. It gives back a new sorted list.
 print(sorted(scores))                # a new sorted list
+# reverse=True flips the order.
 print(sorted(scores, reverse=True))  # biggest first
-
 words = ["banana", "fig", "apple"]
+# key=len says: sort by each word's length (len), not by the word itself.
 print(sorted(words, key=len))        # by length
 ```
 
 ```js
 const scores = [100, 25, 9, 40];
+// [...scores] makes a copy first, because sort() changes the array it is called on.
+// Without a rule, sort() compares items as TEXT, so "100" comes before "25". Careful!
 console.log([...scores].sort());                 // sorted as text!
+// (a, b) => a - b is a rule: a negative result puts a first, a positive one puts b first.
 console.log([...scores].sort((a, b) => a - b));  // sorted as numbers
 console.log([...scores].sort((a, b) => b - a));  // biggest first
-
 const words = ["banana", "fig", "apple"];
+// Sort by each word's length instead of by the word itself.
 console.log([...words].sort((a, b) => a.length - b.length)); // by length
 ```
 

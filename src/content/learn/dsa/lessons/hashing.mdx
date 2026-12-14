@@ -49,23 +49,31 @@ That rule is a **hash function**. Python and JavaScript handle all of this for y
 <Run title="Sets">
 
 ```python
+# This list has duplicates: "a@x.com" and "b@x.com" each appear twice.
 emails = ["a@x.com", "b@x.com", "a@x.com", "c@x.com", "b@x.com"]
 
+# set() keeps each value only once, so the duplicates disappear.
 unique = set(emails)
-print("Unique emails:", len(unique))
+print("Unique emails:", len(unique))                  # 3
 
-print("Is b@x.com there?", "b@x.com" in unique)
-print("Is z@x.com there?", "z@x.com" in unique)
+# "x in unique" asks: is x in the set? It answers True or False in one step,
+# however many items the set holds. (On a plain list it would have to loop.)
+print("Is b@x.com there?", "b@x.com" in unique)       # True
+print("Is z@x.com there?", "z@x.com" in unique)       # False
 ```
 
 ```js
+// This array has duplicates: "a@x.com" and "b@x.com" each appear twice.
 const emails = ["a@x.com", "b@x.com", "a@x.com", "c@x.com", "b@x.com"];
 
+// new Set(...) keeps each value only once, so the duplicates disappear.
 const unique = new Set(emails);
-console.log("Unique emails:", unique.size);
+console.log("Unique emails:", unique.size);            // 3 (a Set has .size, not .length)
 
-console.log("Is b@x.com there?", unique.has("b@x.com"));
-console.log("Is z@x.com there?", unique.has("z@x.com"));
+// set.has(x) asks: is x in the set? It answers true or false in one step,
+// however many items the set holds. (On an array, includes() would have to loop.)
+console.log("Is b@x.com there?", unique.has("b@x.com")); // true
+console.log("Is z@x.com there?", unique.has("z@x.com")); // false
 ```
 
 </Run>
@@ -77,26 +85,38 @@ Counting how often each value appears is a pattern you'll use constantly:
 <Run title="Count with a map">
 
 ```python
+# Six votes for a drink. We want to count how many votes each drink got.
 votes = ["tea", "coffee", "tea", "juice", "tea", "coffee"]
 
+# A dict (dictionary) stores pairs of key -> value. Here: drink -> number of votes.
 counts = {}
 for v in votes:
+    # counts.get(v, 0) gives the current count for v, or 0 if v has not been seen yet.
+    # We add 1 and store it back.
     counts[v] = counts.get(v, 0) + 1
+print(counts)                                         # {'tea': 3, 'coffee': 2, 'juice': 1}
 
-print(counts)
+# max() normally compares the items themselves. key=counts.get tells it to compare by
+# each drink's count instead, so it returns the drink with the most votes.
 print("Winner:", max(counts, key=counts.get))
 ```
 
 ```js
+// Six votes for a drink. We want to count how many votes each drink got.
 const votes = ["tea", "coffee", "tea", "juice", "tea", "coffee"];
 
+// A Map stores pairs of key -> value. Here: drink -> number of votes.
 const counts = new Map();
 for (const v of votes) {
+  // counts.get(v) gives the current count, or undefined if v has not been seen yet.
+  // ?? 0 means "use 0 instead if the left side is undefined". We add 1 and store it back.
   counts.set(v, (counts.get(v) ?? 0) + 1);
 }
-
 console.log(counts);
+
+// Find the drink with the most votes: keep the best one seen so far in winner.
 let winner = null;
+// Each entry of a Map is a [key, value] pair. [drink, n] unpacks it into two variables.
 for (const [drink, n] of counts) {
   if (winner === null || n > counts.get(winner)) winner = drink;
 }

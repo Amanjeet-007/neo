@@ -88,60 +88,70 @@ With neither trick, repeatedly unioning in the same order (`union(0,1)`, `union(
 <Run title="Redo the search each time, or reuse the answer">
 
 ```python
+# deque is a list that is fast to remove from the front. We use it as a queue for the search.
 from collections import deque
 
+# The SLOW way: to ask "are a and b connected?", search the whole graph from a, every single time.
 def connected_slow(adj, a, b):
-    seen = {a}
-    queue = deque([a])
-    checks = 0
+    seen = {a}                               # places already found (a set, so checking is fast)
+    queue = deque([a])                       # places waiting to be visited
+    checks = 0                               # how many places we had to visit
     while queue:
         node = queue.popleft()
         checks += 1
         if node == b:
-            return True, checks
+            return True, checks              # found b: they are connected
         for nxt in adj[node]:
             if nxt not in seen:
                 seen.add(nxt)
                 queue.append(nxt)
     return False, checks
 
+# The FAST way: Union-Find remembers which group each place is in, so we never search again.
+# A class is a blueprint; __init__ runs when you make one, and "self" is the object being made.
 class DSU:
     def __init__(self, n):
-        self.parent = list(range(n))
-        self.size = [1] * n
+        self.parent = list(range(n))         # at the start, every place is its own group (it points at itself)
+        self.size = [1] * n                  # the size of each group
+
+    # find(x): follow "parent" links up to the group's leader. We also count the links we followed.
     def find(self, x):
         checks = 0
         while self.parent[x] != x:
             checks += 1
             x = self.parent[x]
         return x, checks
+
+    # union(a, b): join the groups of a and b, hanging the smaller one under the bigger one.
     def union(self, a, b):
-        ra, _ = self.find(a)
+        ra, _ = self.find(a)                 # _ means "a value I do not need" (here: the check count)
         rb, _ = self.find(b)
         if ra == rb:
-            return
+            return                           # already in the same group
         if self.size[ra] < self.size[rb]:
-            ra, rb = rb, ra
+            ra, rb = rb, ra                  # swap, so ra is the bigger group
         self.parent[rb] = ra
         self.size[ra] += self.size[rb]
 
+# Build a long line of 2000 places: 0 - 1 - 2 - ... - 1999.
 n = 2000
-adj = {i: [] for i in range(n)}
+adj = {i: [] for i in range(n)}              # a dict: place -> list of neighbours
 for i in range(n - 1):
-    adj[i].append(i + 1)
+    adj[i].append(i + 1)                     # connect i and i + 1, in both directions
     adj[i + 1].append(i)
 
-queries = 300
+queries = 300                                # how many times we ask "are 0 and the last place connected?"
 
+# Slow: 300 full searches.
 slow_checks = 0
 for _ in range(queries):
     _, c = connected_slow(adj, 0, n - 1)
     slow_checks += c
 
+# Fast: build the groups once, then each question is just two finds.
 dsu = DSU(n)
 for i in range(n - 1):
     dsu.union(i, i + 1)
-
 fast_checks = 0
 for _ in range(queries):
     _, c = dsu.find(0)
@@ -154,15 +164,16 @@ print("fast:", fast_checks)
 ```
 
 ```js
+// The SLOW way: to ask "are a and b connected?", search the whole graph from a, every single time.
 function connectedSlow(adj, a, b) {
-  const seen = new Set([a]);
-  const queue = [a];
-  let checks = 0;
-  let head = 0;
+  const seen = new Set([a]);                 // places already found (a Set, so checking is fast)
+  const queue = [a];                         // places waiting to be visited
+  let checks = 0;                            // how many places we had to visit
+  let head = 0;                              // the position of the FRONT of the queue
   while (head < queue.length) {
-    const node = queue[head++];
+    const node = queue[head++];              // take the front place (head++ moves the front along)
     checks++;
-    if (node === b) return [true, checks];
+    if (node === b) return [true, checks];   // found b: they are connected
     for (const next of adj[node]) {
       if (!seen.has(next)) {
         seen.add(next);
@@ -173,11 +184,16 @@ function connectedSlow(adj, a, b) {
   return [false, checks];
 }
 
+// The FAST way: Union-Find remembers which group each place is in, so we never search again.
+// A class is a blueprint; the constructor runs when you write "new DSU(...)", and "this" is the object.
 class DSU {
   constructor(n) {
+    // At the start, every place is its own group (it points at itself): [0, 1, 2, ... n-1].
     this.parent = Array.from({ length: n }, (_, i) => i);
-    this.size = new Array(n).fill(1);
+    this.size = new Array(n).fill(1);        // the size of each group
   }
+
+  // find(x): follow "parent" links up to the group's leader. We also count the links we followed.
   find(x) {
     let checks = 0;
     while (this.parent[x] !== x) {
@@ -186,34 +202,38 @@ class DSU {
     }
     return [x, checks];
   }
+
+  // union(a, b): join the groups of a and b, hanging the smaller one under the bigger one.
   union(a, b) {
-    let [ra] = this.find(a);
+    let [ra] = this.find(a);                 // [ra] takes just the first value of the returned pair
     let [rb] = this.find(b);
-    if (ra === rb) return;
-    if (this.size[ra] < this.size[rb]) [ra, rb] = [rb, ra];
+    if (ra === rb) return;                   // already in the same group
+    if (this.size[ra] < this.size[rb]) [ra, rb] = [rb, ra];   // swap, so ra is the bigger group
     this.parent[rb] = ra;
     this.size[ra] += this.size[rb];
   }
 }
 
+// Build a long line of 2000 places: 0 - 1 - 2 - ... - 1999.
 const n = 2000;
-const adj = Array.from({ length: n }, () => []);
+const adj = Array.from({ length: n }, () => []);   // adj[i] = the list of neighbours of place i
 for (let i = 0; i < n - 1; i++) {
-  adj[i].push(i + 1);
+  adj[i].push(i + 1);                        // connect i and i + 1, in both directions
   adj[i + 1].push(i);
 }
 
-const queries = 300;
+const queries = 300;                         // how many times we ask "are 0 and the last place connected?"
 
+// Slow: 300 full searches.
 let slowChecks = 0;
 for (let q = 0; q < queries; q++) {
-  const [, c] = connectedSlow(adj, 0, n - 1);
+  const [, c] = connectedSlow(adj, 0, n - 1);   // [, c] skips the first value and keeps the second
   slowChecks += c;
 }
 
+// Fast: build the groups once, then each question is just two finds.
 const dsu = new DSU(n);
 for (let i = 0; i < n - 1; i++) dsu.union(i, i + 1);
-
 let fastChecks = 0;
 for (let q = 0; q < queries; q++) {
   let [, c] = dsu.find(0);

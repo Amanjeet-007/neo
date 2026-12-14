@@ -89,35 +89,44 @@ You are often given just the list of edges. Turning it into an adjacency list is
 <Run title="From edges to a graph">
 
 ```python
+# Each pair is a friendship. "Asha" and "Ben" are friends, and so on.
 edges = [("Asha", "Ben"), ("Asha", "Chen"), ("Ben", "Chen"), ("Chen", "Divya")]
 
+# An adjacency list: for each person, the list of their friends.
 graph = {}
-for a, b in edges:
+for a, b in edges:                           # a and b are the two people in each pair
+    # setdefault(a, []) gives a's list, and first creates an empty list if a is not in the dict yet.
     graph.setdefault(a, []).append(b)
-    graph.setdefault(b, []).append(a)
+    graph.setdefault(b, []).append(a)        # friendship goes both ways, so add it both ways
 
-for person, friends in graph.items():
+for person, friends in graph.items():        # items() gives each (key, value) pair
     print(person, "->", ", ".join(friends))
 
+# max() with key=... compares people by the number of friends, not by name.
+# lambda p: ... is a tiny nameless function: "given p, return the length of p's friend list".
 popular = max(graph, key=lambda p: len(graph[p]))
 print("most friends:", popular)
 ```
 
 ```js
+// Each pair is a friendship. "Asha" and "Ben" are friends, and so on.
 const edges = [["Asha", "Ben"], ["Asha", "Chen"], ["Ben", "Chen"], ["Chen", "Divya"]];
 
+// An adjacency list: for each person, the list of their friends. A Map stores key -> value pairs.
 const graph = new Map();
-for (const [a, b] of edges) {
-  if (!graph.has(a)) graph.set(a, []);
+for (const [a, b] of edges) {                // [a, b] unpacks each pair into two variables
+  if (!graph.has(a)) graph.set(a, []);       // first time we see a person: give them an empty list
   if (!graph.has(b)) graph.set(b, []);
   graph.get(a).push(b);
-  graph.get(b).push(a);
+  graph.get(b).push(a);                      // friendship goes both ways, so add it both ways
 }
 
-for (const [person, friends] of graph) {
+for (const [person, friends] of graph) {     // looping over a Map gives [key, value] pairs
   console.log(person, "->", friends.join(", "));
 }
 
+// Find the person with the most friends. reduce walks through the names, keeping the better one so far:
+// (a, b) => ... is a tiny nameless function that takes the best so far (a) and the next name (b).
 const popular = [...graph.keys()].reduce((a, b) => (graph.get(b).length > graph.get(a).length ? b : a));
 console.log("most friends:", popular);
 ```

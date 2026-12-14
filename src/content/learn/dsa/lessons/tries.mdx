@@ -54,30 +54,37 @@ If you ever fall off the tree — the next character has no matching child — t
 <Run title="Build a trie, then search it">
 
 ```python
+# One letter-position in the trie. Each node knows its children, and whether a word ends here.
 class TrieNode:
-    def __init__(self):
+    def __init__(self):                      # runs when a node is made; self is the node
         self.children = {}   # character -> TrieNode
         self.is_word = False # True if a word ends exactly here
 
+# The trie itself: it just keeps the root (the empty start, before any letter).
 class Trie:
     def __init__(self):
         self.root = TrieNode()
 
+    # Add a word: follow its letters down from the root, making a new node whenever a letter is missing.
     def insert(self, word):
         node = self.root
-        for ch in word:
+        for ch in word:                      # ch is one letter at a time
             if ch not in node.children:
-                node.children[ch] = TrieNode()
-            node = node.children[ch]
-        node.is_word = True
+                node.children[ch] = TrieNode()   # no path for this letter yet: make one
+            node = node.children[ch]         # step down to that child
+        node.is_word = True                  # mark that a complete word ends on this node
 
+    # Is the whole word in the trie? It must be reachable AND marked as a word end.
     def search(self, word):
         node = self._walk(word)
         return node is not None and node.is_word
 
+    # Does any inserted word start with this prefix? Reaching the end of the prefix is enough.
     def starts_with(self, prefix):
         return self._walk(prefix) is not None
 
+    # Helper (the leading underscore means "for use inside this class"):
+    # follow the letters of s from the root. Give back the node we end on, or None if a letter is missing.
     def _walk(self, s):
         node = self.root
         for ch in s:
@@ -89,7 +96,6 @@ class Trie:
 t = Trie()
 for w in ["cat", "car", "card"]:
     t.insert(w)
-
 print(t.search("car"))         # True: "car" was inserted as a complete word
 print(t.search("ca"))          # False: "ca" is only a prefix, not an inserted word
 print(t.starts_with("ca"))     # True: something in the trie starts with "ca"
@@ -97,32 +103,43 @@ print(t.starts_with("dog"))    # False: no path for 'd' from the root
 ```
 
 ```js
+// One letter-position in the trie. Each node knows its children, and whether a word ends here.
 class TrieNode {
-  constructor() {
+  constructor() {                            // runs when you write "new TrieNode()"; this is the node
     this.children = {};  // character -> TrieNode
     this.isWord = false; // true if a word ends exactly here
   }
 }
 
+// The trie itself: it just keeps the root (the empty start, before any letter).
 class Trie {
   constructor() {
     this.root = new TrieNode();
   }
+
+  // Add a word: follow its letters down from the root, making a new node whenever a letter is missing.
   insert(word) {
     let node = this.root;
-    for (const ch of word) {
-      if (!node.children[ch]) node.children[ch] = new TrieNode();
-      node = node.children[ch];
+    for (const ch of word) {                 // ch is one letter at a time
+      if (!node.children[ch]) node.children[ch] = new TrieNode();   // no path for this letter yet: make one
+      node = node.children[ch];              // step down to that child
     }
-    node.isWord = true;
+    node.isWord = true;                      // mark that a complete word ends on this node
   }
+
+  // Is the whole word in the trie? It must be reachable AND marked as a word end.
   search(word) {
     const node = this._walk(word);
     return node !== null && node.isWord;
   }
+
+  // Does any inserted word start with this prefix? Reaching the end of the prefix is enough.
   startsWith(prefix) {
     return this._walk(prefix) !== null;
   }
+
+  // Helper (the leading underscore means "for use inside this class"):
+  // follow the letters of s from the root. Give back the node we end on, or null if a letter is missing.
   _walk(s) {
     let node = this.root;
     for (const ch of s) {
@@ -135,7 +152,6 @@ class Trie {
 
 const t = new Trie();
 for (const w of ["cat", "car", "card"]) t.insert(w);
-
 console.log(t.search("car"));      // true: "car" was inserted as a complete word
 console.log(t.search("ca"));       // false: "ca" is only a prefix, not an inserted word
 console.log(t.startsWith("ca"));   // true: something in the trie starts with "ca"

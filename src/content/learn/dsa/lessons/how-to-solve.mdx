@@ -60,52 +60,66 @@ Don't skip step 3. A slow, correct solution is worth far more than a clever one 
 <Run title="Slow against fast, counted">
 
 ```python
+# Method 1: compare every pair of numbers. It returns (found?, how many comparisons it made).
 def slow(nums, k):
     checks = 0
     for i in range(len(nums)):
-        for j in range(i + 1, len(nums)):
+        for j in range(i + 1, len(nums)):    # j starts after i, so each pair is looked at only once
             checks += 1
-            if abs(nums[i] - nums[j]) == k:
-                return True, checks
+            if abs(nums[i] - nums[j]) == k:  # abs() drops the minus sign: it gives the gap between the two
+                return True, checks          # a function can return two values at once
     return False, checks
 
+# Method 2: remember the numbers we have seen in a set, and ask the set instead of looping.
 def fast(nums, k):
-    seen, checks = set(), 0
+    seen, checks = set(), 0                  # one line that makes an empty set AND sets checks to 0
     for x in nums:
         checks += 1
+        # If x - k or x + k is already in the set, then x and that number differ by exactly k.
+        # Asking a set "is it in there?" takes one step, however big the set is.
         if x - k in seen or x + k in seen:
             return True, checks
-        seen.add(x)
+        seen.add(x)                          # remember x for the numbers that come after it
     return False, checks
 
+# range(0, 2000, 2) counts 0, 2, 4, ... 1998 (a step of 2). Every gap between two of them is even,
+# so no two differ by 3 and both methods have to search everything.
 nums = list(range(0, 2000, 2))  # 1000 even numbers: no two differ by 3
 print("slow:", slow(nums, 3))
 print("fast:", fast(nums, 3))
 ```
 
 ```js
+// Method 1: compare every pair of numbers. It returns [found?, how many comparisons it made].
 function slow(nums, k) {
   let checks = 0;
   for (let i = 0; i < nums.length; i++) {
-    for (let j = i + 1; j < nums.length; j++) {
+    for (let j = i + 1; j < nums.length; j++) {    // j starts after i, so each pair is looked at only once
       checks++;
-      if (Math.abs(nums[i] - nums[j]) === k) return [true, checks];
+      // Math.abs() drops the minus sign: it gives the gap between the two numbers.
+      if (Math.abs(nums[i] - nums[j]) === k) return [true, checks];  // return two values in an array
     }
   }
   return [false, checks];
 }
 
+// Method 2: remember the numbers we have seen in a Set, and ask the Set instead of looping.
 function fast(nums, k) {
-  const seen = new Set();
+  const seen = new Set();                          // an empty Set
   let checks = 0;
   for (const x of nums) {
     checks++;
+    // If x - k or x + k is already in the Set, then x and that number differ by exactly k.
+    // Asking a Set "is it in there?" takes one step, however big the Set is.
     if (seen.has(x - k) || seen.has(x + k)) return [true, checks];
-    seen.add(x);
+    seen.add(x);                                   // remember x for the numbers that come after it
   }
   return [false, checks];
 }
 
+// Array.from({ length: 1000 }, (_, i) => i * 2) builds an array of 1000 items:
+// for each position i (0, 1, 2, ...) it stores i * 2, which gives 0, 2, 4, ... 1998.
+// Every gap between two of them is even, so no two differ by 3 and both methods have to search everything.
 const nums = Array.from({ length: 1000 }, (_, i) => i * 2); // 1000 even numbers: no two differ by 3
 console.log("slow:", slow(nums, 3).join(", "));
 console.log("fast:", fast(nums, 3).join(", "));

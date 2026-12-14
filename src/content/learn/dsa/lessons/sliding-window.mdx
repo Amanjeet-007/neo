@@ -83,31 +83,44 @@ Both edges only move forward, so the whole walk is O(n), even though it looks li
 <Run title="Best three days of sales">
 
 ```python
+# Sales for 7 days. Which 3 days in a row sold the most?
 sales = [120, 80, 200, 150, 90, 210, 170]
-k = 3
+k = 3                                    # the window size: 3 days
 
+# sales[:k] means "the first k items". We add them up once, to get the first window's total.
 window = sum(sales[:k])
-best = window
-for right in range(k, len(sales)):
-    window += sales[right] - sales[right - k]
-    print("days", right - k + 2, "to", right + 1, "->", window)
-    best = max(best, window)
+best = window                            # the best total seen so far
 
+# "right" is the index of the day entering the window on the right.
+for right in range(k, len(sales)):
+    # Slide the window one day right: add the day that enters, subtract the day that leaves.
+    # That is 2 steps instead of adding k numbers again.
+    window += sales[right] - sales[right - k]
+    # +2 and +1 turn indexes (which start at 0) into day numbers (which start at 1).
+    print("days", right - k + 2, "to", right + 1, "->", window)
+    best = max(best, window)             # keep whichever total is bigger
 print("best 3 days:", best)
 ```
 
 ```js
+// Sales for 7 days. Which 3 days in a row sold the most?
 const sales = [120, 80, 200, 150, 90, 210, 170];
-const k = 3;
+const k = 3;                             // the window size: 3 days
 
+// slice(0, k) means "the first k items". reduce adds them up once, to get the first window's total.
+// (reduce walks through the array keeping a running total, starting from 0.)
 let windowSum = sales.slice(0, k).reduce((a, b) => a + b, 0);
-let best = windowSum;
-for (let right = k; right < sales.length; right++) {
-  windowSum += sales[right] - sales[right - k];
-  console.log("days", right - k + 2, "to", right + 1, "->", windowSum);
-  best = Math.max(best, windowSum);
-}
+let best = windowSum;                    // the best total seen so far
 
+// "right" is the index of the day entering the window on the right.
+for (let right = k; right < sales.length; right++) {
+  // Slide the window one day right: add the day that enters, subtract the day that leaves.
+  // That is 2 steps instead of adding k numbers again.
+  windowSum += sales[right] - sales[right - k];
+  // +2 and +1 turn indexes (which start at 0) into day numbers (which start at 1).
+  console.log("days", right - k + 2, "to", right + 1, "->", windowSum);
+  best = Math.max(best, windowSum);      // keep whichever total is bigger
+}
 console.log("best 3 days:", best);
 ```
 
