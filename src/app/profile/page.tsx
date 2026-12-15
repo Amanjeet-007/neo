@@ -67,6 +67,11 @@ async function StepstackSection({ userId }: { userId: string }) {
             See StepStack Premium
           </ButtonLink>
         )}
+        {devices > 0 && (
+          <ButtonLink href="/stepstack/dashboard" size="sm" variant="secondary">
+            Open dashboard
+          </ButtonLink>
+        )}
         {devices > 0 && <DisconnectStepstackButton disconnect={disconnectStepstackAction} />}
       </div>
     </section>

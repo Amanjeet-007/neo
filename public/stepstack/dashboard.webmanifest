@@ -1,0 +1,16 @@
+{
+  "id": "/stepstack/dashboard",
+  "name": "StepStack Dashboard",
+  "short_name": "StepStack",
+  "description": "Your StepStack tasks, what is due today and the next topics of each roadmap.",
+  "start_url": "/stepstack/dashboard?source=app",
+  "scope": "/stepstack/dashboard",
+  "display": "standalone",
+  "background_color": "#0c0c0b",
+  "theme_color": "#ff4f1a",
+  "icons": [
+    { "src": "/stepstack/app-icon/192", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/stepstack/app-icon/512", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/stepstack/app-icon/512", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

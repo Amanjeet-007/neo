@@ -36,6 +36,17 @@ export class StepstackSyncRepository extends BaseRepository {
     );
   }
 
+  /** The synced document with when it was last written, for the web dashboard. */
+  async stateWithTime(userId: string): Promise<{ data: Record<string, unknown>; updated_at: string } | null> {
+    return this.unwrapMaybe(
+      await this.db
+        .from("stepstack_state")
+        .select("data, updated_at")
+        .eq("user_id", userId)
+        .maybeSingle<{ data: Record<string, unknown>; updated_at: string }>(),
+    );
+  }
+
   /** The first write. False when another browser created it a moment earlier. */
   async insertState(userId: string, data: Record<string, unknown>): Promise<boolean> {
     const res = await this.db.from("stepstack_state").insert({ user_id: userId, data, version: 1 });

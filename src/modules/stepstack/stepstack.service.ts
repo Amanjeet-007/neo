@@ -9,6 +9,7 @@ import type { PaidPurchase } from "@/modules/billing/billing.types";
 import { getPlans } from "@/modules/billing/billing.pricing";
 import { SettingsRepository } from "@/modules/theme/theme.repository";
 import { UsersRepository } from "@/modules/users/users.repository";
+import { buildDashboard, type DashboardResult } from "./stepstack.dashboard";
 import { bestActive, decideEntitlement, NEO_LIFETIME_BONUS_DAYS } from "./stepstack.entitlement";
 import { StepstackRepository } from "./stepstack.repository";
 import { StepstackSyncRepository } from "./stepstack.sync.repository";
@@ -307,6 +308,24 @@ export class StepstackService {
     const version = await this.sync.updateState(token.user_id, state.data, state.baseVersion);
     if (version === null) throw new AppError("Another browser synced at the same time. Merging again.", 409);
     return { version };
+  }
+
+  /**
+   * The web dashboard: tasks, upcoming topics and the streak, read from what StepStack synced. Read-only.
+   * Same rule as sync: part of Premium while the free limits are on.
+   */
+  async dashboard(userId: string): Promise<DashboardResult> {
+    const [rows, state] = await Promise.all([this.sync.roadmaps(userId), this.sync.stateWithTime(userId)]);
+    if (rows.length === 0 && !state) return { status: "empty" };
+    if ((await this.freemiumOn()) && (await this.entitlementFor(userId)).plan !== "pro") return { status: "premium_needed" };
+    return {
+      status: "ok",
+      data: buildDashboard(
+        rows.map((r) => ({ ...r, updated_at: Number(r.updated_at) })),
+        state?.data ?? null,
+        state?.updated_at ?? null,
+      ),
+    };
   }
 
   /** "Delete synced data": everything on Neo goes; each browser keeps its own copy. */

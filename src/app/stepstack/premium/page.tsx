@@ -8,6 +8,7 @@ import { pageSeo } from "@/config/seo";
 import { authService } from "@/modules/auth/auth.service";
 import { getPlans } from "@/modules/billing/billing.pricing";
 import { PremiumPlans } from "@/modules/billing/components/premium-plans";
+import { PREMIUM_ONLY } from "@/modules/stepstack/stepstack.features";
 import { NEO_LIFETIME_BONUS_DAYS } from "@/modules/stepstack/stepstack.entitlement";
 import { stepstackService } from "@/modules/stepstack/stepstack.service";
 import type { Entitlement } from "@/modules/stepstack/stepstack.types";
@@ -18,15 +19,8 @@ export const metadata: Metadata = pageSeo({
   path: "/stepstack/premium",
 });
 
-/** What Premium adds in the extension. Keep in step with what the extension actually unlocks. */
-const FEATURES = [
-  "Sync roadmaps, notes and tasks across your browsers",
-  "Turn a YouTube playlist into a roadmap",
-  "Notes summary and flashcards from your notes",
-  "Smart reminders that learn when you study",
-  "Focus stats, heatmap and time per roadmap",
-  "The full template library",
-];
+/** What Premium adds in the extension (and the web dashboard). The list lives in stepstack.features.ts. */
+const FEATURES = PREMIUM_ONLY;
 
 export default async function StepstackPremiumPage() {
   const billingOn = getRazorpayEnv() !== null;
@@ -49,6 +43,10 @@ export default async function StepstackPremiumPage() {
           </li>
         ))}
       </ul>
+
+      <p className="mt-4 text-sm">
+        <Link href="/stepstack" className="text-accent underline">Compare Free and Premium</Link>
+      </p>
 
       {current && <CurrentPlan entitlement={current} />}
 
