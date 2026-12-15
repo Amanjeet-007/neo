@@ -7,7 +7,8 @@ import { Container } from "@/components/ui/container";
 import { formatRupees } from "@/config/pricing";
 import { pageSeo } from "@/config/seo";
 import { getPlans } from "@/modules/billing/billing.pricing";
-import { STEPSTACK_FEATURES } from "@/modules/stepstack/stepstack.features";
+import { loadStepstackViewer, StepstackNextStep } from "@/modules/stepstack/components/stepstack-next-step";
+import { STEPSTACK_FEATURES, STEPSTACK_STORE_URL } from "@/modules/stepstack/stepstack.features";
 import { stepstackService } from "@/modules/stepstack/stepstack.service";
 
 export const metadata: Metadata = pageSeo({
@@ -17,12 +18,12 @@ export const metadata: Metadata = pageSeo({
   path: "/stepstack",
 });
 
-/** The extension's Chrome Web Store page (same as SHARE_URL in the extension's config.js). */
-const STORE_URL = "https://chromewebstore.google.com/detail/nnohnndmiffihoejcnmiemdlkjfiibbm";
+const STORE_URL = STEPSTACK_STORE_URL;
 
 export default async function StepstackPage() {
-  const [plans, freemium] = await Promise.all([
+  const [plans, { status }, freemium] = await Promise.all([
     getPlans("stepstack"),
+    loadStepstackViewer(),
     stepstackService()
       .freemiumOn()
       .catch(() => true), // if the setting cannot be read, describe the paid plan as it normally is
@@ -48,6 +49,10 @@ export default async function StepstackPage() {
         </ButtonLink>
       </div>
 
+      <div className="mt-8">
+        <StepstackNextStep redirectTo="/stepstack" />
+      </div>
+
       {!freemium && (
         <p role="status" className="mt-8 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-4 text-sm">
           <span className="font-medium">Launch offer:</span> every feature below is free for everyone right now, including sync
@@ -55,13 +60,14 @@ export default async function StepstackPage() {
         </p>
       )}
 
-      <section aria-label="Plans" className="mt-10 grid gap-6 md:grid-cols-2">
+      <section aria-label="Plans" className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <PlanCard
           name="Free"
           price={formatRupees(0)}
           per="forever"
           blurb="Everything you need to study every day. No account needed."
           plan="free"
+          current={status !== null && !status.premium}
           cta={
             <a
               href={STORE_URL}
@@ -79,10 +85,17 @@ export default async function StepstackPage() {
           per="a month"
           blurb="Everything in Free, plus more roadmaps, sync and your web dashboard. Paid once, with no auto-renewal."
           plan="premium"
+          current={status?.premium ?? false}
           cta={
-            <ButtonLink href="/stepstack/premium" className="w-full">
-              <Sparkles size={16} /> Get Premium
-            </ButtonLink>
+            status?.premium ? (
+              <ButtonLink href="/stepstack/dashboard" className="w-full">
+                <LayoutDashboard size={16} /> Open your dashboard
+              </ButtonLink>
+            ) : (
+              <ButtonLink href="/stepstack/premium" className="w-full">
+                <Sparkles size={16} /> Get Premium
+              </ButtonLink>
+            )
           }
         />
       </section>
@@ -126,6 +139,7 @@ function PlanCard({
   blurb,
   plan,
   cta,
+  current = false,
 }: {
   name: string;
   price: string;
@@ -133,6 +147,8 @@ function PlanCard({
   blurb: string;
   plan: "free" | "premium";
   cta: React.ReactNode;
+  /** This is the signed-in person's plan. */
+  current?: boolean;
 }) {
   const premium = plan === "premium";
   return (
@@ -140,12 +156,12 @@ function PlanCard({
       className={
         premium
           ? "relative flex flex-col rounded-3xl border-2 border-accent bg-surface p-6 shadow-sm sm:p-8"
-          : "flex flex-col rounded-3xl border border-border bg-surface p-6 sm:p-8"
+          : "relative flex flex-col rounded-3xl border border-border bg-surface p-6 sm:p-8"
       }
     >
-      {premium && (
-        <Badge tone="accent" className="absolute -top-3 right-6 bg-surface">
-          Most features
+      {(premium || current) && (
+        <Badge tone={current ? "ok" : "accent"} className="absolute -top-3 right-6 bg-surface">
+          {current ? "Your plan" : "Most features"}
         </Badge>
       )}
       <h3 className="text-lg font-semibold">{name}</h3>

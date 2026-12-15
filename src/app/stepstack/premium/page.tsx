@@ -1,6 +1,7 @@
-import { Check } from "lucide-react";
+import { Check, LayoutDashboard } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { getRazorpayEnv } from "@/config/env";
 import { planById } from "@/config/pricing";
@@ -57,7 +58,7 @@ export default async function StepstackPremiumPage() {
           signedIn={viewer !== null}
           returnTo="/stepstack/premium"
           description="One-time payment. StepStack Premium."
-          successText="Payment received. Premium is on your account: in StepStack, open Account and press Refresh."
+          successText="Payment received. Premium is on: open your dashboard, and in StepStack press Refresh in Account."
         />
       </div>
 
@@ -103,8 +104,13 @@ function CurrentPlan({ entitlement: e }: { entitlement: Entitlement }) {
         ? "Included with Neo Lifetime"
         : (planById(e.plan_id)?.name ?? "Premium");
   return (
-    <p role="status" className="mt-8 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-4 text-sm">
-      <span className="font-medium">You have StepStack Premium</span> ({why}) {until}.
-    </p>
+    <div role="status" className="mt-8 flex flex-col gap-3 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <p>
+        <span className="font-medium">You have StepStack Premium</span> ({why}) {until}.
+      </p>
+      <ButtonLink href="/stepstack/dashboard" size="sm" className="self-start sm:self-auto">
+        <LayoutDashboard size={14} /> Open dashboard
+      </ButtonLink>
+    </div>
   );
 }

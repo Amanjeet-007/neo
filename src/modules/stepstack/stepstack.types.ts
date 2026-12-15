@@ -113,3 +113,16 @@ export type StepstackOverview = {
   users: AdminStepstackUser[];
   payments: AdminStepstackPayment[];
 };
+
+/** What Neo's pages need to show a signed-in person the right StepStack next step. */
+export type StepstackViewerStatus = {
+  premium: boolean;
+  entitlement: Entitlement;
+  /** Logged in to Neo in at least one browser. */
+  connected: boolean;
+  devices: number;
+  /** The free limits are on (Premium features are locked for free users). */
+  freemium: boolean;
+  /** May use sync and the web dashboard. */
+  dashboard: boolean;
+};

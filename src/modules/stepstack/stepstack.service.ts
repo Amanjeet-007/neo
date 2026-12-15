@@ -20,6 +20,7 @@ import type {
   ConnectRequest,
   Entitlement,
   StepstackOverview,
+  StepstackViewerStatus,
   StepstackPublicConfig,
   StepstackToken,
   SyncRoadmapRow,
@@ -61,6 +62,16 @@ const checkInSchema = z
       .refine((s) => Object.keys(s).length <= 30, "Too many stats.")
       .optional(),
   });
+
+/** A change to one task, made on the web dashboard. */
+const DUE = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]);
+const taskChangeSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("add"), title: z.string().trim().min(1).max(140), due: DUE.default("") }),
+  z.object({ op: z.literal("toggle"), id: z.string().min(1).max(100) }),
+  z.object({ op: z.literal("edit"), id: z.string().min(1).max(100), title: z.string().trim().min(1).max(140), due: DUE }),
+  z.object({ op: z.literal("remove"), id: z.string().min(1).max(100) }),
+]);
+export type TaskChange = z.input<typeof taskChangeSchema>;
 
 /** Sizes the sync accepts: big enough for years of notes, small enough to keep a request under Vercel's 4.5 MB. */
 const MAX_ROADMAP_CHARS = 500_000;
@@ -255,6 +266,20 @@ export class StepstackService {
     return { entitlement, devices };
   }
 
+  /**
+   * Where this person stands with StepStack, so Neo's pages can show the right next step
+   * (connect, get Premium, or open the dashboard).
+   */
+  async viewerStatus(userId: string): Promise<StepstackViewerStatus> {
+    const [entitlement, devices, freemium] = await Promise.all([
+      this.entitlementFor(userId),
+      this.repo.deviceCount(userId),
+      this.freemiumOn(),
+    ]);
+    const premium = entitlement.plan === "pro";
+    return { premium, entitlement, connected: devices > 0, devices, freemium, dashboard: premium || !freemium };
+  }
+
   private async connectedUser(userId: string): Promise<ConnectedUser> {
     const person = await this.repo.person(userId);
     return { id: userId, name: person?.name ?? "Neo user", email: person?.email ?? null, image: person?.image ?? null };
@@ -326,6 +351,55 @@ export class StepstackService {
         state?.updated_at ?? null,
       ),
     };
+  }
+
+  /**
+   * Changes one task from the web dashboard, in the same synced document the extension merges, so the
+   * change reaches StepStack at its next sync. Uses the extension's rules: the newest `updatedAt` wins, and a
+   * deleted task is remembered in `tasks_deleted`. Retries when a browser synced at the same moment.
+   */
+  async changeTask(userId: string, input: unknown): Promise<void> {
+    const parsed = taskChangeSchema.safeParse(input);
+    if (!parsed.success) throw new AppError("That task could not be saved. Check the title and date.", 400);
+    const change = parsed.data;
+    await this.assertSyncAllowed(userId);
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const stored = await this.sync.state(userId);
+      const data: Record<string, unknown> = { ...(stored?.data ?? {}) };
+      const tasks = (Array.isArray(data.tasks) ? data.tasks : []).filter(
+        (t): t is Record<string, unknown> => !!t && typeof t === "object",
+      );
+      const now = Date.now();
+
+      if (change.op === "add") {
+        const id = `task_${now}_${randomBytes(3).toString("hex").slice(0, 4)}`;
+        tasks.unshift({ id, title: change.title.replace(/\s+/g, " "), due: change.due, done: false, createdAt: now, updatedAt: now });
+      } else {
+        const i = tasks.findIndex((t) => t.id === change.id);
+        if (i < 0) throw new AppError("This task is no longer there. Refresh the dashboard.", 404);
+        if (change.op === "remove") {
+          tasks.splice(i, 1);
+          const tomb = data.tasks_deleted && typeof data.tasks_deleted === "object" ? { ...(data.tasks_deleted as object) } : {};
+          data.tasks_deleted = { ...tomb, [change.id]: now };
+        } else if (change.op === "toggle") {
+          const t: Record<string, unknown> = { ...tasks[i], updatedAt: now, done: tasks[i].done !== true };
+          if (t.done) t.doneAt = now;
+          else delete t.doneAt;
+          tasks[i] = t;
+        } else {
+          tasks[i] = { ...tasks[i], title: change.title.replace(/\s+/g, " "), due: change.due, updatedAt: now };
+        }
+      }
+      data.tasks = tasks;
+
+      if (!stored) {
+        if (await this.sync.insertState(userId, data)) return;
+      } else if ((await this.sync.updateState(userId, data, stored.version)) !== null) {
+        return;
+      }
+    }
+    throw new AppError("StepStack was syncing at the same moment. Try again.", 409);
   }
 
   /** "Delete synced data": everything on Neo goes; each browser keeps its own copy. */

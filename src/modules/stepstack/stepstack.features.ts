@@ -37,3 +37,6 @@ export const isStepstackProject = (p: { slug: string; name: string }) =>
 /** Where a project's "Plans" links go. */
 export const projectPlansHref = (p: { slug: string; name: string }) =>
   isStepstackProject(p) ? "/stepstack" : `/projects/${p.slug}/plans`;
+
+/** The extension's Chrome Web Store page (same as SHARE_URL in the extension's config.js). */
+export const STEPSTACK_STORE_URL = "https://chromewebstore.google.com/detail/nnohnndmiffihoejcnmiemdlkjfiibbm";

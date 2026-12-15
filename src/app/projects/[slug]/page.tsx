@@ -1,5 +1,4 @@
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
-import { projectPlansHref } from "@/modules/stepstack/stepstack.features";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,6 +14,8 @@ import { ProjectGallery } from "@/modules/projects/components/project-gallery";
 import { ProjectHowTo } from "@/modules/projects/components/project-how-to";
 import { ProjectLinks } from "@/modules/projects/components/project-links";
 import { getPublishedProject } from "@/modules/projects/project.service";
+import { StepstackNextStep } from "@/modules/stepstack/components/stepstack-next-step";
+import { isStepstackProject, projectPlansHref } from "@/modules/stepstack/stepstack.features";
 
 export async function generateMetadata({
   params,
@@ -78,6 +79,11 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
               <div className="mt-7">
                 <ProjectLinks links={project.links} />
               </div>
+              {isStepstackProject(project) && (
+                <div className="mt-7">
+                  <StepstackNextStep redirectTo={`/projects/${project.slug}`} />
+                </div>
+              )}
               {project.tech_stack.length > 0 && (
                 <div className="mt-7 flex flex-wrap gap-x-4 gap-y-1">
                   {project.tech_stack.map((t) => (

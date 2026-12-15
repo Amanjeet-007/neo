@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { ok, toResult, type ActionResult } from "@/lib/action-result";
 import { authService } from "@/modules/auth/auth.service";
 import { usersService } from "@/modules/users/users.service";
-import { stepstackService } from "./stepstack.service";
+import { stepstackService, type TaskChange } from "./stepstack.service";
 
 const fields = (form: FormData) => ({
   redirect_uri: String(form.get("redirect_uri") ?? ""),
@@ -53,6 +53,18 @@ export async function disconnectStepstackAction(): Promise<ActionResult<null>> {
     const userId = await authService.requireUserId();
     await stepstackService().disconnectAll(userId);
     revalidatePath("/profile");
+    return ok(null);
+  } catch (e) {
+    return toResult(e);
+  }
+}
+
+/** Dashboard: add, tick, edit or delete a task. StepStack picks it up at its next sync. */
+export async function changeStepstackTaskAction(change: TaskChange): Promise<ActionResult<null>> {
+  try {
+    const userId = await authService.requireUserId();
+    await stepstackService().changeTask(userId, change);
+    revalidatePath("/stepstack/dashboard");
     return ok(null);
   } catch (e) {
     return toResult(e);
