@@ -1,13 +1,14 @@
 import { ArrowLeft, Check, MessageSquare, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { cn } from "@/lib/utils";
 import { planService } from "@/modules/plans/plan.service";
 import { formatPrice } from "@/modules/plans/plan.types";
 import { getPublishedProject } from "@/modules/projects/project.service";
+import { isStepstackProject } from "@/modules/stepstack/stepstack.features";
 
 export async function generateMetadata({
   params,
@@ -21,6 +22,8 @@ export default async function PlansPage({ params }: PageProps<"/projects/[slug]/
   const { slug } = await params;
   const project = await getPublishedProject(slug);
   if (!project) notFound();
+  // StepStack's Free vs Premium page is /stepstack (real prices and checkout).
+  if (isStepstackProject(project)) permanentRedirect("/stepstack");
   const plans = await planService.public().forProject(project.id);
 
   return (

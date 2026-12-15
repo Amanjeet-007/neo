@@ -26,3 +26,14 @@ export const STEPSTACK_FEATURES: StepstackFeature[] = [
 
 /** Only what Premium adds, for short lists. */
 export const PREMIUM_ONLY = STEPSTACK_FEATURES.filter((f) => f.free !== true).map((f) => f.premium ?? f.label);
+
+/**
+ * True for the StepStack entry under /projects (matched by slug or name, e.g. "step-stack" / "Step Stack"):
+ * its plans live on /stepstack, not in the generic project plans.
+ */
+export const isStepstackProject = (p: { slug: string; name: string }) =>
+  [p.slug, p.name].some((v) => v.toLowerCase().replace(/[^a-z]/g, "") === "stepstack");
+
+/** Where a project's "Plans" links go. */
+export const projectPlansHref = (p: { slug: string; name: string }) =>
+  isStepstackProject(p) ? "/stepstack" : `/projects/${p.slug}/plans`;

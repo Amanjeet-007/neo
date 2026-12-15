@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { projectPlansHref } from "@/modules/stepstack/stepstack.features";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -111,7 +112,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
             </a>
           ))}
           <Link
-            href={`/projects/${project.slug}/plans`}
+            href={projectPlansHref(project)}
             className="ml-auto flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm text-accent hover:bg-accent-soft"
           >
             <Sparkles size={14} /> Plans
@@ -162,7 +163,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.4fr_1fr]">
             <RecentMentions topic={projectTopic(project)} messages={mentions.slice().reverse()} topics={topics} />
             <Link
-              href={`/projects/${project.slug}/plans`}
+              href={projectPlansHref(project)}
               className="group flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 transition hover:border-accent/50"
             >
               <div>
