@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/container";
 import { formatRupees, planById } from "@/config/pricing";
+import { feedbackService } from "@/modules/stepstack/stepstack.feedback";
+import { UNINSTALL_REASONS } from "@/modules/stepstack/stepstack.feedback.types";
 import { FreemiumSwitch } from "@/modules/stepstack/components/freemium-switch";
 import { setStepstackFreemiumAction } from "@/modules/stepstack/stepstack.actions";
 import { stepstackService } from "@/modules/stepstack/stepstack.service";
@@ -56,6 +58,14 @@ export default async function AdminStepstackPage() {
       </EmptyState>
     );
   }
+
+  // Loaded on its own, so a missing table does not hide the rest of the page.
+  const feedback = await feedbackService()
+    .latest()
+    .catch((e: unknown) => {
+      console.error("[admin/stepstack feedback]", e);
+      return null;
+    });
 
   return (
     <>
@@ -151,6 +161,31 @@ export default async function AdminStepstackPage() {
               </li>
             );
           })}
+        </ul>
+      )}
+
+      <h2 className="mt-10 mb-3 text-lg font-semibold tracking-tight">Uninstall feedback</h2>
+      {feedback === null ? (
+        <EmptyState title="Could not load feedback">
+          Run <code className="font-mono">supabase/migrations/0010_stepstack_feedback.sql</code> in the Supabase SQL editor,
+          then reload.
+        </EmptyState>
+      ) : feedback.length === 0 ? (
+        <EmptyState title="No feedback yet">Answers from /stepstack/uninstall show up here.</EmptyState>
+      ) : (
+        <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-surface">
+          {feedback.map((f) => (
+            <li key={f.id} className="px-4 py-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <p className="font-medium">{UNINSTALL_REASONS[f.reason as keyof typeof UNINSTALL_REASONS] ?? f.reason}</p>
+                <p className="text-xs text-muted">
+                  {date(f.created_at)}
+                  {f.extension_version && <> · v{f.extension_version}</>}
+                </p>
+              </div>
+              {f.comment && <p className="mt-1 whitespace-pre-wrap break-words text-muted">{f.comment}</p>}
+            </li>
+          ))}
         </ul>
       )}
     </>

@@ -13,7 +13,7 @@ export const metadata: Metadata = pageSeo({
 
 export default function StepStackPrivacyPage() {
   return (
-    <LegalPage title="Step Stack Privacy Policy" updated="14 December 2026">
+    <LegalPage title="Step Stack Privacy Policy" updated="16 December 2026">
       <section>
         <p>
           Step Stack is a Chrome extension for learning roadmaps, study streaks, reminders and web notes. It is made by{" "}
@@ -151,8 +151,8 @@ export default function StepStackPrivacyPage() {
           <li>Supabase: stores synced data and your Step Stack account record.</li>
           <li>Razorpay: Premium payments on the Neo website, never inside the extension.</li>
           <li>
-            Google Forms: when you remove Step Stack we may open an optional feedback form. Only the extension version is added to
-            the link, and you decide what to write.
+            When you remove Step Stack, an optional feedback page on the Neo website may open. It stores only the reason you
+            choose, anything you write and the extension version, and only if you press send. It is not linked to your account.
           </li>
         </ul>
       </section>
