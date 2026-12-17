@@ -6,6 +6,8 @@ export type StepstackAccount = {
   last_seen_at: string;
   extension_version: string | null;
   bonus_until: string | null;
+  /** When the free Premium from the launch offer ends. null = no offer. */
+  launch_until: string | null;
   stats: Record<string, number>;
 };
 
@@ -30,7 +32,17 @@ export type ConnectCode = {
 };
 
 /** Why someone has Premium in StepStack. */
-export type EntitlementSource = "purchase" | "neo_bonus" | "admin";
+export type EntitlementSource = "purchase" | "neo_bonus" | "launch_offer" | "admin";
+
+/** The "first 100 users get Premium free" offer, as the pages show it. */
+export type LaunchOffer = {
+  limit: number;
+  claimed: number;
+  left: number;
+  /** Spots are still open. */
+  open: boolean;
+  days: number;
+};
 
 /**
  * What the extension stores and checks offline. The field names match what the extension already
@@ -55,6 +67,8 @@ export type Entitlement = {
 export type StepstackPublicConfig = {
   /** true = free users get the free limits; false = everything is free. */
   freemium: boolean;
+  /** The "first N users get Premium free" offer. null = not available (hide it). */
+  launchOffer: Omit<LaunchOffer, "claimed"> | null;
   /** Where "Get Premium" in the extension opens. */
   premiumUrl: string;
   plans: { id: PlanId; name: string; price: number; listPrice: number | null; months: number | null }[];

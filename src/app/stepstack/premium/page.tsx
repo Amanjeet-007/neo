@@ -9,6 +9,7 @@ import { pageSeo } from "@/config/seo";
 import { authService } from "@/modules/auth/auth.service";
 import { getPlans } from "@/modules/billing/billing.pricing";
 import { PremiumPlans } from "@/modules/billing/components/premium-plans";
+import { LaunchOfferBanner } from "@/modules/stepstack/components/launch-offer-banner";
 import { PREMIUM_ONLY } from "@/modules/stepstack/stepstack.features";
 import { NEO_LIFETIME_BONUS_DAYS } from "@/modules/stepstack/stepstack.entitlement";
 import { stepstackService } from "@/modules/stepstack/stepstack.service";
@@ -25,7 +26,11 @@ const FEATURES = PREMIUM_ONLY;
 
 export default async function StepstackPremiumPage() {
   const billingOn = getRazorpayEnv() !== null;
-  const [plans, viewer] = await Promise.all([getPlans("stepstack"), authService.getViewer()]);
+  const [plans, viewer, offer] = await Promise.all([
+    getPlans("stepstack"),
+    authService.getViewer(),
+    stepstackService().launchOffer(),
+  ]);
   const current = viewer ? await readEntitlement(viewer.id) : null;
 
   return (
@@ -48,6 +53,10 @@ export default async function StepstackPremiumPage() {
       <p className="mt-4 text-sm">
         <Link href="/stepstack" className="text-accent underline">Compare Free and Premium</Link>
       </p>
+
+      <div className="mt-8">
+        <LaunchOfferBanner offer={offer} alreadyClaimed={current?.source === "launch_offer"} />
+      </div>
 
       {current && <CurrentPlan entitlement={current} />}
 
@@ -102,7 +111,9 @@ function CurrentPlan({ entitlement: e }: { entitlement: Entitlement }) {
       ? "Admin"
       : e.source === "neo_bonus"
         ? "Included with Neo Lifetime"
-        : (planById(e.plan_id)?.name ?? "Premium");
+        : e.source === "launch_offer"
+          ? "Launch offer"
+          : (planById(e.plan_id)?.name ?? "Premium");
   return (
     <div role="status" className="mt-8 flex flex-col gap-3 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
       <p>

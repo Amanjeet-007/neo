@@ -49,7 +49,7 @@ async function StepstackSection({ userId }: { userId: string }) {
       ? "Free plan."
       : e.source === "admin"
         ? "Premium (admin)."
-        : `${e.source === "neo_bonus" ? "Premium, included with Neo Lifetime" : `Premium · ${planById(e.plan_id)?.name ?? "paid"}`}${
+        : `${e.source === "neo_bonus" ? "Premium, included with Neo Lifetime" : e.source === "launch_offer" ? "Premium, free with the launch offer" : `Premium · ${planById(e.plan_id)?.name ?? "paid"}`}${
             e.lifetime ? ". Lifetime access." : e.period_end ? `, until ${formatDate(e.period_end)}.` : "."
           }`;
 

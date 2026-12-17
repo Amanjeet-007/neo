@@ -120,6 +120,26 @@ export class StepstackRepository extends BaseRepository {
     );
   }
 
+  /** How many launch-offer spots are taken. */
+  async countLaunchClaims(): Promise<number> {
+    const res = await this.db
+      .from("stepstack_accounts")
+      .select("user_id", { count: "exact", head: true })
+      .not("launch_until", "is", null);
+    if (res.error) throw new Error(`[db] ${res.error.message}`);
+    return res.count ?? 0;
+  }
+
+  /**
+   * Gives this person a launch-offer spot if one is left (never past `limit`, even under a rush: the
+   * database function counts and writes in one locked step). True = they have it, false = spots are gone.
+   */
+  async claimLaunchOffer(userId: string, limit: number, until: string): Promise<boolean> {
+    const res = await this.db.rpc("claim_stepstack_launch_offer", { p_user: userId, p_limit: limit, p_until: until });
+    if (res.error) throw new Error(`[db] ${res.error.message}`);
+    return res.data === true;
+  }
+
   async listAccounts(limit: number): Promise<StepstackAccount[]> {
     return this.unwrap(
       await this.db.from("stepstack_accounts").select("*").order("last_seen_at", { ascending: false }).limit(limit),

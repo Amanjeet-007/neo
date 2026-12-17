@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/container";
 import { formatRupees } from "@/config/pricing";
 import { pageSeo } from "@/config/seo";
 import { getPlans } from "@/modules/billing/billing.pricing";
+import { LaunchOfferBanner } from "@/modules/stepstack/components/launch-offer-banner";
 import { loadStepstackViewer, StepstackNextStep } from "@/modules/stepstack/components/stepstack-next-step";
 import { STEPSTACK_FEATURES, STEPSTACK_STORE_URL } from "@/modules/stepstack/stepstack.features";
 import { stepstackService } from "@/modules/stepstack/stepstack.service";
@@ -21,12 +22,13 @@ export const metadata: Metadata = pageSeo({
 const STORE_URL = STEPSTACK_STORE_URL;
 
 export default async function StepstackPage() {
-  const [plans, { status }, freemium] = await Promise.all([
+  const [plans, { status }, freemium, offer] = await Promise.all([
     getPlans("stepstack"),
     loadStepstackViewer(),
     stepstackService()
       .freemiumOn()
       .catch(() => true), // if the setting cannot be read, describe the paid plan as it normally is
+    stepstackService().launchOffer(),
   ]);
   const monthly = plans.find((p) => p.months === 1) ?? plans[0];
 
@@ -49,7 +51,8 @@ export default async function StepstackPage() {
         </ButtonLink>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-8 space-y-4">
+        <LaunchOfferBanner offer={offer} alreadyClaimed={status?.entitlement.source === "launch_offer"} />
         <StepstackNextStep redirectTo="/stepstack" />
       </div>
 

@@ -10,7 +10,13 @@ import { getPlans } from "@/modules/billing/billing.pricing";
 import { SettingsRepository } from "@/modules/theme/theme.repository";
 import { UsersRepository } from "@/modules/users/users.repository";
 import { buildDashboard, type DashboardResult } from "./stepstack.dashboard";
-import { bestActive, decideEntitlement, NEO_LIFETIME_BONUS_DAYS } from "./stepstack.entitlement";
+import {
+  bestActive,
+  decideEntitlement,
+  LAUNCH_OFFER_DAYS,
+  LAUNCH_OFFER_LIMIT,
+  NEO_LIFETIME_BONUS_DAYS,
+} from "./stepstack.entitlement";
 import { StepstackRepository } from "./stepstack.repository";
 import { StepstackSyncRepository } from "./stepstack.sync.repository";
 import type {
@@ -19,6 +25,7 @@ import type {
   ConnectedUser,
   ConnectRequest,
   Entitlement,
+  LaunchOffer,
   StepstackOverview,
   StepstackViewerStatus,
   StepstackPublicConfig,
@@ -142,10 +149,36 @@ export class StepstackService {
       expires_at: new Date(Date.now() + CODE_TTL_MS).toISOString(),
     });
     await this.repo.ensureAccount(userId);
+    await this.claimLaunchOffer(userId);
     const url = new URL(request.redirectUri);
     url.searchParams.set("code", code);
     url.searchParams.set("state", request.state);
     return url.toString();
+  }
+
+  /**
+   * Launch offer: the first LAUNCH_OFFER_LIMIT people to log in with Neo get free Premium. Never blocks
+   * connecting: if the spots are gone, or the migration is not run yet, the person just connects on the free plan.
+   */
+  private async claimLaunchOffer(userId: string): Promise<void> {
+    try {
+      const until = new Date(Date.now() + LAUNCH_OFFER_DAYS * DAY_MS).toISOString();
+      await this.repo.claimLaunchOffer(userId, LAUNCH_OFFER_LIMIT, until);
+    } catch (e) {
+      console.error("[stepstack] could not claim the launch offer", e);
+    }
+  }
+
+  /** How many free-Premium spots are left. Null when it cannot be read (migration 0011 not run): hide the offer. */
+  async launchOffer(): Promise<LaunchOffer | null> {
+    try {
+      const claimed = Math.min(await this.repo.countLaunchClaims(), LAUNCH_OFFER_LIMIT);
+      const left = LAUNCH_OFFER_LIMIT - claimed;
+      return { limit: LAUNCH_OFFER_LIMIT, claimed, left, open: left > 0, days: LAUNCH_OFFER_DAYS };
+    } catch (e) {
+      console.error("[stepstack] could not read the launch offer", e);
+      return null;
+    }
   }
 
   /** The person said no: tell the extension, the way OAuth does. */
@@ -232,6 +265,7 @@ export class StepstackService {
       purchase: purchase ? { plan: purchase.plan, expiresAt: purchase.expiresAt } : null,
       isAdmin: person?.is_admin ?? false,
       bonusUntil,
+      launchUntil: account?.launch_until ?? null,
       now,
     });
   }
@@ -243,9 +277,10 @@ export class StepstackService {
    * limits can be switched on or off from Admin → StepStack without a Chrome Web Store update.
    */
   async publicConfig(): Promise<StepstackPublicConfig> {
-    const [freemium, plans] = await Promise.all([this.freemiumOn(), getPlans("stepstack")]);
+    const [freemium, plans, launch] = await Promise.all([this.freemiumOn(), getPlans("stepstack"), this.launchOffer()]);
     return {
       freemium,
+      launchOffer: launch ? { limit: launch.limit, left: launch.left, open: launch.open, days: launch.days } : null,
       premiumUrl: new URL("/stepstack/premium", publicEnv.siteUrl).toString(),
       plans: plans.map((p) => ({ id: p.id, name: p.name, price: p.price, listPrice: p.listPrice, months: p.months })),
     };
@@ -438,6 +473,7 @@ export class StepstackService {
         purchase: bestActive(theirs, now.getTime()),
         isAdmin: person?.is_admin ?? false,
         bonusUntil: account?.bonus_until ?? null,
+        launchUntil: account?.launch_until ?? null,
         now,
       });
       return {

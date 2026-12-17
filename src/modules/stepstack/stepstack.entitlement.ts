@@ -4,6 +4,9 @@ import type { Entitlement } from "./stepstack.types";
 
 /** Neo Lifetime includes this many days of StepStack Premium, from the first check-in after buying it. */
 export const NEO_LIFETIME_BONUS_DAYS = 30;
+/** Launch offer: the first LAUNCH_OFFER_LIMIT people to log in with Neo get Premium free for this many days. */
+export const LAUNCH_OFFER_LIMIT = 100;
+export const LAUNCH_OFFER_DAYS = 365;
 /** The extension works offline and asks again at least this often. */
 export const RECHECK_DAYS = 7;
 
@@ -17,6 +20,8 @@ export function decideEntitlement(input: {
   purchase: ActivePurchase;
   isAdmin: boolean;
   bonusUntil: string | null;
+  /** Free Premium from the launch offer, when this person got a spot. */
+  launchUntil?: string | null;
   now: Date;
 }): Entitlement {
   const base = { checkedAt: input.now.toISOString(), recheckDays: RECHECK_DAYS };
@@ -33,6 +38,9 @@ export function decideEntitlement(input: {
   if (input.isAdmin) options.push({ period_end: null, lifetime: true, source: "admin", plan_id: null });
   if (input.bonusUntil && new Date(input.bonusUntil).getTime() > input.now.getTime()) {
     options.push({ period_end: input.bonusUntil, lifetime: false, source: "neo_bonus", plan_id: null });
+  }
+  if (input.launchUntil && new Date(input.launchUntil).getTime() > input.now.getTime()) {
+    options.push({ period_end: input.launchUntil, lifetime: false, source: "launch_offer", plan_id: null });
   }
   if (options.length === 0) {
     return { ...base, plan: "free", status: "none", period_end: null, lifetime: false, source: null, plan_id: null };
