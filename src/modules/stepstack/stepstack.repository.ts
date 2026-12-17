@@ -140,6 +140,20 @@ export class StepstackRepository extends BaseRepository {
     return res.data === true;
   }
 
+  /** Gives this person an invite code if they have none (a code another request set first is kept). */
+  async setReferralCode(userId: string, code: string): Promise<void> {
+    const res = await this.db.from("stepstack_accounts").update({ referral_code: code }).eq("user_id", userId).is("referral_code", null);
+    // 23505 = this code is taken by someone else: the caller tries another one.
+    if (res.error) throw Object.assign(new Error(`[db] ${res.error.message}`), { code: res.error.code });
+  }
+
+  /** Redeems an invite code for a first-time connector. See migration 0012 for the answers. */
+  async redeemReferral(userId: string, code: string, days: number, cap: number): Promise<string> {
+    const res = await this.db.rpc("redeem_stepstack_referral", { p_user: userId, p_code: code, p_days: days, p_cap: cap });
+    if (res.error) throw new Error(`[db] ${res.error.message}`);
+    return String(res.data);
+  }
+
   async listAccounts(limit: number): Promise<StepstackAccount[]> {
     return this.unwrap(
       await this.db.from("stepstack_accounts").select("*").order("last_seen_at", { ascending: false }).limit(limit),

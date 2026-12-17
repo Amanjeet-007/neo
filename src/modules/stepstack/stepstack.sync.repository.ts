@@ -12,6 +12,39 @@ export class StepstackSyncRepository extends BaseRepository {
     ) as SyncRoadmapRow[];
   }
 
+  /** One roadmap, or null when it is not there. */
+  async roadmap(userId: string, id: string): Promise<SyncRoadmapRow | null> {
+    return this.unwrapMaybe(
+      await this.db
+        .from("stepstack_roadmaps")
+        .select("id, data, updated_at, deleted")
+        .eq("user_id", userId)
+        .eq("id", id)
+        .maybeSingle<SyncRoadmapRow>(),
+    );
+  }
+
+  /** Saves a change made on the web, only if the roadmap was not changed since `oldTime` (a browser may have synced). */
+  async updateRoadmapIfUnchanged(
+    userId: string,
+    id: string,
+    data: Record<string, unknown>,
+    newTime: number,
+    oldTime: number,
+  ): Promise<boolean> {
+    const rows = this.unwrap(
+      await this.db
+        .from("stepstack_roadmaps")
+        .update({ data, updated_at: newTime })
+        .eq("user_id", userId)
+        .eq("id", id)
+        .eq("updated_at", oldTime)
+        .eq("deleted", false)
+        .select("id"),
+    ) as { id: string }[];
+    return rows.length > 0;
+  }
+
   /** When each of these roadmaps was last changed, as stored now. */
   async roadmapTimes(userId: string, ids: string[]): Promise<Map<string, number>> {
     if (ids.length === 0) return new Map();

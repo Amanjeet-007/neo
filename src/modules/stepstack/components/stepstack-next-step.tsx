@@ -28,7 +28,7 @@ export function planLine(s: StepstackViewerStatus): string {
   if (e.source === "admin") return "Premium (admin)";
   if (e.lifetime) return "Premium · Lifetime";
   const until = e.period_end ? ` until ${fmt(e.period_end)}` : "";
-  const why = e.source === "neo_bonus" ? "Premium (Neo Lifetime bonus)" : e.source === "launch_offer" ? "Premium (launch offer)" : "Premium";
+  const why = e.source === "neo_bonus" ? "Premium (Neo Lifetime bonus)" : e.source === "launch_offer" ? "Premium (launch offer)" : e.source === "referral" ? "Premium (invite reward)" : "Premium";
   return `${why}${until}`;
 }
 

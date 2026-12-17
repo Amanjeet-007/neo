@@ -114,7 +114,9 @@ function CurrentPlan({ entitlement: e }: { entitlement: Entitlement }) {
         ? "Included with Neo Lifetime"
         : e.source === "launch_offer"
           ? "Launch offer"
-          : (planById(e.plan_id)?.name ?? "Premium");
+          : e.source === "referral"
+            ? "Invite reward"
+            : (planById(e.plan_id)?.name ?? "Premium");
   return (
     <div role="status" className="mt-8 flex flex-col gap-3 rounded-2xl border border-ok/40 bg-ok/10 px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between">
       <p>

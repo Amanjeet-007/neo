@@ -30,6 +30,7 @@ function AccessBadge({ e }: { e: AdminStepstackUser["entitlement"] }) {
   if (e.source === "admin") return <Badge tone="accent">Admin</Badge>;
   const until = e.lifetime ? "lifetime" : `until ${date(e.period_end)}`;
   if (e.source === "neo_bonus") return <Badge tone="ok">Neo bonus · {until}</Badge>;
+  if (e.source === "referral") return <Badge tone="ok">Referral · {until}</Badge>;
   if (e.source === "launch_offer") return <Badge tone="ok">Launch offer · {until}</Badge>;
   return <Badge tone="ok">Premium · {until}</Badge>;
 }

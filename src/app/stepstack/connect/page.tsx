@@ -1,4 +1,5 @@
 import { Link2 } from "lucide-react";
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -17,6 +18,7 @@ export default async function ConnectStepstackPage({ searchParams }: PageProps<"
   const params = await searchParams;
   const request = stepstackService().parseConnectRequest(params);
   const viewer = await authService.getViewer();
+  const invite = (await cookies()).get("ss_ref")?.value ?? "";
 
   if ("error" in request) {
     return (
@@ -55,6 +57,21 @@ export default async function ConnectStepstackPage({ searchParams }: PageProps<"
         <input type="hidden" name="redirect_uri" value={request.redirectUri} />
         <input type="hidden" name="state" value={request.state} />
         <input type="hidden" name="code_challenge" value={request.codeChallenge} />
+        <div className="sm:order-last sm:basis-full">
+          <label htmlFor="ref" className="text-xs text-muted">
+            Invite code from a friend (optional): you both get 30 days of Premium
+          </label>
+          <input
+            id="ref"
+            name="ref"
+            defaultValue={invite}
+            maxLength={8}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="e.g. K7M2QX9P"
+            className="mt-1 w-full rounded-full border border-border bg-bg px-4 py-2 font-mono text-sm uppercase"
+          />
+        </div>
         <Button formAction={approveConnectAction} className="sm:flex-1">
           Connect
         </Button>

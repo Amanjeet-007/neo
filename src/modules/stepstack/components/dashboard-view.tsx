@@ -16,6 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -171,7 +172,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         </Panel>
       </div>
 
-      <Panel title="Next topics" icon={<MapIcon size={18} />} hint="What comes next in each roadmap. Mark topics done in StepStack.">
+      <Panel title="Next topics" icon={<MapIcon size={18} />} hint="What comes next in each roadmap. Open a roadmap to tick steps and read or write notes.">
         {view && view.upcomingSteps.length > 0 && (
           <div className="mb-5">
             <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-muted">Coming up</p>
@@ -388,7 +389,9 @@ function RoadmapCard({ roadmap: r }: { roadmap: DashboardData["roadmaps"][number
   const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
   return (
     <div className="min-w-0 rounded-2xl border border-border bg-bg p-4">
-      <p className="line-clamp-2 font-medium break-words">{r.title}</p>
+      <Link href={`/stepstack/roadmaps/${encodeURIComponent(r.id)}`} className="line-clamp-2 font-medium break-words hover:text-accent hover:underline">
+        {r.title}
+      </Link>
       <div className="mt-2 flex items-center gap-3">
         <div
           className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2"

@@ -8,6 +8,11 @@ export type StepstackAccount = {
   bonus_until: string | null;
   /** When the free Premium from the launch offer ends. null = no offer. */
   launch_until: string | null;
+  referral_code: string | null;
+  referred_by: string | null;
+  /** Free Premium earned through referrals (ISO). */
+  referral_until: string | null;
+  referral_count: number;
   stats: Record<string, number>;
 };
 
@@ -32,7 +37,7 @@ export type ConnectCode = {
 };
 
 /** Why someone has Premium in StepStack. */
-export type EntitlementSource = "purchase" | "neo_bonus" | "launch_offer" | "admin";
+export type EntitlementSource = "purchase" | "neo_bonus" | "launch_offer" | "referral" | "admin";
 
 /** The "first 100 users get Premium free" offer, as the pages show it. */
 export type LaunchOffer = {
@@ -140,4 +145,17 @@ export type StepstackViewerStatus = {
   freemium: boolean;
   /** May use sync and the web dashboard. */
   dashboard: boolean;
+};
+
+/** What the extension shows for "Invite friends". */
+export type ReferralInfo = {
+  code: string;
+  /** The link to send: /stepstack/r/<code>. */
+  link: string;
+  /** Friends who joined and were rewarded. */
+  joined: number;
+  /** Rewards stop after this many friends. */
+  cap: number;
+  /** Days each of you gets per friend. */
+  days: number;
 };

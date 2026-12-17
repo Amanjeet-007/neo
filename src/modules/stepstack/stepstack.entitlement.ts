@@ -14,6 +14,9 @@ export const LAUNCH_OFFER_DAYS: number | null = 365;
 /** Stored as launch_until for a Lifetime spot (a date so far away it never ends). */
 export const LAUNCH_LIFETIME_UNTIL = "9999-12-31T00:00:00.000Z";
 const isLifetimeUntil = (iso: string) => new Date(iso).getUTCFullYear() >= 9000;
+/** Referral: each friend who joins through your link gives you and them this many days, up to REFERRAL_CAP friends. */
+export const REFERRAL_DAYS = 30;
+export const REFERRAL_CAP = 12;
 /** The extension works offline and asks again at least this often. */
 export const RECHECK_DAYS = 7;
 
@@ -29,6 +32,8 @@ export function decideEntitlement(input: {
   bonusUntil: string | null;
   /** Free Premium from the launch offer, when this person got a spot. */
   launchUntil?: string | null;
+  /** Free Premium earned through referrals. */
+  referralUntil?: string | null;
   now: Date;
 }): Entitlement {
   const base = { checkedAt: input.now.toISOString(), recheckDays: RECHECK_DAYS };
@@ -49,6 +54,9 @@ export function decideEntitlement(input: {
   if (input.launchUntil && new Date(input.launchUntil).getTime() > input.now.getTime()) {
     const forever = isLifetimeUntil(input.launchUntil);
     options.push({ period_end: forever ? null : input.launchUntil, lifetime: forever, source: "launch_offer", plan_id: null });
+  }
+  if (input.referralUntil && new Date(input.referralUntil).getTime() > input.now.getTime()) {
+    options.push({ period_end: input.referralUntil, lifetime: false, source: "referral", plan_id: null });
   }
   if (options.length === 0) {
     return { ...base, plan: "free", status: "none", period_end: null, lifetime: false, source: null, plan_id: null };

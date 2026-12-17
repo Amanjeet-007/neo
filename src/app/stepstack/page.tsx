@@ -1,5 +1,6 @@
 import { Check, LayoutDashboard, Minus, MonitorDown, RefreshCw, Sparkles, UserRound } from "lucide-react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export default async function StepstackPage() {
     stepstackService().launchOffer(),
   ]);
   const monthly = plans.find((p) => p.months === 1) ?? plans[0];
+  const invited = (await cookies()).has("ss_ref");
 
   return (
     <Container className="max-w-5xl py-14 sm:py-20">
@@ -52,6 +54,12 @@ export default async function StepstackPage() {
       </div>
 
       <div className="mt-8 space-y-4">
+        {invited && status === null && (
+          <p role="status" className="rounded-2xl border border-ok/40 bg-ok/10 px-5 py-4 text-sm">
+            <span className="font-medium">A friend invited you.</span> Add StepStack to Chrome, then log in with Neo in{" "}
+            <b>Account</b>: you both get 30 days of Premium.
+          </p>
+        )}
         <LaunchOfferBanner offer={offer} alreadyClaimed={status?.entitlement.source === "launch_offer"} />
         <StepstackNextStep redirectTo="/stepstack" />
       </div>

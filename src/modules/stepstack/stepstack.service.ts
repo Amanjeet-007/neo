@@ -17,7 +17,10 @@ import {
   LAUNCH_OFFER_DAYS,
   LAUNCH_OFFER_LIMIT,
   NEO_LIFETIME_BONUS_DAYS,
+  REFERRAL_CAP,
+  REFERRAL_DAYS,
 } from "./stepstack.entitlement";
+import { applyRoadmapChange, buildRoadmapView, roadmapChangeSchema, type RoadmapView } from "./stepstack.roadmap";
 import { StepstackRepository } from "./stepstack.repository";
 import { StepstackSyncRepository } from "./stepstack.sync.repository";
 import type {
@@ -27,6 +30,7 @@ import type {
   ConnectRequest,
   Entitlement,
   LaunchOffer,
+  ReferralInfo,
   StepstackOverview,
   StepstackViewerStatus,
   StepstackPublicConfig,
@@ -43,6 +47,11 @@ const TOKEN_PREFIX = "sst_";
 const DAY_MS = 24 * 3600_000;
 const ADMIN_LIST_LIMIT = 300;
 const PAYMENTS_SHOWN = 25;
+
+/** Invite codes: 8 letters and digits, without the ones that look alike (0/O, 1/I). */
+const REFERRAL_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const REFERRAL_CODE = /^[A-Z0-9]{8}$/;
+const newReferralCode = () => Array.from(randomBytes(8), (b) => REFERRAL_ALPHABET[b % REFERRAL_ALPHABET.length]).join("");
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 const base64url = (buf: Buffer) => buf.toString("base64url");
@@ -182,6 +191,42 @@ export class StepstackService {
     }
   }
 
+  // ── Referral ──────────────────────────────────────────────────────────────
+
+  /** This person's invite code and link. The code is made the first time it is asked for. */
+  async referralInfo(userId: string): Promise<ReferralInfo> {
+    await this.repo.ensureAccount(userId);
+    let account = await this.repo.account(userId);
+    for (let attempt = 0; !account?.referral_code && attempt < 5; attempt++) {
+      try {
+        await this.repo.setReferralCode(userId, newReferralCode());
+      } catch (e) {
+        if ((e as { code?: string }).code !== "23505") throw e; // a code clash: try another one
+      }
+      account = await this.repo.account(userId);
+    }
+    const code = account?.referral_code;
+    if (!code) throw new AppError("Could not make your invite link. Try again.", 500);
+    return {
+      code,
+      link: new URL(`/stepstack/r/${code}`, publicEnv.siteUrl).toString(),
+      joined: account?.referral_count ?? 0,
+      cap: REFERRAL_CAP,
+      days: REFERRAL_DAYS,
+    };
+  }
+
+  /** Redeems an invite code for someone who has just connected for the first time. Never blocks connecting. */
+  async redeemReferral(userId: string, rawCode: string | null | undefined): Promise<void> {
+    const code = String(rawCode ?? "").trim().toUpperCase();
+    if (!REFERRAL_CODE.test(code)) return;
+    try {
+      await this.repo.redeemReferral(userId, code, REFERRAL_DAYS, REFERRAL_CAP);
+    } catch (e) {
+      console.error("[stepstack] could not redeem the invite code", e);
+    }
+  }
+
   /** The person said no: tell the extension, the way OAuth does. */
   denyUrl(request: ConnectRequest): string {
     const url = new URL(request.redirectUri);
@@ -267,6 +312,7 @@ export class StepstackService {
       isAdmin: person?.is_admin ?? false,
       bonusUntil,
       launchUntil: account?.launch_until ?? null,
+      referralUntil: account?.referral_until ?? null,
       now,
     });
   }
@@ -438,6 +484,38 @@ export class StepstackService {
     throw new AppError("StepStack was syncing at the same moment. Try again.", 409);
   }
 
+  /** One roadmap with its notes, for the page where it can be read and edited. Same Premium rule as the dashboard. */
+  async roadmapDetail(userId: string, id: string): Promise<{ status: "ok"; roadmap: RoadmapView } | { status: "premium_needed" } | { status: "missing" }> {
+    const row = await this.sync.roadmap(userId, id);
+    if (!row || row.deleted) return { status: "missing" };
+    if ((await this.freemiumOn()) && (await this.entitlementFor(userId)).plan !== "pro") return { status: "premium_needed" };
+    const state = await this.sync.state(userId);
+    return { status: "ok", roadmap: buildRoadmapView({ ...row, updated_at: Number(row.updated_at) }, state?.data.inbox) };
+  }
+
+  /**
+   * One change to a roadmap from the web page: a step's status, a subtopic tick or a step's notes. It is applied to
+   * what is stored now and saved only if nobody (a browser's sync) changed the roadmap in between; it then reaches
+   * StepStack at its next sync, because the roadmap's updatedAt moves forward.
+   */
+  async changeRoadmap(userId: string, id: string, input: unknown): Promise<void> {
+    const parsed = roadmapChangeSchema.safeParse(input);
+    if (!parsed.success) throw new AppError("That change could not be saved.", 400);
+    await this.assertSyncAllowed(userId);
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const row = await this.sync.roadmap(userId, id);
+      if (!row || row.deleted) throw new AppError("This roadmap is no longer there. Refresh the page.", 404);
+      const oldTime = Number(row.updated_at);
+      const newTime = Math.max(Date.now(), oldTime + 1);
+      const next = applyRoadmapChange(row.data, parsed.data, newTime, new Date());
+      if (!next) throw new AppError("This step is no longer there. Refresh the page.", 404);
+      if (jsonChars(next) > MAX_ROADMAP_CHARS) throw new AppError("This roadmap is too large to save.", 413);
+      if (await this.sync.updateRoadmapIfUnchanged(userId, id, next, newTime, oldTime)) return;
+    }
+    throw new AppError("StepStack was syncing at the same moment. Try again.", 409);
+  }
+
   /** "Delete synced data": everything on Neo goes; each browser keeps its own copy. */
   async deleteSynced(token: StepstackToken): Promise<void> {
     await this.sync.deleteAll(token.user_id);
@@ -475,6 +553,7 @@ export class StepstackService {
         isAdmin: person?.is_admin ?? false,
         bonusUntil: account?.bonus_until ?? null,
         launchUntil: account?.launch_until ?? null,
+        referralUntil: account?.referral_until ?? null,
         now,
       });
       return {
