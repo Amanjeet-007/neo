@@ -9,7 +9,7 @@ import { pageSeo } from "@/config/seo";
 import { authService } from "@/modules/auth/auth.service";
 import { getPlans } from "@/modules/billing/billing.pricing";
 import { PremiumPlans } from "@/modules/billing/components/premium-plans";
-import { LaunchOfferBanner } from "@/modules/stepstack/components/launch-offer-banner";
+import { LaunchPlanCard } from "@/modules/stepstack/components/launch-offer-banner";
 import { PREMIUM_ONLY } from "@/modules/stepstack/stepstack.features";
 import { NEO_LIFETIME_BONUS_DAYS } from "@/modules/stepstack/stepstack.entitlement";
 import { stepstackService } from "@/modules/stepstack/stepstack.service";
@@ -54,13 +54,14 @@ export default async function StepstackPremiumPage() {
         <Link href="/stepstack" className="text-accent underline">Compare Free and Premium</Link>
       </p>
 
-      <div className="mt-8">
-        <LaunchOfferBanner offer={offer} alreadyClaimed={current?.source === "launch_offer"} />
-      </div>
-
       {current && <CurrentPlan entitlement={current} />}
 
       <div className="mt-10">
+        <LaunchPlanCard
+          offer={offer}
+          alreadyClaimed={current?.source === "launch_offer"}
+          regularPrice={plans.find((p) => p.months === 12)?.price ?? null}
+        />
         <PremiumPlans
           plans={plans}
           enabled={billingOn}

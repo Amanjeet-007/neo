@@ -4,9 +4,16 @@ import type { Entitlement } from "./stepstack.types";
 
 /** Neo Lifetime includes this many days of StepStack Premium, from the first check-in after buying it. */
 export const NEO_LIFETIME_BONUS_DAYS = 30;
-/** Launch offer: the first LAUNCH_OFFER_LIMIT people to log in with Neo get Premium free for this many days. */
+/**
+ * Launch offer: the first LAUNCH_OFFER_LIMIT people to log in with Neo get Premium free.
+ * LAUNCH_OFFER_DAYS = how long it lasts; null = Lifetime. Lower it later (e.g. 365, then 180) to shorten the offer
+ * for the people who come after. Spots already given keep what they got.
+ */
 export const LAUNCH_OFFER_LIMIT = 100;
-export const LAUNCH_OFFER_DAYS = 365;
+export const LAUNCH_OFFER_DAYS: number | null = 365;
+/** Stored as launch_until for a Lifetime spot (a date so far away it never ends). */
+export const LAUNCH_LIFETIME_UNTIL = "9999-12-31T00:00:00.000Z";
+const isLifetimeUntil = (iso: string) => new Date(iso).getUTCFullYear() >= 9000;
 /** The extension works offline and asks again at least this often. */
 export const RECHECK_DAYS = 7;
 
@@ -40,7 +47,8 @@ export function decideEntitlement(input: {
     options.push({ period_end: input.bonusUntil, lifetime: false, source: "neo_bonus", plan_id: null });
   }
   if (input.launchUntil && new Date(input.launchUntil).getTime() > input.now.getTime()) {
-    options.push({ period_end: input.launchUntil, lifetime: false, source: "launch_offer", plan_id: null });
+    const forever = isLifetimeUntil(input.launchUntil);
+    options.push({ period_end: forever ? null : input.launchUntil, lifetime: forever, source: "launch_offer", plan_id: null });
   }
   if (options.length === 0) {
     return { ...base, plan: "free", status: "none", period_end: null, lifetime: false, source: null, plan_id: null };

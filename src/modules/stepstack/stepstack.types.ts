@@ -41,7 +41,8 @@ export type LaunchOffer = {
   left: number;
   /** Spots are still open. */
   open: boolean;
-  days: number;
+  /** How long the free Premium lasts. null = Lifetime. */
+  days: number | null;
 };
 
 /**
@@ -68,7 +69,7 @@ export type StepstackPublicConfig = {
   /** true = free users get the free limits; false = everything is free. */
   freemium: boolean;
   /** The "first N users get Premium free" offer. null = not available (hide it). */
-  launchOffer: Omit<LaunchOffer, "claimed"> | null;
+  launchOffer: LaunchOffer | null;
   /** Where "Get Premium" in the extension opens. */
   premiumUrl: string;
   plans: { id: PlanId; name: string; price: number; listPrice: number | null; months: number | null }[];

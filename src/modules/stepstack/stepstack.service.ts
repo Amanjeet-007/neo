@@ -13,6 +13,7 @@ import { buildDashboard, type DashboardResult } from "./stepstack.dashboard";
 import {
   bestActive,
   decideEntitlement,
+  LAUNCH_LIFETIME_UNTIL,
   LAUNCH_OFFER_DAYS,
   LAUNCH_OFFER_LIMIT,
   NEO_LIFETIME_BONUS_DAYS,
@@ -162,7 +163,7 @@ export class StepstackService {
    */
   private async claimLaunchOffer(userId: string): Promise<void> {
     try {
-      const until = new Date(Date.now() + LAUNCH_OFFER_DAYS * DAY_MS).toISOString();
+      const until = LAUNCH_OFFER_DAYS === null ? LAUNCH_LIFETIME_UNTIL : new Date(Date.now() + LAUNCH_OFFER_DAYS * DAY_MS).toISOString();
       await this.repo.claimLaunchOffer(userId, LAUNCH_OFFER_LIMIT, until);
     } catch (e) {
       console.error("[stepstack] could not claim the launch offer", e);
@@ -280,7 +281,7 @@ export class StepstackService {
     const [freemium, plans, launch] = await Promise.all([this.freemiumOn(), getPlans("stepstack"), this.launchOffer()]);
     return {
       freemium,
-      launchOffer: launch ? { limit: launch.limit, left: launch.left, open: launch.open, days: launch.days } : null,
+      launchOffer: launch,
       premiumUrl: new URL("/stepstack/premium", publicEnv.siteUrl).toString(),
       plans: plans.map((p) => ({ id: p.id, name: p.name, price: p.price, listPrice: p.listPrice, months: p.months })),
     };
